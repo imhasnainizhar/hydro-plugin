@@ -15,6 +15,10 @@ Claude Code puts `agent_type` in the hook input when a tool call comes from a su
 
 The Bash check reads write targets from the command's words (`>`, `tee`, `sed -i`, `mv`, `cp`, `rm`, `git checkout --`, …). A program that writes files itself (`python -c`, a codegen script) is invisible to it. That is why Co-Chief seals its files after every write (`hydro_arena.py seal`), and `verify` and `gate` fail on any change since the seal. The hook is the early warning; the seal is the guarantee.
 
+Paths are resolved through symlinks and `..` before matching, so a link into a Co-Chief file is treated as that file. Chief's side may not mention `.hydro/arena.lock` in a non-read command or run anything that names both `hydro_arena` and `seal`.
+
+**Threat model.** The guard is built for an honest agent under pressure to make tests pass, not for an adversary. Any program that can run arbitrary code can, in the end, rewrite files the hook cannot see. The last line of defense is the diff: Co-Chief's files and `.hydro/arena.lock` changing in a commit that Co-Chief did not make is visible in git history and in review.
+
 If the guard itself crashes, it exits 1 (non-blocking) and prints the error, so a bug in it never bricks a session; the seal still catches tampering.
 
 Add scripts next to this file or in `../scripts/`, and reference them with `${CLAUDE_PLUGIN_ROOT}/...`.

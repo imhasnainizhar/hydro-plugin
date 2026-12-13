@@ -131,6 +131,22 @@ class Guard(unittest.TestCase):
     def test_bash_cochief_may_seal(self):
         self.assertIsNone(bash(self.root, "python3 scripts/hydro_arena.py seal", "hydro:co-chief"))
 
+    def test_bash_seal_in_any_spelling_blocked_for_chief(self):
+        self.assertIsNotNone(bash(self.root, "python3 -c 'import hydro_arena; hydro_arena.seal(\".\")'"))
+        self.assertIsNotNone(bash(self.root, "S=seal; python3 scripts/hydro_arena.py $S"))
+        self.assertIsNotNone(bash(self.root, "python3 - <<'EOF'\nopen('.hydro/arena.lock','w').write('{}')\nEOF"))
+
+    def test_edit_through_symlink_to_cochief_test_blocked(self):
+        link = os.path.join(self.root, "src", "alias.ts")
+        os.symlink(os.path.join(self.root, "tests/rules/coupon.test.ts"), link)
+        self.assertIsNotNone(edit(self.root, "src/alias.ts"))
+
+    def test_dotdot_path_into_cochief_test_blocked(self):
+        self.assertIsNotNone(edit(self.root, "src/../tests/rules/coupon.test.ts"))
+
+    def test_bash_symlink_into_protected_blocked_for_chief(self):
+        self.assertIsNotNone(bash(self.root, "ln -s ../tests/rules/coupon.test.ts src/alias.ts"))
+
     def test_deny_message_teaches(self):
         msg = edit(self.root, "tests/rules/coupon.test.ts")
         self.assertIn("DISPUTE", msg)

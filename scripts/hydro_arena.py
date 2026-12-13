@@ -61,9 +61,11 @@ def load_config(root: str) -> dict | None:
 
 
 def rel(root: str, path: str) -> str | None:
-    full = os.path.normpath(os.path.join(root, path))
-    r = os.path.relpath(full, os.path.realpath(root) if not full.startswith(root) else root)
-    return None if r.startswith("..") else r.replace(os.sep, "/")
+    """Project-relative path after resolving symlinks and '..', or None when it lands outside the project."""
+    real_root = os.path.realpath(root)
+    full = os.path.realpath(os.path.join(root, path))
+    r = os.path.relpath(full, real_root)
+    return None if r == ".." or r.startswith(".." + os.sep) else r.replace(os.sep, "/")
 
 
 def matches(path: str, patterns: list[str]) -> bool:
@@ -115,11 +117,25 @@ def write_targets(command: str) -> list[str]:
             targets.append(args[-1])
             if cmd == "mv":
                 targets += args[:-1]
+            if cmd == "ln":  # a link into a protected file is a write handle on it
+                base = args[-1] if os.path.splitext(args[-1])[1] == "" and len(args) > 1 else os.path.dirname(args[-1])
+                targets += [os.path.join(base, a) for a in args[:-1]]
         elif cmd == "git" and args and args[0] in ("checkout", "restore", "rm", "mv", "stash", "reset", "apply"):
             targets += args[1:]
         elif cmd == "patch":
             targets += args
     return [t for t in targets if t and not t.startswith("&")]
+
+
+READ_ONLY = {"cat", "head", "tail", "less", "grep", "rg", "jq", "wc", "ls", "stat", "sha256sum", "diff", "git"}
+
+
+def touches_lock(command: str) -> bool:
+    """Any non-read mention of the lock file (a script can rewrite it without a visible write target)."""
+    if "arena.lock" not in command:
+        return False
+    words = command.split()
+    return not words or os.path.basename(words[0]) not in READ_ONLY or "<<" in command
 
 
 def guard(event: dict, root: str) -> str | None:
@@ -136,7 +152,7 @@ def guard(event: dict, root: str) -> str | None:
         return None
     command = data.get("command", "")
     if not cochief:
-        if re.search(r"hydro_arena\.py\S*\s+seal\b", command):
+        if "hydro_arena" in command and re.search(r"seal", command) or touches_lock(command):
             return "Hydro arena: only Co-Chief seals its tests. Chief runs `verify`, `coverage` or `gate`."
         if SNAPSHOT_UPDATE.search(command):
             return "Hydro arena: updating snapshots rewrites Co-Chief's expectations. Ask Co-Chief (MODE: DISPUTE)."
