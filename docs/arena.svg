@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 560" width="1280" height="560">
+  <defs>
+    <radialGradient id="glow" cx="0.5" cy="0.0" r="0.9">
+      <stop offset="0" stop-color="#1c1c1c"/>
+      <stop offset="1" stop-color="#050505"/>
+    </radialGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="#ffffff" fill-opacity="0.045"/>
+    </pattern>
+    <clipPath id="clip"><rect width="1280" height="560" rx="28"/></clipPath>
+  </defs>
+  <g clip-path="url(#clip)">
+    <rect width="1280" height="560" fill="url(#glow)"/>
+    <rect width="1280" height="560" fill="url(#dots)"/>
+  </g>
+  <rect x="0.5" y="0.5" width="1279" height="559" rx="27.5" fill="none" stroke="#ffffff" stroke-opacity="0.09"/>
+  <g font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#fff">
+    <text x="64" y="78" font-size="13" font-weight="600" letter-spacing="2.4" fill="#ffffff" fill-opacity="0.45" text-anchor="start">HOW IT WORKS</text>
+    <text x="64" y="122" font-size="38" font-weight="700" letter-spacing="-1.2">The arena</text>
+    <text x="64" y="156" font-size="18" fill="#fff" fill-opacity="0.55">Two sides and one line between them. Hooks hold the line, the gate proves it.</text>
+    <rect x="64" y="200" width="440" height="296" rx="20" fill="#fff" fill-opacity="0.035" stroke="#fff" stroke-opacity="0.12"/>
+    <text x="96" y="240" font-size="13" font-weight="600" letter-spacing="2.4" fill="#ffffff" fill-opacity="0.45" text-anchor="start">BUILDS</text>
+    <text x="96" y="276" font-size="26" font-weight="650" letter-spacing="-0.5">Chief</text>
+    <circle cx="102" cy="316" r="3" fill="#fff" fill-opacity="0.7"/>
+    <text x="118" y="322" font-size="18" fill="#fff" fill-opacity="0.85">writes the business rules</text>
+    <circle cx="102" cy="352" r="3" fill="#fff" fill-opacity="0.7"/>
+    <text x="118" y="358" font-size="18" fill="#fff" fill-opacity="0.85">publishes the interface contract</text>
+    <circle cx="102" cy="388" r="3" fill="#fff" fill-opacity="0.7"/>
+    <text x="118" y="394" font-size="18" fill="#fff" fill-opacity="0.85">builds production code with TDD</text>
+    <line x1="96" y1="440" x2="472" y2="440" stroke="#fff" stroke-opacity="0.08"/>
+    <text x="96" y="472" font-size="15" fill="#fff" fill-opacity="0.45">Never: edits a Co-Chief test</text>
+    <rect x="776" y="200" width="440" height="296" rx="20" fill="#fff" fill-opacity="0.035" stroke="#fff" stroke-opacity="0.12"/>
+    <text x="808" y="240" font-size="13" font-weight="600" letter-spacing="2.4" fill="#ffffff" fill-opacity="0.45" text-anchor="start">JUDGES</text>
+    <text x="808" y="276" font-size="26" font-weight="650" letter-spacing="-0.5">Co-Chief</text>
+    <circle cx="814" cy="316" r="3" fill="#fff" fill-opacity="0.7"/>
+    <text x="830" y="322" font-size="18" fill="#fff" fill-opacity="0.85">challenges every rule</text>
+    <circle cx="814" cy="352" r="3" fill="#fff" fill-opacity="0.7"/>
+    <text x="830" y="358" font-size="18" fill="#fff" fill-opacity="0.85">writes tests tagged with rule IDs</text>
+    <circle cx="814" cy="388" r="3" fill="#fff" fill-opacity="0.7"/>
+    <text x="830" y="394" font-size="18" fill="#fff" fill-opacity="0.85">returns the verdict: green or red</text>
+    <line x1="808" y1="440" x2="1184" y2="440" stroke="#fff" stroke-opacity="0.08"/>
+    <text x="808" y="472" font-size="15" fill="#fff" fill-opacity="0.45">Never: writes production code</text>
+    <line x1="640" y1="200" x2="640" y2="496" stroke="#fff" stroke-opacity="0.18" stroke-dasharray="2 7" stroke-linecap="round"/>
+    <rect x="560" y="236" width="160" height="64" rx="14" fill="#0b0b0b" stroke="#fff" stroke-opacity="0.22"/>
+    <text x="640" y="264" font-size="16" font-weight="600" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">guard</text>
+    <text x="640" y="285" font-size="13" text-anchor="middle" fill="#fff" fill-opacity="0.5">blocks before</text>
+    <rect x="560" y="348" width="160" height="64" rx="14" fill="#0b0b0b" stroke="#fff" stroke-opacity="0.22"/>
+    <text x="640" y="376" font-size="16" font-weight="600" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">watch</text>
+    <text x="640" y="397" font-size="13" text-anchor="middle" fill="#fff" fill-opacity="0.5">reverts after</text>
+    <rect x="560" y="460" width="160" height="64" rx="14" fill="#0b0b0b" stroke="#fff" stroke-opacity="0.22"/>
+    <text x="640" y="488" font-size="16" font-weight="600" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">gate</text>
+    <text x="640" y="509" font-size="13" text-anchor="middle" fill="#fff" fill-opacity="0.5">proves at the end</text>
+  </g>
+</svg>

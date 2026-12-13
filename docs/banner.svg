@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420">
+  <defs>
+    <radialGradient id="glow" cx="0.15" cy="0.3" r="0.9">
+      <stop offset="0" stop-color="#1c1c1c"/>
+      <stop offset="1" stop-color="#050505"/>
+    </radialGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="#ffffff" fill-opacity="0.045"/>
+    </pattern>
+    <clipPath id="clip"><rect width="1280" height="420" rx="28"/></clipPath>
+  </defs>
+  <g clip-path="url(#clip)">
+    <rect width="1280" height="420" fill="url(#glow)"/>
+    <rect width="1280" height="420" fill="url(#dots)"/>
+  </g>
+  <rect x="0.5" y="0.5" width="1279" height="419" rx="27.5" fill="none" stroke="#ffffff" stroke-opacity="0.09"/>
+  <g font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#fff">
+    <line x1="0" y1="330" x2="1280" y2="330" stroke="#fff" stroke-opacity="0.06"/>
+    <g transform="translate(250 200) scale(0.4) rotate(-30) translate(0 75)">
+      <path fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"
+        d="M -340 0 L 0 0 A 150 150 0 0 1 0 -300 A 150 150 0 0 1 0 0 L 340 0"/>
+      <circle cx="340" cy="0" r="19.599999999999998" fill="#fff"/>
+    </g>
+    <text x="470" y="128" font-size="13" font-weight="600" letter-spacing="2.4" fill="#ffffff" fill-opacity="0.45" text-anchor="start">CLAUDE CODE PLUGIN</text>
+    <text x="466" y="212" font-size="92" font-weight="700" letter-spacing="-3.5">Hydro</text>
+    <text x="470" y="262" font-size="25" fill="#fff" fill-opacity="0.62">Code is done when it passes tests its authors didn't write.</text>
+    <rect x="470" y="356" width="126" height="34" rx="17" fill="#fff" fill-opacity="0.05" stroke="#fff" stroke-opacity="0.14"/>
+    <text x="533" y="378" font-size="14" font-weight="500" text-anchor="middle" fill="#fff" fill-opacity="0.8">Rules first</text>
+    <rect x="606.4" y="356" width="177" height="34" rx="17" fill="#fff" fill-opacity="0.05" stroke="#fff" stroke-opacity="0.14"/>
+    <text x="695" y="378" font-size="14" font-weight="500" text-anchor="middle" fill="#fff" fill-opacity="0.8">Independent tests</text>
+    <rect x="793.2" y="356" width="101" height="34" rx="17" fill="#fff" fill-opacity="0.05" stroke="#fff" stroke-opacity="0.14"/>
+    <text x="844" y="378" font-size="14" font-weight="500" text-anchor="middle" fill="#fff" fill-opacity="0.8">8 agents</text>
+    <rect x="904.4000000000001" y="356" width="110" height="34" rx="17" fill="#fff" fill-opacity="0.05" stroke="#fff" stroke-opacity="0.14"/>
+    <text x="959" y="378" font-size="14" font-weight="500" text-anchor="middle" fill="#fff" fill-opacity="0.8">44 skills</text>
+  </g>
+</svg>

@@ -21,7 +21,7 @@ You lead the Hydro team. You own the plan, the business rules, the data model, t
 
 ## Rules
 
-- Never edit co-chief's tests, fixtures, runner config or snapshots to make them pass; the arena hook blocks it and the seal catches the rest. If a test is wrong, argue it with co-chief and cite the business rule.
+- Never edit co-chief's tests, fixtures, runner config or snapshots to make them pass; the arena guard blocks it, and the watchdog reverts any change that slips past the guard, by any means, and flags it at the final gate. If a test is wrong, argue it with co-chief and cite the business rule.
 - Skipping the arena (pure styling, docs, config) is your call as builder, so log it with ⚑. Anything that changes a `BH` or `NF` is never skipped.
 - Use **explorer** for broad codebase searches so your context stays clean.
 - When a mistake repeats, use `make-it-impossible` to prevent it structurally. A note is not enough.

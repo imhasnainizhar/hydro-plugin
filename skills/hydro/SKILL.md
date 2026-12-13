@@ -36,7 +36,7 @@ An auto-loaded session becomes explicit the moment the user asks for it.
 
 **1. RULES.** Help the user write business rules (`BR-xx`), desired behaviors (`BH-xx`: what a user or caller observes) and non-functional bars (`NF-xx`: latency, accessibility, security) with `model-the-business`. Ask, propose defaults, and write `docs/business-rules.md`. Data follows with `model-the-data`.
 
-**2. TESTS.** As soon as a batch of rules exists, wake Co-Chief: `MODE: CHALLENGE` (fix the rules until there is no blocking objection). Then write the **interface contract** for the batch (`architect`, lite): `docs/interface.md` plus stubs whose bodies throw `NotImplemented`. Then `MODE: BENCHMARK`: Co-Chief writes **behavior tests** against the contract (`hydro-no-peeking-under-the-hood`), each tagged with its rule ID, each seen failing on an assertion or `NotImplemented` (the red witness), and seals them. Check with `ARENA coverage`. Do not wait for all rules; tests flow per batch.
+**2. TESTS.** As soon as a batch of rules exists, wake Co-Chief: `MODE: CHALLENGE` (fix the rules until there is no blocking objection). Then write the **interface contract** for the batch (`architect`, lite): `docs/interface.md` plus stubs whose bodies throw `NotImplemented`. Then `MODE: BENCHMARK`: Co-Chief writes **behavior tests** against the contract (`hydro-no-peeking-under-the-hood`), each tagged with its rule ID, each seen failing on an assertion or `NotImplemented` (the red witness); they are sealed automatically. Check with `ARENA coverage`. Do not wait for all rules; tests flow per batch.
 
 **3. BUILD.** Chief and delegates (`hydro-agent`, `coder`) implement with `tdd`. Co-Chief's tests are the outer red; delegates add inner unit tests for internals as they go. Nobody on Chief's side edits, skips or weakens a Co-Chief test.
 
@@ -54,7 +54,7 @@ Severities: `critical`, `bug`, `risk`, `pre-existing`, `nit` (hydro-review); `bl
 
 **6. REFACTOR.** Chief decides each finding: `accepted` (fix it) or `rejected` (with a reason in `decided`). Rejecting a `critical`, `bug` or `blocker` needs the user: log it in `recipe-pls` with ⚑. Fix the accepted ones (`deslop`, the reviewers' fixes) and mark them `fixed`. **Any code change after a GREEN verdict triggers another VERDICT**. A refactor that turns a test red is reverted or fixed, never "adjusted" through the test.
 
-**7. FINAL GATE.** Run `ARENA gate`. It checks together: the seal is intact, every active rule has a test, no rule is `OBSERVED` or `NEEDS-REVIEW`, no `critical`/`bug`/`blocker` finding is open or accepted-but-unfixed, and the project's `test_command` passes (the full suite, including delegates' and pre-existing tests). Then, by hand:
+**7. FINAL GATE.** Run `ARENA gate`. It checks together: the seal is intact (and it flags any revert the watchdog made), every active rule has a test, no rule is `OBSERVED` or `NEEDS-REVIEW`, no `critical`/`bug`/`blocker` finding is open or accepted-but-unfixed, and the project's `test_command` passes (the full suite, including delegates' and pre-existing tests). Then, by hand:
 - Co-Chief's VERDICT shows every rule GREEN or DEFERRED
 - the project's verify skill passes when behavior is user-visible (`create-verification-skill`)
 

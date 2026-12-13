@@ -5,6 +5,7 @@
   seal      Co-Chief records hashes of its files in .hydro/arena.lock
   verify    any Co-Chief file changed since the last seal is reported
   coverage  every active BR/BH/NF rule has a tagged test; no tag points at a dead rule
+  watch     PostToolUse hook: Co-Chief's changes are sealed automatically; any other change to its files is reverted
   gate      final gate: seal intact, coverage complete, rule statuses settled, no blocking finding, suite green
 
 Config lives in .hydro/arena.json, written by Co-Chief at PROVISION:
@@ -19,8 +20,10 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
+import time
 
 CONFIG = ".hydro/arena.json"
 LOCK = ".hydro/arena.lock"
@@ -150,6 +153,11 @@ READ_ONLY = {"cat", "head", "tail", "less", "grep", "rg", "jq", "wc", "ls", "sta
 READ_ONLY_GIT = {"diff", "log", "show", "status", "blame"}
 
 
+def touches_store(command: str) -> bool:
+    store = default_store()
+    return "hydro-arena" in command or store in command or os.path.basename(store) in command.split("/")
+
+
 def touches_lock(command: str) -> bool:
     """Fail closed: a command naming the lock passes only as one plain read with no shell syntax at all."""
     if "arena.lock" not in command:
@@ -177,11 +185,16 @@ def guard(event: dict, root: str) -> str | None:
         return None
     if tool in WRITE_TOOLS:
         path = data.get("file_path") or data.get("notebook_path")
+        store = os.path.realpath(default_store())
+        if path and not cochief and (os.path.realpath(os.path.join(root, path)) + os.sep).startswith(store + os.sep):
+            return "Hydro arena: the watchdog's trusted copy is Co-Chief's. Chief's side never reads or writes it."
         return check_write(rel(root, path) if path else None, cochief, cfg, root)
     if tool != "Bash":
         return None
     command = data.get("command", "")
     if not cochief:
+        if touches_store(command):
+            return ("Hydro arena: the watchdog's trusted copy is Co-Chief's. Chief's side never reads or writes it.")
         if re.search(r"hydro", command, re.I) and re.search(r"seal", command, re.I) or touches_lock(command):
             return "Hydro arena: only Co-Chief seals its tests. Chief runs `verify`, `coverage` or `gate`."
         if SNAPSHOT_UPDATE.search(command):
@@ -287,6 +300,15 @@ def blocking_findings(root: str) -> list[str]:
     return blocking
 
 
+def revert_count(root: str, store: str | None = None) -> int:
+    log = os.path.join(project_store(root, store or default_store(), create=False), "reverts.log")
+    try:
+        with open(log) as f:
+            return sum(1 for _ in f)
+    except FileNotFoundError:
+        return 0
+
+
 def gate(root: str, run_tests: bool = True) -> list[str]:
     cfg = require_config(root)
     failures = verify(root)
@@ -307,6 +329,148 @@ def gate(root: str, run_tests: bool = True) -> list[str]:
     return failures
 
 
+# ---------------------------------------------------------------------------
+# Watchdog: content-based enforcement. The command-text guard above is an early
+# warning; this is the guarantee. After every tool call from Chief's side, Co-Chief's
+# files are compared with a trusted copy kept outside the project and restored.
+
+BUSY_SECONDS = 300
+
+
+def default_store() -> str:
+    cache = os.environ.get("XDG_CACHE_HOME") or os.path.join(os.path.expanduser("~"), ".cache")
+    return os.environ.get("HYDRO_ARENA_STORE") or os.path.join(cache, "hydro-arena")
+
+
+def private_dir(path: str) -> None:
+    """Create path owned by this user and closed to everyone else; refuse a link or a shared folder."""
+    os.makedirs(path, mode=0o700, exist_ok=True)
+    st = os.lstat(path)
+    if os.path.islink(path) or (hasattr(os, "getuid") and st.st_uid != os.getuid()) or (os.name == "posix" and st.st_mode & 0o077):
+        raise PermissionError(f"Hydro arena store {path} must be a private folder owned by you (chmod 700)")
+
+
+def project_store(root: str, store: str, create: bool = True) -> str:
+    key = hashlib.sha256(os.path.realpath(root).encode()).hexdigest()[:16]
+    path = os.path.join(store, key)
+    if create:
+        private_dir(store)
+        os.makedirs(os.path.join(path, "files"), mode=0o700, exist_ok=True)
+    return path
+
+
+def trusted_config(root: str, sdir: str) -> dict | None:
+    """The arena config as Co-Chief last left it; Chief editing .hydro/arena.json changes nothing."""
+    try:
+        with open(os.path.join(sdir, "files", CONFIG)) as f:
+            return json.load(f)
+    except (FileNotFoundError, ValueError):
+        return load_config(root)
+
+
+def watched_files(root: str, cfg: dict) -> list[str]:
+    extra = [p for p in ALWAYS_COCHIEF if os.path.isfile(os.path.join(root, p))]
+    return sorted(set(protected_files(root, cfg)) | set(extra))
+
+
+def load_manifest(sdir: str) -> dict | None:
+    try:
+        with open(os.path.join(sdir, "manifest.json")) as f:
+            return json.load(f)
+    except (FileNotFoundError, ValueError):
+        return None
+
+
+def save_trusted(root: str, sdir: str) -> None:
+    cfg = load_config(root)
+    if cfg is None:
+        return
+    files_dir = os.path.join(sdir, "files")
+    shutil.rmtree(files_dir, ignore_errors=True)
+    manifest = {}
+    for path in watched_files(root, cfg):
+        dest = os.path.join(files_dir, path)
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        shutil.copy2(os.path.join(root, path), dest)
+        manifest[path] = digest(root, path)
+    with open(os.path.join(sdir, "manifest.json"), "w") as f:
+        json.dump(manifest, f, indent=1, sort_keys=True)
+
+
+def restore(root: str, sdir: str, manifest: dict, cfg: dict) -> list[str]:
+    current = {p: digest(root, p) for p in watched_files(root, cfg)}
+    fixed = []
+    for path in sorted(set(current) - set(manifest)):
+        os.remove(os.path.join(root, path))
+        fixed.append(f"removed {path}")
+    real_root = os.path.realpath(root)
+    for path, sha in sorted(manifest.items()):
+        dest = os.path.realpath(os.path.join(root, path))
+        if os.path.isabs(path) or ".." in path.split("/") or not dest.startswith(real_root + os.sep):
+            continue  # a manifest entry may never point outside the project
+        if current.get(path) != sha:
+            dest = os.path.join(root, path)
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            if os.path.islink(dest):
+                os.remove(dest)
+            shutil.copy2(os.path.join(sdir, "files", path), dest)
+            fixed.append(f"{'restored' if path in current else 'recreated'} {path}")
+    return fixed
+
+
+def busy_file(sdir: str) -> str:
+    return os.path.join(sdir, "cochief-busy")
+
+
+def pre_tool(event: dict, root: str, store: str) -> None:
+    """Mark Co-Chief as mid-change so a parallel Chief-side check does not revert its work."""
+    if is_cochief(event) and load_config(root) is not None:
+        with open(busy_file(project_store(root, store)), "w") as f:
+            f.write(str(time.time()))
+
+
+def cochief_busy(sdir: str) -> bool:
+    try:
+        with open(busy_file(sdir)) as f:
+            return time.time() - float(f.read() or 0) < BUSY_SECONDS
+    except (FileNotFoundError, ValueError):
+        return False
+
+
+def post_tool(event: dict, root: str, store: str) -> str | None:
+    if load_config(root) is None and not os.path.isdir(project_store(root, store, create=False)):
+        return None  # not a Hydro project: touch nothing
+    sdir = project_store(root, store)
+    cfg = trusted_config(root, sdir)
+    if cfg is None:
+        return None
+    if is_cochief(event):
+        seal(root)
+        save_trusted(root, sdir)
+        try:
+            os.remove(busy_file(sdir))
+        except FileNotFoundError:
+            pass
+        return None
+    if cochief_busy(sdir):
+        return None
+    manifest = load_manifest(sdir)
+    if manifest is None:
+        if verify(root) == []:
+            save_trusted(root, sdir)
+            return None  # never adopt an unconfirmed state; report it on every call until Co-Chief seals
+        return ("Hydro arena: Co-Chief's files could not be confirmed against a seal (no trusted copy yet, and "
+                ".hydro/arena.lock does not match). Wake Co-Chief for MODE: VERDICT before trusting any result.")
+    fixed = restore(root, sdir, manifest, cfg)
+    if not fixed:
+        return None
+    with open(os.path.join(sdir, "reverts.log"), "a") as f:
+        f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime())} UTC | {event.get('agent_type') or 'main'} | "
+                f"{event.get('tool_name')} | {'; '.join(fixed)}\n")
+    return ("Hydro arena: Co-Chief's files changed outside Co-Chief and were put back: " + "; ".join(fixed) + ". "
+            "Chief's side never changes them, by any means. If a test is wrong, wake Co-Chief with MODE: DISPUTE. "
+            "The revert is logged, and the final gate will flag it to the user.")
+
 def project_root(event: dict | None = None) -> str:
     return os.environ.get("CLAUDE_PROJECT_DIR") or (event or {}).get("cwd") or os.getcwd()
 
@@ -316,9 +480,23 @@ def main(argv: list[str]) -> int:
     if command == "guard":
         try:
             event = json.load(sys.stdin)
-            reason = guard(event, project_root(event))
+            root = project_root(event)
+            reason = guard(event, root)
+            if not reason:
+                pre_tool(event, root, default_store())
         except Exception as e:  # a broken guard must not brick the session; seal/verify is the backstop
             print(f"Hydro arena guard error (not blocking): {e}", file=sys.stderr)
+            return 1
+        if reason:
+            print(reason, file=sys.stderr)
+            return 2
+        return 0
+    if command == "watch":
+        try:
+            event = json.load(sys.stdin)
+            reason = post_tool(event, project_root(event), default_store())
+        except Exception as e:  # never brick a session; verify/gate still catch tampering
+            print(f"Hydro arena watchdog error (not blocking): {e}", file=sys.stderr)
             return 1
         if reason:
             print(reason, file=sys.stderr)
@@ -344,6 +522,10 @@ def main(argv: list[str]) -> int:
         print("\n".join(f"RED  {f}" for f in failures) or "GATE GREEN")
         if assumed:
             print(f"⚑ ASSUMED rules for the user to confirm: {', '.join(assumed)}")
+        reverts = revert_count(root)
+        if reverts:
+            print(f"⚑ {reverts} change(s) to Co-Chief's files were reverted during this work; "
+                  f"details: {os.path.join(project_store(root, default_store(), create=False), 'reverts.log')}")
         return 1 if failures else 0
     print(__doc__)
     return 64
@@ -351,3 +533,4 @@ def main(argv: list[str]) -> int:
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv))
+

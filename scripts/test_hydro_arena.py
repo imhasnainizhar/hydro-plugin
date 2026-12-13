@@ -279,5 +279,129 @@ class Gate(unittest.TestCase):
         self.assertTrue(arena.gate(root, run_tests=False))
 
 
+
+def post(root, store, agent_type=None, tool="Bash"):
+    event = {"tool_name": tool, "tool_input": {"command": "x"}, "cwd": root, "session_id": "s1"}
+    if agent_type:
+        event["agent_type"] = agent_type
+        event["agent_id"] = "a1"
+    return arena.post_tool(event, root, store)
+
+
+def read(root, rel_path):
+    with open(os.path.join(root, rel_path)) as f:
+        return f.read()
+
+
+class Watchdog(unittest.TestCase):
+    """Content-based enforcement: whatever command ran, Co-Chief's files end up as Co-Chief left them."""
+
+    def setUp(self):
+        self.root = project()
+        self.store = tempfile.mkdtemp()
+        self.assertIsNone(post(self.root, self.store, "hydro:co-chief", "Write"))  # Co-Chief's first write seeds the store
+
+    def test_cochief_change_is_sealed_automatically(self):
+        write(self.root, "tests/rules/coupon.test.ts", ALL_TAGGED + "// rule: BR-02 more\n")
+        self.assertIsNone(post(self.root, self.store, "hydro:co-chief", "Edit"))
+        self.assertEqual(arena.verify(self.root), [])
+
+    def test_chief_tamper_by_any_means_is_reverted(self):
+        write(self.root, "tests/rules/coupon.test.ts", "// weakened\n")
+        reason = post(self.root, self.store)
+        self.assertIn("tests/rules/coupon.test.ts", reason)
+        self.assertEqual(read(self.root, "tests/rules/coupon.test.ts"), ALL_TAGGED)
+        self.assertEqual(arena.revert_count(self.root, self.store), 1)
+
+    def test_chief_added_test_file_is_removed(self):
+        write(self.root, "tests/rules/fake.test.ts", "// rule: BR-02\n")
+        self.assertIsNotNone(post(self.root, self.store, "hydro:hydro-agent"))
+        self.assertFalse(os.path.exists(os.path.join(self.root, "tests/rules/fake.test.ts")))
+
+    def test_chief_deleted_test_file_is_restored(self):
+        os.remove(os.path.join(self.root, "tests/rules/coupon.test.ts"))
+        self.assertIsNotNone(post(self.root, self.store))
+        self.assertEqual(read(self.root, "tests/rules/coupon.test.ts"), ALL_TAGGED)
+
+    def test_chief_rewriting_lock_and_test_together_is_reverted(self):
+        write(self.root, "tests/rules/coupon.test.ts", "// weakened\n")
+        arena.seal(self.root)  # a consistent forgery of the in-project lock
+        self.assertIsNotNone(post(self.root, self.store))
+        self.assertEqual(read(self.root, "tests/rules/coupon.test.ts"), ALL_TAGGED)
+        self.assertEqual(arena.verify(self.root), [])
+
+    def test_chief_editing_arena_config_is_reverted(self):
+        before = read(self.root, ".hydro/arena.json")
+        write(self.root, ".hydro/arena.json", json.dumps({"rules": "docs/business-rules.md", "protected": []}))
+        self.assertIsNotNone(post(self.root, self.store))
+        self.assertEqual(read(self.root, ".hydro/arena.json"), before)
+
+    def test_untouched_files_pass_quietly(self):
+        write(self.root, "src/coupon.ts", "export const x = 2\n")
+        self.assertIsNone(post(self.root, self.store))
+
+    def test_no_arena_no_watchdog(self):
+        root = tempfile.mkdtemp()
+        self.assertIsNone(arena.post_tool({"tool_name": "Bash", "cwd": root}, root, self.store))
+        self.assertFalse(os.path.exists(arena.project_store(root, self.store, create=False)))
+
+    def test_first_run_trusts_a_matching_lock(self):
+        arena.seal(self.root)
+        fresh_store = tempfile.mkdtemp()
+        self.assertIsNone(post(self.root, fresh_store))
+        write(self.root, "tests/rules/coupon.test.ts", "// weakened\n")
+        self.assertIsNotNone(post(self.root, fresh_store))
+        self.assertEqual(read(self.root, "tests/rules/coupon.test.ts"), ALL_TAGGED)
+
+    def test_first_run_with_tampered_lockless_state_is_reported(self):
+        fresh_store = tempfile.mkdtemp()
+        os.remove(os.path.join(self.root, ".hydro/arena.lock")) if os.path.exists(os.path.join(self.root, ".hydro/arena.lock")) else None
+        arena.seal(self.root)
+        write(self.root, "tests/rules/coupon.test.ts", "// weakened before the watchdog ever ran\n")
+        self.assertIn("could not be confirmed", post(self.root, fresh_store) or "")
+
+    def test_unconfirmed_state_is_never_adopted(self):
+        fresh_store = tempfile.mkdtemp()
+        arena.seal(self.root)
+        write(self.root, "tests/rules/coupon.test.ts", "// weakened before the watchdog ever ran\n")
+        self.assertIn("could not be confirmed", post(self.root, fresh_store) or "")
+        self.assertIn("could not be confirmed", post(self.root, fresh_store) or "")  # still reported, not trusted
+
+    def test_manifest_entry_outside_project_is_ignored(self):
+        sdir = arena.project_store(self.root, self.store)
+        outside = tempfile.mkdtemp()
+        with open(os.path.join(sdir, "manifest.json")) as f:
+            manifest = json.load(f)
+        manifest["../" + os.path.basename(outside) + "/pwned"] = "0" * 64
+        with open(os.path.join(sdir, "manifest.json"), "w") as f:
+            json.dump(manifest, f)
+        post(self.root, self.store)
+        self.assertFalse(os.path.exists(os.path.join(outside, "pwned")))
+
+    def test_store_is_private(self):
+        store = os.path.join(tempfile.mkdtemp(), "s")
+        sdir = arena.project_store(self.root, store)
+        self.assertEqual(os.stat(store).st_mode & 0o077, 0)
+        self.assertTrue(os.path.isdir(sdir))
+
+    def test_shared_store_is_refused(self):
+        store = tempfile.mkdtemp()
+        os.chmod(store, 0o777)
+        with self.assertRaises(PermissionError):
+            arena.project_store(self.root, store)
+
+    def test_chief_cannot_touch_the_store(self):
+        self.assertIsNotNone(bash(self.root, "rm -rf ~/.cache/hydro-arena"))
+        self.assertIsNotNone(bash(self.root, f"echo 1 > {arena.default_store()}/x/cochief-busy"))
+        store_file = os.path.join(arena.default_store(), "x", "manifest.json")
+        event = {"tool_name": "Write", "cwd": self.root, "tool_input": {"file_path": store_file}}
+        self.assertIsNotNone(arena.guard(event, self.root))
+
+    def test_cochief_busy_defers_revert(self):
+        arena.pre_tool({"tool_name": "Edit", "agent_type": "hydro:co-chief", "agent_id": "a1", "cwd": self.root}, self.root, self.store)
+        write(self.root, "tests/rules/coupon.test.ts", ALL_TAGGED + "// co-chief mid-edit\n")
+        self.assertIsNone(post(self.root, self.store))
+        self.assertIn("mid-edit", read(self.root, "tests/rules/coupon.test.ts"))
+
 if __name__ == "__main__":
     unittest.main()

@@ -30,7 +30,7 @@ Nobody grades their own work.
 | Phase | Who | What happens | Exit condition |
 |---|---|---|---|
 | 1 Rules | Chief + you | Chief asks short rounds of questions with proposed defaults and writes `docs/business-rules.md`: business rules `BR-xx`, desired behaviors `BH-xx` and quality bars `NF-xx` | you accept the rules |
-| 2 Tests | Chief, then Co-Chief | `CHALLENGE`: Co-Chief finds contradictions and gaps. Chief publishes the interface contract (signatures + `NotImplemented` stubs). `BENCHMARK`: Co-Chief writes behavior tests tagged with rule IDs, each seen failing on an assertion, and seals them | `coverage` clean: every rule has a failing test |
+| 2 Tests | Chief, then Co-Chief | `CHALLENGE`: Co-Chief finds contradictions and gaps. Chief publishes the interface contract (signatures + `NotImplemented` stubs). `BENCHMARK`: Co-Chief writes behavior tests tagged with rule IDs, each seen failing on an assertion; sealed automatically | `coverage` clean: every rule has a failing test |
 | 3 Build | Chief, delegates | TDD: Co-Chief's tests are the outer red, unit tests for internals the inner loop | target tests pass |
 | 4 Verdict | Co-Chief, Chief | Co-Chief reruns its tests: `rule → tests → GREEN / RED / MISSING`; Chief runs `verify` on the seal | all GREEN and seal intact, or back to 3 |
 | 5 Review | reviewers | bugs/security, maintainability and comments, in parallel. Findings go to `.hydro/findings.md` | findings listed |
@@ -44,7 +44,7 @@ Tests flow **per batch**: Co-Chief starts writing tests as soon as the first rul
 - No code for a rule before its failing test exists.
 - Chief's side never edits, skips or weakens a Co-Chief test. Disputes are settled by citing the rule text (`MODE: DISPUTE`).
 - Co-Chief never sees Chief's implementation plan and never edits production code. It does see the interface contract, so its tests fail on assertions, not import errors.
-- **Enforced, not promised.** A PreToolUse hook blocks writes across the line (both directions), Co-Chief seals its files, and the gate fails on any change since the seal. Requires `python3`.
+- **Enforced, not promised.** A PreToolUse hook blocks writes across the line (both directions). A PostToolUse watchdog seals Co-Chief's work automatically and reverts any other change to its files, however it was made, and the gate flags every revert. Requires `python3`.
 - Tests check **behavior, not implementation** ([hydro-no-peeking-under-the-hood](../hydro-no-peeking-under-the-hood/SKILL.md)), so refactors don't break them for the wrong reasons.
 - A changed rule goes back to phase 2.
 - **Stuck limit:** the same rule still RED after 3 build cycles → Chief stops, investigates with `interrogate`, and asks you.

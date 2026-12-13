@@ -37,7 +37,7 @@ A reminder is a wish. Structure is a guarantee. If a mistake happened once, assu
 
 ## Hooks in this plugin
 
-Action-time guards live in Hydro's `hooks/hooks.json`, with scripts referenced by `${CLAUDE_PLUGIN_ROOT}/...`. The arena guard (`scripts/hydro_arena.py guard`) is the reference example: it reads `agent_type` from the hook input to tell Co-Chief from Chief's side, blocks with exit code 2 and a teaching message, and is backed by a rung-3 check (`seal`/`verify`) for writes a hook cannot see. A hook script reads the tool call as JSON on stdin and exits non-zero with a message to block it. Keep hooks fast (< 1s), deterministic, and narrow in what they match.
+Action-time guards live in Hydro's `hooks/hooks.json`, with scripts referenced by `${CLAUDE_PLUGIN_ROOT}/...`. The arena guard (`scripts/hydro_arena.py guard`) is the reference example: it reads `agent_type` from the hook input to tell Co-Chief from Chief's side, blocks with exit code 2 and a teaching message, and is backed by a content-based PostToolUse watchdog (`watch`) that reverts any change the text check missed, so the guarantee does not depend on parsing commands. A hook script reads the tool call as JSON on stdin and exits non-zero with a message to block it. Keep hooks fast (< 1s), deterministic, and narrow in what they match.
 
 ## Specialized rules
 

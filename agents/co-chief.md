@@ -33,7 +33,7 @@ Keep what you learned in earlier messages. You are the same Co-Chief for the who
 2. For every rule (`BR-xx`), desired behavior (`BH-xx`) and non-functional bar (`NF-xx`), write at least one **behavior test** (`hydro-no-peeking-under-the-hood`) that fails if the rule is broken. Add edge cases: boundaries, empty and maximum inputs, forbidden state transitions, concurrency where it matters.
 3. Mark each test with the rule it proves: `// rule: BR-04 refunds never exceed the captured amount`, `// behavior: BH-02 …` or `// nfr: NF-01 …`. The `coverage` script reads these tags.
 4. Run the tests. Against the stubs they must fail on an assertion or `NotImplemented`, never on an import or compile error. Record each test's first failure line in your notes: that is its red witness, TDD's proof the test bites.
-5. Run `hydro_arena.py seal`. Reseal after every later change you make to your files.
+5. Sealing is automatic: after each of your tool calls, Hydro's watchdog hook records your files in `.hydro/arena.lock` and in a trusted copy outside the project. You never need to run `seal` yourself.
 6. Challenge the rules themselves. Report rules that contradict each other, cases nobody covered, and rules that cannot be tested.
 
 ## Rules

@@ -1,4 +1,6 @@
-# Hydro
+<p align="center">
+  <img src="docs/banner.svg" alt="Hydro: code is done when it passes tests its authors didn't write" width="100%">
+</p>
 
 A Claude plugin that turns a session into a small development team. Business rules come first, an independent agent writes the tests, and code is done when it passes tests its authors didn't write. Plus 44 skills for thinking, building, reviewing, designing and shipping.
 
@@ -30,7 +32,15 @@ Hydro's hooks need Python 3. Check with `python3 --version` (Windows: `python --
    └── new requirement
 ```
 
+<p align="center">
+  <img src="docs/arena.svg" alt="The arena: Chief writes rules and production code, Co-Chief writes the tests; hooks block, revert and gate any crossing" width="100%">
+</p>
+
 UI and design work: [skills/design/README.md](skills/design/README.md).
+
+<p align="center">
+  <img src="docs/team.svg" alt="Hydro's 8 agents and 44 skills, grouped by area" width="100%">
+</p>
 
 ## Agents
 
@@ -140,8 +150,9 @@ Preloaded skills are loaded into the agent when it starts (the `skills:` field i
 | `SessionStart` (startup, resume, compaction) | [hooks/restore-state.sh](hooks/restore-state.sh) | puts `.hydro/state.md` back into context, so the saved state survives `/compact` and new sessions; warns when files changed after the checkpoint (stale state) |
 | `PreCompact` | [hooks/snapshot-state.sh](hooks/snapshot-state.sh) | writes `.hydro/snapshot.md` (branch, git status, recent commits) just before compaction, as a backup when no fresh checkpoint was written |
 | `PreToolUse` (Edit, Write, MultiEdit, NotebookEdit, Bash) | [scripts/hydro_arena.py](scripts/hydro_arena.py) `guard` | blocks Chief's side from writing Co-Chief's tests, fixtures, runner config and snapshots, and Co-Chief from writing production code. Inactive until Co-Chief writes `.hydro/arena.json` |
+| `PostToolUse` (every tool) | [scripts/hydro_arena.py](scripts/hydro_arena.py) `watch` | seals Co-Chief's changes automatically; reverts any other change to its files from a trusted copy outside the project, however it was made, and logs it |
 
-Requires `python3` on the PATH. The hook is backed by `seal`/`verify` (hashes of Co-Chief's files) and `gate` (the final gate as one command). See [arena-of-legends](skills/arena-of-legends/SKILL.md#enforcement).
+The final gate is one command (`hydro_arena.py gate`) and flags every revert. See [arena-of-legends](skills/arena-of-legends/SKILL.md#enforcement).
 
 More: [hooks/README.md](hooks/README.md).
 
@@ -152,7 +163,7 @@ More: [hooks/README.md](hooks/README.md).
 agents/           8 agents
 skills/<name>/    SKILL.md (+ references/ for catalogs and protocols)
 hooks/            hooks.json and scripts
-scripts/          hydro_arena.py (guard, seal, verify, coverage, gate) and its tests
+scripts/          hydro_arena.py (guard, watch, seal, verify, coverage, gate) and its tests
 evals/            behavior evals for the plugin itself (claude plugin eval)
 ```
 
