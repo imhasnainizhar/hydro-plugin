@@ -24,7 +24,7 @@ The guard reads commands, so a program that writes files itself (`python -c`, a 
 
 The trusted copy lives outside the project, in `~/.cache/hydro-arena/` (or `$XDG_CACHE_HOME`, or `$HYDRO_ARENA_STORE`), keyed by project path. The folder must be private (mode 700, owned by you, not a link) or the watchdog refuses to use it. The guard blocks Chief's side from naming or editing it, and a manifest entry can never point outside the project. The watchdog reads the protected globs from that copy of `arena.json`, so editing the project's `arena.json` cannot shrink what is watched. If the trusted copy is missing (first run, or the cache was cleared), the check trusts the project only if `.hydro/arena.lock` matches. Otherwise it adopts nothing and reports it on every call until Co-Chief seals again.
 
-While a Co-Chief tool call is in flight, a parallel check from Chief's side waits instead of reverting (up to 5 minutes), so Co-Chief's own edits are never undone.
+While a Co-Chief tool call is in flight, a parallel check from Chief's side waits instead of reverting (up to 5 minutes), so Co-Chief's own edits are never undone. When Co-Chief's call was an Edit or Write, only that one file is accepted: any other watched file that drifted meanwhile is put back before sealing. A Co-Chief Bash call can't say which files it touched, so its result is sealed whole. A symlink at a protected path never matches a sealed file and is replaced. A damaged trusted copy, or a missing one after it once existed, is treated as tampering: nothing is adopted until Co-Chief seals again. If the watchdog itself fails, it tells the agent the arena is unverified instead of staying silent.
 
 Paths are resolved through symlinks and `..` before matching, so a link into a Co-Chief file is treated as that file.
 
@@ -32,6 +32,6 @@ Paths are resolved through symlinks and `..` before matching, so a link into a C
 
 Hydro guards against an agent under pressure to make tests pass, not against an adversary. Chief and Co-Chief run as the same user, so a program written specifically to rewrite the trusted copy, or to fake the "Co-Chief is mid-edit" marker, could still succeed. Signing them would not help, since the key would sit where Chief can read it; no same-user mechanism can rule that out. Doing it would take a deliberate attack on Hydro's own files, every revert is logged outside the project, and git history shows who changed what.
 
-If the guard itself crashes, it exits 1 (non-blocking) and prints the error, so a bug in it never bricks a session; the watchdog and `gate` still catch tampering. The watchdog fails the same way.
+If the guard itself crashes, it exits 1 (non-blocking) and prints the error, so a bug in it never bricks a session; the watchdog and `gate` still catch tampering. The watchdog instead reports its failure to the agent (exit 2; the tool has already run, so the message tells it to treat the arena as unverified).
 
 Add scripts next to this file or in `../scripts/`, and reference them with `${CLAUDE_PLUGIN_ROOT}/...`.

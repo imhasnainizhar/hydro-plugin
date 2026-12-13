@@ -211,13 +211,16 @@ def protected_files(root: str, cfg: dict) -> list[str]:
     found = set()
     for pattern in cfg.get("protected", []):
         for path in glob.glob(os.path.join(root, pattern), recursive=True):
-            if os.path.isfile(path):
-                found.add(rel(root, path))
-    return sorted(found)
+            if os.path.isfile(path) or os.path.islink(path):  # a link at a protected path is watched too
+                found.add(os.path.relpath(path, root).replace(os.sep, "/"))
+    return sorted(p for p in found if p and not p.startswith(".."))
 
 
 def digest(root: str, path: str) -> str:
-    with open(os.path.join(root, path), "rb") as f:
+    full = os.path.join(root, path)
+    if os.path.islink(full):  # never follow: a link never matches a sealed file
+        return "link:" + os.readlink(full)
+    with open(full, "rb") as f:
         return hashlib.sha256(f.read()).hexdigest()
 
 
@@ -374,11 +377,15 @@ def watched_files(root: str, cfg: dict) -> list[str]:
 
 
 def load_manifest(sdir: str) -> dict | None:
+    """None when there is no trusted copy yet; raises ValueError when it exists but is damaged."""
     try:
         with open(os.path.join(sdir, "manifest.json")) as f:
-            return json.load(f)
-    except (FileNotFoundError, ValueError):
+            manifest = json.load(f)
+    except FileNotFoundError:
         return None
+    if not isinstance(manifest, dict):
+        raise ValueError("manifest is not a mapping")
+    return manifest
 
 
 def save_trusted(root: str, sdir: str) -> None:
@@ -395,17 +402,21 @@ def save_trusted(root: str, sdir: str) -> None:
         manifest[path] = digest(root, path)
     with open(os.path.join(sdir, "manifest.json"), "w") as f:
         json.dump(manifest, f, indent=1, sort_keys=True)
+    open(os.path.join(sdir, "seeded"), "w").close()
 
 
-def restore(root: str, sdir: str, manifest: dict, cfg: dict) -> list[str]:
-    current = {p: digest(root, p) for p in watched_files(root, cfg)}
+def restore(root: str, sdir: str, manifest: dict, cfg: dict, keep: frozenset = frozenset()) -> list[str]:
+    """Put every watched file back to the trusted copy, except the paths in keep."""
+    current = {p: digest(root, p) for p in watched_files(root, cfg) if p not in keep}
+    manifest = {p: sha for p, sha in manifest.items() if p not in keep}
     fixed = []
     for path in sorted(set(current) - set(manifest)):
         os.remove(os.path.join(root, path))
         fixed.append(f"removed {path}")
     real_root = os.path.realpath(root)
     for path, sha in sorted(manifest.items()):
-        dest = os.path.realpath(os.path.join(root, path))
+        full = os.path.join(root, path)
+        dest = os.path.join(os.path.realpath(os.path.dirname(full)), os.path.basename(full))  # the link itself, not its target
         if os.path.isabs(path) or ".." in path.split("/") or not dest.startswith(real_root + os.sep):
             continue  # a manifest entry may never point outside the project
         if current.get(path) != sha:
@@ -437,6 +448,12 @@ def cochief_busy(sdir: str) -> bool:
         return False
 
 
+def log_revert(sdir: str, event: dict, fixed: list[str]) -> None:
+    with open(os.path.join(sdir, "reverts.log"), "a") as f:
+        f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime())} UTC | {event.get('agent_type') or 'main'} | "
+                f"{event.get('tool_name')} | {'; '.join(fixed)}\n")
+
+
 def post_tool(event: dict, root: str, store: str) -> str | None:
     if load_config(root) is None and not os.path.isdir(project_store(root, store, create=False)):
         return None  # not a Hydro project: touch nothing
@@ -444,29 +461,43 @@ def post_tool(event: dict, root: str, store: str) -> str | None:
     cfg = trusted_config(root, sdir)
     if cfg is None:
         return None
+    unconfirmed = ("Hydro arena: Co-Chief's files could not be confirmed against a seal (the trusted copy is missing "
+                   "or damaged, or .hydro/arena.lock does not match). Nothing was adopted. Wake Co-Chief for "
+                   "MODE: VERDICT before trusting any result.")
+    try:
+        manifest = load_manifest(sdir)
+    except ValueError:
+        return unconfirmed  # a damaged trusted copy is tampering, never "no copy yet"
     if is_cochief(event):
+        fixed = []
+        target = (event.get("tool_input") or {}).get("file_path") or (event.get("tool_input") or {}).get("notebook_path")
+        if manifest is not None and event.get("tool_name") in WRITE_TOOLS and target:
+            # Co-Chief's Edit/Write vouches for its own file only; anything else that drifted is put back first.
+            touched = rel(root, target)
+            fixed = restore(root, sdir, manifest, cfg, keep=frozenset({touched} if touched else ()))
         seal(root)
         save_trusted(root, sdir)
         try:
             os.remove(busy_file(sdir))
         except FileNotFoundError:
             pass
+        if fixed:
+            log_revert(sdir, event, fixed)
+            return "Hydro arena: files Co-Chief did not touch had changed and were put back: " + "; ".join(fixed) + "."
         return None
     if cochief_busy(sdir):
         return None
-    manifest = load_manifest(sdir)
     if manifest is None:
+        if os.path.exists(os.path.join(sdir, "seeded")):
+            return unconfirmed  # the copy existed once: never re-seed it from Chief's side
         if verify(root) == []:
             save_trusted(root, sdir)
             return None  # never adopt an unconfirmed state; report it on every call until Co-Chief seals
-        return ("Hydro arena: Co-Chief's files could not be confirmed against a seal (no trusted copy yet, and "
-                ".hydro/arena.lock does not match). Wake Co-Chief for MODE: VERDICT before trusting any result.")
+        return unconfirmed
     fixed = restore(root, sdir, manifest, cfg)
     if not fixed:
         return None
-    with open(os.path.join(sdir, "reverts.log"), "a") as f:
-        f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime())} UTC | {event.get('agent_type') or 'main'} | "
-                f"{event.get('tool_name')} | {'; '.join(fixed)}\n")
+    log_revert(sdir, event, fixed)
     return ("Hydro arena: Co-Chief's files changed outside Co-Chief and were put back: " + "; ".join(fixed) + ". "
             "Chief's side never changes them, by any means. If a test is wrong, wake Co-Chief with MODE: DISPUTE. "
             "The revert is logged, and the final gate will flag it to the user.")
@@ -495,9 +526,11 @@ def main(argv: list[str]) -> int:
         try:
             event = json.load(sys.stdin)
             reason = post_tool(event, project_root(event), default_store())
-        except Exception as e:  # never brick a session; verify/gate still catch tampering
-            print(f"Hydro arena watchdog error (not blocking): {e}", file=sys.stderr)
-            return 1
+        except Exception as e:  # fail closed: the agent is told the arena is unverified (the tool already ran)
+            print(f"Hydro arena: the watchdog could not check Co-Chief's files ({e}). Treat the arena as "
+                  "unverified: run `verify` and wake Co-Chief for MODE: VERDICT before trusting any result.",
+                  file=sys.stderr)
+            return 2
         if reason:
             print(reason, file=sys.stderr)
             return 2

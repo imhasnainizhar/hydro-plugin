@@ -397,6 +397,55 @@ class Watchdog(unittest.TestCase):
         event = {"tool_name": "Write", "cwd": self.root, "tool_input": {"file_path": store_file}}
         self.assertIsNotNone(arena.guard(event, self.root))
 
+    def test_corrupt_manifest_is_tampering(self):
+        sdir = arena.project_store(self.root, self.store)
+        write(sdir, "manifest.json", "not json")
+        for _ in range(2):
+            self.assertIn("could not be confirmed", post(self.root, self.store) or "")
+        self.assertEqual(read(sdir, "manifest.json"), "not json")
+
+    def test_missing_manifest_after_seeding_is_never_reseeded_by_chief(self):
+        arena.seal(self.root)  # lock matches the project
+        os.remove(os.path.join(arena.project_store(self.root, self.store), "manifest.json"))
+        self.assertIn("could not be confirmed", post(self.root, self.store) or "")
+
+    def test_cochief_edit_does_not_launder_chief_tamper(self):
+        arena.pre_tool({"tool_name": "Edit", "agent_type": "hydro:co-chief", "agent_id": "a1", "cwd": self.root,
+                        "tool_input": {"file_path": os.path.join(self.root, "tests/rules/coupon.test.ts")}},
+                       self.root, self.store)
+        write(self.root, "tests/rules/fake.test.ts", "// rule: BR-02 slipped in by Chief\n")
+        write(self.root, "tests/rules/coupon.test.ts", ALL_TAGGED + "// co-chief edit\n")
+        event = {"tool_name": "Edit", "agent_type": "hydro:co-chief", "agent_id": "a1", "cwd": self.root,
+                 "tool_input": {"file_path": os.path.join(self.root, "tests/rules/coupon.test.ts")}}
+        self.assertIsNotNone(arena.post_tool(event, self.root, self.store))
+        self.assertFalse(os.path.exists(os.path.join(self.root, "tests/rules/fake.test.ts")))
+        self.assertIn("co-chief edit", read(self.root, "tests/rules/coupon.test.ts"))
+        self.assertIsNone(post(self.root, self.store))
+
+    def test_symlinked_test_is_restored_not_crashed(self):
+        path = os.path.join(self.root, "tests/rules/coupon.test.ts")
+        os.remove(path)
+        os.symlink("/nonexistent/target", path)
+        self.assertIsNotNone(post(self.root, self.store))
+        self.assertFalse(os.path.islink(path))
+        self.assertEqual(read(self.root, "tests/rules/coupon.test.ts"), ALL_TAGGED)
+
+    def test_watchdog_crash_is_reported_to_the_agent(self):
+        import io, contextlib
+        old = arena.post_tool
+        arena.post_tool = lambda *a: (_ for _ in ()).throw(RuntimeError("boom"))
+        try:
+            sys_stdin = io.StringIO(json.dumps({"tool_name": "Bash", "cwd": self.root}))
+            with contextlib.redirect_stderr(io.StringIO()):
+                import sys
+                real, sys.stdin = sys.stdin, sys_stdin
+                try:
+                    self.assertEqual(arena.main(["x", "watch"]), 2)
+                finally:
+                    sys.stdin = real
+        finally:
+            arena.post_tool = old
+
     def test_cochief_busy_defers_revert(self):
         arena.pre_tool({"tool_name": "Edit", "agent_type": "hydro:co-chief", "agent_id": "a1", "cwd": self.root}, self.root, self.store)
         write(self.root, "tests/rules/coupon.test.ts", ALL_TAGGED + "// co-chief mid-edit\n")
