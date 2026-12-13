@@ -1,11 +1,24 @@
 #!/usr/bin/env sh
 # SessionStart(startup|resume|compact): put the saved Hydro state back into context.
-state="${CLAUDE_PROJECT_DIR:-$PWD}/.hydro/state.md"
+root="${CLAUDE_PROJECT_DIR:-$PWD}"
+state="$root/.hydro/state.md"
 [ -f "$state" ] || exit 0
 source_event=$(cat 2>/dev/null | sed -n 's/.*"source" *: *"\([a-z]*\)".*/\1/p')
 printf 'Hydro state restored (%s, from .hydro/state.md). Continue from it; recall details from the files it points to.\n' "${source_event:-session start}"
 if [ "$source_event" != "compact" ]; then
   printf 'This is a new or resumed session: agent IDs in the state are stale. On /hydro, re-provision Co-Chief from .hydro/cochief-notes.md.\n'
 fi
+
+# Staleness: files changed after the last checkpoint mean the state may be behind the work
+# (for example, auto-compaction fired mid-task before state.md was rewritten).
+changed=$(cd "$root" && find . \( -name .git -o -name .hydro -o -name node_modules -o -name target -o -name dist -o -name build -o -name .next \) -prune \
+  -o -type f -newer "$state" -print 2>/dev/null | head -n 6)
+if [ -n "$changed" ]; then
+  printf '\nWARNING: .hydro/state.md is older than these files, so it may be stale:\n'
+  printf '%s\n' "$changed" | head -n 5 | sed 's|^\./|  |'
+  [ "$(printf '%s\n' "$changed" | wc -l)" -gt 5 ] && printf '  ...and more\n'
+  printf 'Before continuing, check git status and rerun the tests, then rewrite .hydro/state.md to match.\n'
+fi
+
 printf '\n'
 head -n 80 "$state"

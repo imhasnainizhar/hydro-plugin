@@ -55,7 +55,7 @@ When the work reaches a **sustainable state**, save the state and let everything
    Open / ⚑: <items needing the user>
    ```
 2. **Compact.** Ask the user to run `/compact` (agents can't run it themselves), or let auto-compaction happen at this boundary instead of mid-task.
-3. **Restore.** After compaction, and at the start of a new or resumed session, Hydro's hook puts `.hydro/state.md` back into context automatically. In a new session the agent IDs are stale: re-provision Co-Chief, which rebuilds itself from `.hydro/cochief-notes.md`. Then `recall` details from the files it points to. Never re-derive them.
+3. **Restore.** After compaction, and at the start of a new or resumed session, Hydro's hook puts `.hydro/state.md` back into context automatically. In a new session the agent IDs are stale: re-provision Co-Chief, which rebuilds itself from `.hydro/cochief-notes.md`. If the hook warns that files changed after the checkpoint, the state is stale: check `git status` and rerun the tests, rewrite `.hydro/state.md` to match, then continue. Then `recall` details from the files it points to. Never re-derive them.
 
 Rules: keep the state file under ~40 lines of pointers, never secrets; add `.hydro/` to `.gitignore` unless the team wants it shared; and never compact with uncommitted half-edits or a running delegate.
 
