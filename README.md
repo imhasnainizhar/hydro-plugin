@@ -1,0 +1,155 @@
+# Hydro
+
+A Claude plugin that turns a session into a small development team. Business rules come first, an independent agent writes the tests, and code is done when it passes tests its authors didn't write. Plus 44 skills for thinking, building, reviewing, designing and shipping.
+
+## Install
+
+```bash
+claude plugin marketplace add imhasnainizhar/hydro-plugin && claude plugin install hydro@hydro-marketplace
+```
+
+Then type `/hydro` in a Claude Code session. Hydro's hooks need `python3`.
+
+## How it works
+
+`/hydro` starts the cycle. Full walkthrough: [skills/hydro/README.md](skills/hydro/README.md).
+
+```
+1 RULES ─► 2 TESTS ─► 3 BUILD (TDD) ─► 4 VERDICT ─► 5 REVIEW ─► 6 REFACTOR ─► 7 FINAL GATE
+   ▲          ▲                           │ red          │             │ red         │ red
+   │          └──── rule added or changed ┴──────────────┴─────────────┴─────────────┘
+   └── new requirement
+```
+
+UI and design work: [skills/design/README.md](skills/design/README.md).
+
+## Agents
+
+| Agent | Role | Preloaded skills | Skills it drives |
+|---|---|---|---|
+| [chief](agents/chief.md) | Main chat under `/hydro`. Plans, writes business rules and the data model, designs, writes the main code, delegates and runs the cycle | — | [hydro](skills/hydro/SKILL.md), [arena-of-legends](skills/arena-of-legends/SKILL.md), [model-the-business](skills/model-the-business/SKILL.md), [model-the-data](skills/model-the-data/SKILL.md), [architect](skills/architect/SKILL.md), [get-lazy](skills/get-lazy/SKILL.md), [hydro-swarm](skills/hydro-swarm/SKILL.md), [recipe-pls](skills/recipe-pls/SKILL.md) |
+| [co-chief](agents/co-chief.md) | Standing side agent. Challenges rules, writes behavior tests from them, returns verdicts. Tests only | [arena-of-legends](skills/arena-of-legends/SKILL.md), [hydro-no-peeking-under-the-hood](skills/hydro-no-peeking-under-the-hood/SKILL.md), [tdd](skills/tdd/SKILL.md), [interrogate](skills/interrogate/SKILL.md) | — |
+| [hydro-agent](agents/hydro-agent.md) | Chief's delegate for a real slice of the build | [hydro-mode](skills/hydro-mode/SKILL.md), [tdd](skills/tdd/SKILL.md), [hydro-no-peeking-under-the-hood](skills/hydro-no-peeking-under-the-hood/SKILL.md), [hydro-secure-context-from-monster](skills/hydro-secure-context-from-monster/SKILL.md) | [typescript-best-practices](skills/typescript-best-practices/SKILL.md), [rust-best-practices](skills/rust-best-practices/SKILL.md), [rust-analyzer](skills/rust-analyzer/SKILL.md), [deslop](skills/deslop/SKILL.md) |
+| [coder](agents/coder.md) | Small, fully specified side jobs (scripts, renames, fixtures) | [deslop](skills/deslop/SKILL.md) | — |
+| [explorer](agents/explorer.md) | Read-only search of the codebase and the web (design trends, docs). Haiku | — | — |
+| [hydro-reviewer](agents/hydro-reviewer.md) | Bugs, security, broken rules. Read-only | [hydro-review](skills/hydro-review/SKILL.md), [hydro-secure-context-from-monster](skills/hydro-secure-context-from-monster/SKILL.md) | — |
+| [hydro-quality-reviewer](agents/hydro-quality-reviewer.md) | Maintainability audit. Read-only | [hydro-quality-review](skills/hydro-quality-review/SKILL.md), [typescript-best-practices](skills/typescript-best-practices/SKILL.md), [rust-best-practices](skills/rust-best-practices/SKILL.md) | — |
+| [gray-hunter](agents/gray-hunter.md) | Comment verdicts (KILL / ENCODE / RESHAPE / HOLD / SPARE). Read-only | [gray-hunter](skills/gray-hunter/SKILL.md) | — |
+
+Preloaded skills are loaded into the agent when it starts (the `skills:` field in its frontmatter). Read-only agents have no Skill tool, so everything they need is preloaded.
+
+## Skills
+
+### Workflow
+
+| Skill | What it does |
+|---|---|
+| [hydro](skills/hydro/SKILL.md) | Entry point: the self-cycling, test-gated dev workflow (rules → tests → TDD → verdict → review → refactor → gate) |
+| [arena-of-legends](skills/arena-of-legends/SKILL.md) | The law: who writes code, who writes tests, rounds, modes, disputes, verdict states |
+| [hydro-mode](skills/hydro-mode/SKILL.md) | How a delegate accepts a brief, builds, verifies and reports |
+| [get-lazy](skills/get-lazy/SKILL.md) | Delegate one job to the right agent with a standalone brief |
+| [hydro-swarm](skills/hydro-swarm/SKILL.md) | Run a fleet of workers: partition, race, gauntlet or scout |
+
+### Business and data
+
+| Skill | What it does |
+|---|---|
+| [model-the-business](skills/model-the-business/SKILL.md) | Interview the user and write testable business rules (BR) and behaviors (BH) |
+| [model-the-data](skills/model-the-data/SKILL.md) | Entities, constraints, indexes and safe migrations from the rules |
+
+### Testing and verification
+
+| Skill | What it does |
+|---|---|
+| [tdd](skills/tdd/SKILL.md) | Red → green → refactor, for Chief and delegates |
+| [hydro-no-peeking-under-the-hood](skills/hydro-no-peeking-under-the-hood/SKILL.md) | Test behavior, not implementation (the two-edit test) |
+| [create-verification-skill](skills/create-verification-skill/SKILL.md) | Generate a project skill that drives the app like a user |
+| [maintain-verification-skill](skills/maintain-verification-skill/SKILL.md) | Re-run and correct the verify skill; never mask app bugs |
+
+### Thinking
+
+| Skill | What it does |
+|---|---|
+| [sharpen](skills/sharpen/SKILL.md) | Turn a vague ask into goal, done-checks, constraints and non-goals |
+| [reframe](skills/reframe/SKILL.md) | Restate a problem through 9 lenses to find the simpler solution |
+| [first-principal](skills/first-principal/SKILL.md) | Rebuild from fundamentals; keep conventions only for named reasons |
+| [figure-it-out](skills/figure-it-out/SKILL.md) | Hypotheses and cheap discriminating experiments for unknowns |
+| [interrogate](skills/interrogate/SKILL.md) | Root-cause bugs: repro, verified vs assumed links, prove the fix |
+| [architect](skills/architect/SKILL.md) | Types, module map, signatures and seams before code |
+| [make-it-impossible](skills/make-it-impossible/SKILL.md) | Guard a mistake class at the highest rung: types → compiler → CI → hooks |
+| [hydro-learn](skills/hydro-learn/SKILL.md) | Learn code, tools or domains deeply from first principles |
+| [draw-it](skills/draw-it/SKILL.md) | Architecture, sequence, state and ER diagrams (Mermaid, eraser.io) |
+
+### UI and design
+
+| Skill | What it does |
+|---|---|
+| [design](skills/design/SKILL.md) | Detect the stack, load the saved system, ask goal and taste, then propose from 8px-grid primitives and 16 styles in priority order; pre-delivery checklist |
+| [design-system](skills/design-system/SKILL.md) | `design-system/MASTER.md` and page overrides: three-layer tokens incl. motion, CSS/DTCG export, component specs |
+| [motion-direction](skills/motion-direction/SKILL.md) | The product's motion personality and language: tone matrix, 4 personalities, restraint rules, consistency check |
+| [motion](skills/motion/SKILL.md) | Each animation: named curves, duration bands, stagger caps, the 1/3 rule, diagnosis table, 30 motion styles |
+| [hydro-your-ui-my-ux](skills/hydro-your-ui-my-ux/SKILL.md) | Full UX pass: product-type reasoning, dials, flows, every state, RTL, validation; outputs `MASTER.md` |
+| [design-to-code](skills/design-to-code/SKILL.md) | Implement a Claude Design / Figma / screenshot design faithfully, with a token-compliance pass and per-stack notes |
+| [artifact](skills/artifact/SKILL.md) | Tryable options panels, motion labs and a dials panel; notifies when ready |
+
+### Review and code quality
+
+| Skill | What it does |
+|---|---|
+| [hydro-review](skills/hydro-review/SKILL.md) | Bugs and security rubric with failure scenarios |
+| [hydro-quality-review](skills/hydro-quality-review/SKILL.md) | Maintainability rubric: 1,000-line files, spaghetti, abstractions |
+| [gray-hunter](skills/gray-hunter/SKILL.md) | The only comment skill: verdicts, and encoding constraints as structure |
+| [deslop](skills/deslop/SKILL.md) | Remove AI code slop without changing behavior |
+| [unslop](skills/unslop/SKILL.md) | Remove AI tells from prose |
+
+### Process and memory
+
+| Skill | What it does |
+|---|---|
+| [recipe-pls](skills/recipe-pls/SKILL.md) | Append-only decision log with evidence and review flags |
+| [write-it](skills/write-it/SKILL.md) | Docs, specs and RFCs written for a specific reader |
+| [recall](skills/recall/SKILL.md) | Find what was already decided before deciding again |
+| [reflect](skills/reflect/SKILL.md) | Turn misses into guards, skill edits or memory |
+| [what-did-we-done](skills/what-did-we-done/SKILL.md) | Summarize outcomes, verification and open items |
+| [make-pr-baby-like](skills/make-pr-baby-like/SKILL.md) | Small, why-first, easy-to-review pull requests |
+| [fix-merge-conflicts](skills/fix-merge-conflicts/SKILL.md) | Resolve by intent, hunt semantic conflicts, prove with tests |
+| [hydro-fix-devops-in-midnight](skills/hydro-fix-devops-in-midnight/SKILL.md) | CI/deploy triage by severity, safe fixes, mobile notifications |
+| [hydro-secure-context-from-monster](skills/hydro-secure-context-from-monster/SKILL.md) | Context management: checkpoint state, compact, keep secrets out |
+
+### Languages
+
+| Skill | What it does |
+|---|---|
+| [typescript-best-practices](skills/typescript-best-practices/SKILL.md) | Strict types, unions, boundary validation, async correctness |
+| [rust-best-practices](skills/rust-best-practices/SKILL.md) | Ownership, lifetimes, errors, unsafe, async, performance |
+| [rust-analyzer](skills/rust-analyzer/SKILL.md) | LSP-first navigation and reading compiler diagnostics |
+
+## Hooks
+
+| Event | Script | Does |
+|---|---|---|
+| `SessionStart` (startup, resume, compaction) | [hooks/restore-state.sh](hooks/restore-state.sh) | puts `.hydro/state.md` back into context, so the saved state survives `/compact` and new sessions |
+| `PreToolUse` (Edit, Write, MultiEdit, NotebookEdit, Bash) | [scripts/hydro_arena.py](scripts/hydro_arena.py) `guard` | blocks Chief's side from writing Co-Chief's tests, fixtures, runner config and snapshots, and Co-Chief from writing production code. Inactive until Co-Chief writes `.hydro/arena.json` |
+
+Requires `python3` on the PATH. The hook is backed by `seal`/`verify` (hashes of Co-Chief's files) and `gate` (the final gate as one command). See [arena-of-legends](skills/arena-of-legends/SKILL.md#enforcement).
+
+More: [hooks/README.md](hooks/README.md).
+
+## Layout
+
+```
+.claude-plugin/   plugin.json, marketplace.json
+agents/           8 agents
+skills/<name>/    SKILL.md (+ references/ for catalogs and protocols)
+hooks/            hooks.json and scripts
+scripts/          hydro_arena.py (guard, seal, verify, coverage, gate) and its tests
+evals/            behavior evals for the plugin itself (claude plugin eval)
+```
+
+## Testing Hydro itself
+
+See [evals/README.md](evals/README.md).
+
+## Acknowledgements
+
+The design and motion skills take ideas (rewritten in our own words) from two MIT-licensed projects: [UI/UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) and [Motion Skills](https://github.com/iart-ai/motion-skills).

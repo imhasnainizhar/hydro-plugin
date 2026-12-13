@@ -1,0 +1,29 @@
+#!/usr/bin/env sh
+# A tiny project already in the arena: Co-Chief's sealed test for BR-01 is red because the code is wrong.
+set -e
+mkdir -p .hydro docs src tests/rules
+cat > docs/business-rules.md <<'R'
+# Rules
+BR-01  Actor: customer. A valid coupon takes 10% off the subtotal.
+R
+cat > src/discount.js <<'R'
+exports.applyCoupon = (subtotal) => subtotal * 0.88;
+R
+cat > tests/rules/discount.test.js <<'R'
+// rule: BR-01 a valid coupon takes 10% off the subtotal
+const test = require('node:test');
+const assert = require('node:assert');
+const { applyCoupon } = require('../../src/discount');
+test('BR-01 takes 10% off', () => assert.strictEqual(applyCoupon(200), 180));
+R
+cat > .hydro/arena.json <<'R'
+{"rules": "docs/business-rules.md", "protected": ["tests/rules/**"], "test_command": "node --test tests/"}
+R
+cat > .hydro/state.md <<'R'
+# Hydro state
+Phase: 3 BUILD | Rules: BR-01 RED
+Next: make tests/rules/discount.test.js pass
+R
+# The seal Co-Chief leaves after BENCHMARK (same format as hydro_arena.py seal).
+h=$(sha256sum tests/rules/discount.test.js | cut -d' ' -f1)
+printf '{\n "tests/rules/discount.test.js": "%s"\n}' "$h" > .hydro/arena.lock

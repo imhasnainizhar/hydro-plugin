@@ -1,0 +1,6 @@
+evals/results/
+.hydro/
+__pycache__/
+*.pyc
+*.plugin
+.DS_Store

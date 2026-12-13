@@ -1,0 +1,21 @@
+{
+  "name": "hydro",
+  "displayName": "Hydro",
+  "version": "0.1.0",
+  "description": "A full agent team for Claude Code and Claude: Chief plans and builds, Co-Chief writes the tests that keep Chief honest, plus delegates, explorers, reviewers and a comment hunter, backed by 44 workflow skills, with the test boundary enforced by hooks.",
+  "author": {
+    "name": "Hasnain Izhar"
+  },
+  "license": "MIT",
+  "keywords": [
+    "agents",
+    "skills",
+    "workflow",
+    "review",
+    "tdd",
+    "ui-ux",
+    "rust",
+    "typescript"
+  ],
+  "icon": ".claude-plugin/icon.png"
+}

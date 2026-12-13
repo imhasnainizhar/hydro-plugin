@@ -1,0 +1,105 @@
+---
+name: arena-of-legends
+description: The law of a Hydro session. Cross-verification protocol between Chief, who defines business rules, data and design and builds the code, and Co-Chief, who independently turns the rules into tests the code must pass. Defines the roles, rounds, modes, dispute handling and the verdict. Use for any feature with business logic, and whenever Chief and Co-Chief disagree.
+---
+
+# Arena of Legends
+
+One source of truth: **the business rules**. Chief builds against them, Co-Chief tests against them, and nobody grades their own work.
+
+## Principles
+
+1. **Separation of powers.** The side that writes the code never writes or edits the tests that judge it.
+2. **Rules before code.** No production code for a rule until that rule is accepted and its tests exist and fail.
+3. **Independence is protected.** Co-Chief sees the rules, the data model and the interface contract, never Chief's plan, design notes or production code before its tests exist.
+4. **Evidence over argument.** Disputes are settled by citing a rule ID, never by "the code doesn't do that".
+5. **Enforced, not promised.** The walls between the sides are checked by a hook and a script (below), not by goodwill.
+
+## Sides
+
+| | Chief's side | Co-Chief |
+|---|---|---|
+| Members | Chief (main chat), hydro-agent, coder | Co-Chief only (one standing agent per session) |
+| Writes | rules, data model, design, interface contract and stubs, production code | tests, fixtures, test helpers, test-runner config, `.hydro/arena.json`, `.hydro/cochief-notes.md` |
+| Reads | everything | rules, data model, interface contract; production code only after its tests exist |
+| May not | edit, skip, weaken, `.only` or snapshot-update any Co-Chief file | edit production code, or read Chief's plan |
+
+## Rounds and modes
+
+1. **Rules.** Chief writes `docs/business-rules.md` with business rules (`BR-01`…) and desired behaviors (`BH-01`…). Each rule names an actor, condition and outcome, and is testable (`model-the-business`).
+2. **Challenge** (`MODE: CHALLENGE`). Co-Chief returns contradictions, gaps and untestable rules. Chief amends the rules. Loop until no blocking objection is left. At most 3 loops, then ask the user.
+3. **Interface.** Chief writes the interface contract (`architect`): `docs/interface.md` plus stub code for every public entry point a rule is observed through (functions, routes, CLI commands, error types). Stub bodies only throw `NotImplemented` (or `todo!()`). This is TDD's "smallest code": it lets the first red be an assertion instead of an import error. The contract holds signatures and error types only, never the plan.
+4. **Benchmark** (`MODE: BENCHMARK`). Co-Chief writes behavior tests (`hydro-no-peeking-under-the-hood`) against the contract, tagged with the rule ID (`// rule: BR-04`, `// behavior: BH-02`, `// nfr: NF-01`). Each must **fail for the right reason**: an assertion or `NotImplemented`, not an import or compile error. Co-Chief records each test's first failure line in `.hydro/cochief-notes.md` (the red witness), then seals its files.
+5. **Build.** Chief and the delegates implement until the tests pass.
+6. **Dispute** (`MODE: DISPUTE`). Chief cites the test, the rule and why the test misreads it. Co-Chief changes the test only if the rule supports Chief.
+7. **Verdict** (`MODE: VERDICT`). Co-Chief reruns the tests and returns `rule → tests → status`. Chief does not take the table on trust: it runs `verify` and `coverage` (below) itself.
+
+A contract change (renamed entry point, new error type) is a rule-level change for the tests that use it: Co-Chief updates them, Chief never does.
+
+## Verdict states
+
+| State | Meaning |
+|---|---|
+| GREEN | every test for the rule passes |
+| RED | at least one fails |
+| MISSING | the rule has no test yet |
+| DEFERRED | the user explicitly postponed it (record who and when) |
+| DISPUTED | an open dispute, so the rule cannot count as done |
+
+Rule-text statuses (from `model-the-business`) decide whether a GREEN rule may pass the gate:
+
+| Rule status | At the final gate |
+|---|---|
+| active | must be GREEN |
+| `ASSUMED` | must be GREEN, and is listed as ⚑ for the user to confirm in the done notification |
+| `OBSERVED`, `NEEDS-REVIEW` | blocks until the user confirms (becomes active), rewrites or defers it |
+| `DEFERRED` | needs no test; recorded with who and when |
+
+A feature is **done** only when every rule is GREEN or DEFERRED and no rule is `OBSERVED` or `NEEDS-REVIEW`.
+
+## Enforcement
+
+`scripts/hydro_arena.py` in the plugin (run it as `python3 <plugin>/scripts/hydro_arena.py <command>` from the project root; requires `python3`):
+
+| Layer | What | Catches |
+|---|---|---|
+| `.hydro/arena.json` | written by Co-Chief at PROVISION: rules file, `protected` globs (its tests, fixtures, helpers, runner config, snapshot dirs), `test_command` | — the ownership map everything else reads |
+| PreToolUse hook (`guard`) | on Edit/Write/MultiEdit/NotebookEdit/Bash: Chief's side cannot write a protected path, update snapshots or `seal`; Co-Chief cannot write outside its paths | direct edits, `sed -i`, redirects, `git checkout --`, `-u` |
+| `seal` / `verify` | Co-Chief seals hashes after every BENCHMARK, DISPUTE or rewrite; `verify` lists any file changed since | anything the hook could not see (a script that writes files, a generator) |
+| `coverage` | every active `BR`/`BH`/`NF` has a tagged test; no tag points at a deprecated or unknown rule | MISSING rules, dead tags |
+| `gate` | `verify` + `coverage` + rule statuses + blocking findings in `.hydro/findings.md` + `test_command` | the final gate, as a command |
+
+The hook is a convenience; the seal is the guarantee. A RED `verify` is a phase-4 failure whatever the tests say.
+
+## Specialized rules
+
+- **Rule changes reset the rule.** When a rule's text changes, its tests go back to Co-Chief (CHALLENGE, then BENCHMARK) before Chief codes against it.
+- **Tests that cannot fail are failures.** TDD is the proof: every test has a red witness, its recorded first failure against the stub. A test that was never seen red does not count. Tests that pass on day one (characterization tests for `OBSERVED` rules) prove they bite on a throwaway break Chief makes on request and reverts; Co-Chief still never edits production code.
+- **No mock of the thing under test.** Mock only the edges (clock, network, payment provider), never the rule logic.
+- **Flaky = RED.** A test that passes only sometimes does not count as GREEN. Co-Chief fixes the flakiness in the test or reports it as a race in the code.
+- **Coverage is per rule.** Line coverage is not the goal; every rule gets a happy path, a boundary and a forbidden case.
+- **Refactors keep the arena.** Pure refactors must keep every test GREEN without touching any test.
+- **Non-functional rules** (`NF-xx`: latency, load, accessibility, security bars) get tests too, tagged `// nfr:` and kept in a separate suite when slow. A bar nobody can measure is not a rule yet; send it back to `model-the-business`.
+
+## Edge cases
+
+| Situation | Do |
+|---|---|
+| No business logic (pure styling, config, docs) | The arena is idle; Co-Chief stays on standby. Chief logs the exemption as a `recipe-pls` row with ⚑. Anything that changes a `BH` (what a user sees or can do) or an `NF` is **not** exempt |
+| Rule ambiguous and the user unavailable | Chief records an assumption in `recipe-pls`, marks the rule `ASSUMED`, and Co-Chief tests the assumption |
+| Existing code with no rules | Chief writes rules describing the current behavior first, then Co-Chief writes characterization tests |
+| Rules contradict each other | Stop. The user chooses. Never let tests pick a side silently |
+| Bug found in production | Add a rule (or sharpen one), Co-Chief writes the failing repro test, then fix |
+| Test needs a fixture that only Chief understands | Chief describes the data in the rules or data model; Co-Chief builds the fixture |
+| Co-Chief lost (compaction, new session) | Re-provision; it reads `.hydro/arena.json`, `.hydro/cochief-notes.md` and its sealed tests. Never let Chief write tests "for now" |
+| Interface needs to change mid-build | Chief updates the contract and logs it; Co-Chief adapts the affected tests (DISPUTE rules apply) |
+
+## Anti-patterns
+
+- Chief editing a test "just to fix the import".
+- Sending Co-Chief the implementation plan "for context".
+- Asserting on internals (private fields, call counts) instead of rule outcomes.
+- Calling a feature done because the delegates say tests pass, without Co-Chief's verdict.
+- Calling it done on Co-Chief's verdict alone, without `gate`.
+- Production code that detects the test environment (`NODE_ENV === 'test'`, `cfg!(test)` in non-test code) to pass a rule test.
+- Weakening the gate from outside the tests: runner config, ignore patterns, `--passWithNoTests`, CI filters.

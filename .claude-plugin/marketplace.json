@@ -1,0 +1,13 @@
+{
+  "name": "hydro-marketplace",
+  "owner": { "name": "Hasnain Izhar" },
+  "description": "Marketplace for the Hydro agent team plugin.",
+  "plugins": [
+    {
+      "name": "hydro",
+      "source": "./",
+      "description": "Chief, Co-Chief and the Hydro agent team, with their skills.",
+      "version": "0.1.0"
+    }
+  ]
+}
