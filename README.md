@@ -129,6 +129,7 @@ Preloaded skills are loaded into the agent when it starts (the `skills:` field i
 | Event | Script | Does |
 |---|---|---|
 | `SessionStart` (startup, resume, compaction) | [hooks/restore-state.sh](hooks/restore-state.sh) | puts `.hydro/state.md` back into context, so the saved state survives `/compact` and new sessions; warns when files changed after the checkpoint (stale state) |
+| `PreCompact` | [hooks/snapshot-state.sh](hooks/snapshot-state.sh) | writes `.hydro/snapshot.md` (branch, git status, recent commits) just before compaction, as a backup when no fresh checkpoint was written |
 | `PreToolUse` (Edit, Write, MultiEdit, NotebookEdit, Bash) | [scripts/hydro_arena.py](scripts/hydro_arena.py) `guard` | blocks Chief's side from writing Co-Chief's tests, fixtures, runner config and snapshots, and Co-Chief from writing production code. Inactive until Co-Chief writes `.hydro/arena.json` |
 
 Requires `python3` on the PATH. The hook is backed by `seal`/`verify` (hashes of Co-Chief's files) and `gate` (the final gate as one command). See [arena-of-legends](skills/arena-of-legends/SKILL.md#enforcement).
