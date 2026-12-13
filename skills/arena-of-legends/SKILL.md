@@ -64,7 +64,7 @@ A feature is **done** only when every rule is GREEN or DEFERRED and no rule is `
 | Layer | What | Catches |
 |---|---|---|
 | `.hydro/arena.json` | written by Co-Chief at PROVISION: rules file, `protected` globs (its tests, fixtures, helpers, runner config, snapshot dirs), `test_command` | — the ownership map everything else reads |
-| PreToolUse hook (`guard`) | on Edit/Write/MultiEdit/NotebookEdit/Bash: Chief's side cannot write a protected path, update snapshots or `seal`; Co-Chief cannot write outside its paths | direct edits, `sed -i`, redirects, links, `git checkout --`, `-u`: blocked before they run |
+| PreToolUse hook (`guard`) | before every tool; on Edit/Write/MultiEdit/NotebookEdit/Bash: Chief's side cannot write a protected path, update snapshots or `seal`; Co-Chief cannot write outside its paths | direct edits, `sed -i`, redirects, links, `git checkout --`, `-u`: blocked before they run |
 | PostToolUse hook (`watch`) | after **every** tool call: Co-Chief's changes are sealed automatically into `.hydro/arena.lock` and a trusted copy outside the project; any other change to Co-Chief's files (or to `arena.json` / the lock) is reverted from that copy, reported to the agent and logged | anything the guard could not see: `python -c`, scripts, generators, MCP tools. Content-based, so how the change was made does not matter |
 | `verify` | lists any Co-Chief file that differs from `.hydro/arena.lock` | a broken seal at VERDICT |
 | `coverage` | every active `BR`/`BH`/`NF` has a tagged test; no tag points at a deprecated or unknown rule | MISSING rules, dead tags |

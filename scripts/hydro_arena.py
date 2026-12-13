@@ -429,15 +429,28 @@ def restore(root: str, sdir: str, manifest: dict, cfg: dict, keep: frozenset = f
     return fixed
 
 
+def chief_flag(sdir: str) -> str:
+    return os.path.join(sdir, "chief-acted-while-busy")
+
+
 def busy_file(sdir: str) -> str:
     return os.path.join(sdir, "cochief-busy")
 
 
 def pre_tool(event: dict, root: str, store: str) -> None:
-    """Mark Co-Chief as mid-change so a parallel Chief-side check does not revert its work."""
-    if is_cochief(event) and load_config(root) is not None:
-        with open(busy_file(project_store(root, store)), "w") as f:
+    """Take the trusted copy before the first tool ever runs; mark Co-Chief as mid-change."""
+    if load_config(root) is None:
+        return
+    sdir = project_store(root, store)
+    if not os.path.exists(os.path.join(sdir, "seeded")) and verify(root) == []:
+        save_trusted(root, sdir)  # only a state the lock confirms; never one already tampered with
+    if is_cochief(event):
+        with open(busy_file(sdir), "w") as f:
             f.write(str(time.time()))
+        try:
+            os.remove(chief_flag(sdir))
+        except FileNotFoundError:
+            pass
 
 
 def cochief_busy(sdir: str) -> bool:
@@ -446,6 +459,21 @@ def cochief_busy(sdir: str) -> bool:
             return time.time() - float(f.read() or 0) < BUSY_SECONDS
     except (FileNotFoundError, ValueError):
         return False
+
+
+def cochief_vouches_for(event: dict, root: str, sdir: str) -> frozenset | None:
+    """The files a Co-Chief tool call may have changed. Everything else is put back before sealing."""
+    data = event.get("tool_input") or {}
+    tool = event.get("tool_name")
+    if tool in WRITE_TOOLS:
+        paths = [data.get("file_path") or data.get("notebook_path")]
+    elif tool == "Bash":
+        if not os.path.exists(chief_flag(sdir)):
+            return None  # its writes may be invisible (a runner, a generator); nobody else acted meanwhile
+        paths = write_targets(data.get("command", ""))
+    else:
+        paths = []  # Read, Grep and the like change nothing
+    return frozenset(r for r in (rel(root, p) for p in paths if p) if r)
 
 
 def log_revert(sdir: str, event: dict, fixed: list[str]) -> None:
@@ -470,22 +498,23 @@ def post_tool(event: dict, root: str, store: str) -> str | None:
         return unconfirmed  # a damaged trusted copy is tampering, never "no copy yet"
     if is_cochief(event):
         fixed = []
-        target = (event.get("tool_input") or {}).get("file_path") or (event.get("tool_input") or {}).get("notebook_path")
-        if manifest is not None and event.get("tool_name") in WRITE_TOOLS and target:
-            # Co-Chief's Edit/Write vouches for its own file only; anything else that drifted is put back first.
-            touched = rel(root, target)
-            fixed = restore(root, sdir, manifest, cfg, keep=frozenset({touched} if touched else ()))
+        if manifest is not None:
+            keep = cochief_vouches_for(event, root, sdir)
+            if keep is not None:  # None: Co-Chief's own shell call with no Chief activity, accepted whole
+                fixed = restore(root, sdir, manifest, cfg, keep=keep)
         seal(root)
         save_trusted(root, sdir)
-        try:
-            os.remove(busy_file(sdir))
-        except FileNotFoundError:
-            pass
+        for flag in (busy_file(sdir), chief_flag(sdir)):
+            try:
+                os.remove(flag)
+            except FileNotFoundError:
+                pass
         if fixed:
             log_revert(sdir, event, fixed)
             return "Hydro arena: files Co-Chief did not touch had changed and were put back: " + "; ".join(fixed) + "."
         return None
     if cochief_busy(sdir):
+        open(chief_flag(sdir), "w").close()  # Co-Chief's next shell call is then accepted only for what it visibly writes
         return None
     if manifest is None:
         if os.path.exists(os.path.join(sdir, "seeded")):

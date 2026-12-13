@@ -149,7 +149,7 @@ Preloaded skills are loaded into the agent when it starts (the `skills:` field i
 |---|---|---|
 | `SessionStart` (startup, resume, compaction) | [hooks/restore-state.sh](hooks/restore-state.sh) | puts `.hydro/state.md` back into context, so the saved state survives `/compact` and new sessions; warns when files changed after the checkpoint (stale state) |
 | `PreCompact` | [hooks/snapshot-state.sh](hooks/snapshot-state.sh) | writes `.hydro/snapshot.md` (branch, git status, recent commits) just before compaction, as a backup when no fresh checkpoint was written |
-| `PreToolUse` (Edit, Write, MultiEdit, NotebookEdit, Bash) | [scripts/hydro_arena.py](scripts/hydro_arena.py) `guard` | blocks Chief's side from writing Co-Chief's tests, fixtures, runner config and snapshots, and Co-Chief from writing production code. Inactive until Co-Chief writes `.hydro/arena.json` |
+| `PreToolUse` (every tool; checks Edit, Write, MultiEdit, NotebookEdit, Bash) | [scripts/hydro_arena.py](scripts/hydro_arena.py) `guard` | blocks Chief's side from writing Co-Chief's tests, fixtures, runner config and snapshots, and Co-Chief from writing production code. Inactive until Co-Chief writes `.hydro/arena.json` |
 | `PostToolUse` (every tool) | [scripts/hydro_arena.py](scripts/hydro_arena.py) `watch` | seals Co-Chief's changes automatically; reverts any other change to its files from a trusted copy outside the project, however it was made, and logs it |
 
 The final gate is one command (`hydro_arena.py gate`) and flags every revert. See [arena-of-legends](skills/arena-of-legends/SKILL.md#enforcement).
