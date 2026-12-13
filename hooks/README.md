@@ -30,7 +30,7 @@ Paths are resolved through symlinks and `..` before matching, so a link into a C
 
 ## The human override
 
-The hooks stop Claude, not you. To change a Co-Chief test yourself, edit it, then run `hydro_arena.py seal` in your own terminal: it rewrites `.hydro/arena.lock` and the watchdog's trusted copy from the files as they are. Claude's side cannot run it (the guard blocks any command naming both `hydro` and `seal`). Without it, the watchdog restores your edit on Claude's next tool call.
+The hooks stop Claude, not you. To change a Co-Chief test yourself, edit it, then run `hydro_arena.py seal` in your own terminal and type `SEAL`: it rewrites `.hydro/arena.lock` and the watchdog's trusted copy from the files as they are. It refuses without an interactive terminal or inside a Claude Code session, the guard also blocks any command naming both `hydro` and `seal`, and `gate` lists every human seal so you can confirm each was you. Without it, the watchdog restores your edit on Claude's next tool call.
 
 ## Threat model
 

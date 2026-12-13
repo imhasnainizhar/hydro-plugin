@@ -165,7 +165,7 @@ The hooks only stop Claude. You, the human, can always change or loosen a test:
 python3 "$(find ~/.claude/plugins -name hydro_arena.py | head -n 1)" seal
 ```
 
-That accepts Co-Chief's files exactly as they are now. Without it, the watchdog puts your edit back on Claude's next tool call.
+Type `SEAL` when asked. That accepts Co-Chief's files exactly as they are now. It runs only from a person's terminal (an interactive TTY, outside Claude Code), and the final gate lists every use so you can confirm each was you. Without it, the watchdog puts your edit back on Claude's next tool call.
  See [arena-of-legends](skills/arena-of-legends/SKILL.md#enforcement).
 
 More: [hooks/README.md](hooks/README.md).

@@ -442,9 +442,6 @@ def read_stamp(sdir: str, name: str) -> float:
         return 0.0
 
 
-INFLIGHT_STALE_SECONDS = 1800
-
-
 def inflight_path(sdir: str, event: dict) -> str:
     call = re.sub(r"[^A-Za-z0-9_-]", "", str(event.get("tool_use_id") or "")) or "unknown"
     return os.path.join(sdir, "chief-inflight", call)
@@ -456,9 +453,8 @@ def chief_overlapped(sdir: str) -> bool:
     if read_stamp(sdir, "chief-start") >= began or read_stamp(sdir, "chief-end") >= began:
         return True
     inflight = os.path.join(sdir, "chief-inflight")
-    now = time.time()
     try:
-        return any(now - os.path.getmtime(os.path.join(inflight, f)) < INFLIGHT_STALE_SECONDS for f in os.listdir(inflight))
+        return bool(os.listdir(inflight))  # a record counts until its call ends; an old one fails closed
     except FileNotFoundError:
         return False
 
@@ -506,12 +502,31 @@ def cochief_vouches_for(event: dict, root: str, sdir: str) -> frozenset | None:
     return frozenset(r for r in (rel(root, p) for p in paths if p) if r)
 
 
-def human_seal(root: str, store: str) -> int:
-    """The human's override, run in their own terminal (the guard blocks `seal` from Claude's side):
-    accept Co-Chief's files exactly as they are now, in the lock and in the trusted copy."""
+CLAUDE_ENV = ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_PROJECT_DIR", "CLAUDE_PLUGIN_ROOT")
+
+
+def human_seal(root: str, store: str, interactive: bool, environ: dict) -> int:
+    """The human's override: accept Co-Chief's files exactly as they are now, in the lock and the trusted copy.
+    Only from a person's own terminal: an interactive TTY, outside any Claude Code session. Every use is logged
+    and flagged by the gate."""
+    if not interactive or any(environ.get(k) for k in CLAUDE_ENV):
+        raise PermissionError("Hydro arena: `seal` is the human's override. Run it yourself in your own terminal, "
+                              "outside Claude Code.")
     count = seal(root)
-    save_trusted(root, project_store(root, store))
+    sdir = project_store(root, store)
+    save_trusted(root, sdir)
+    with open(os.path.join(sdir, "human-seals.log"), "a") as f:
+        f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime())} UTC | {count} files\n")
     return count
+
+
+def human_seal_count(root: str, store: str | None = None) -> int:
+    log = os.path.join(project_store(root, store or default_store(), create=False), "human-seals.log")
+    try:
+        with open(log) as f:
+            return sum(1 for _ in f)
+    except FileNotFoundError:
+        return 0
 
 
 def log_revert(sdir: str, event: dict, fixed: list[str]) -> None:
@@ -607,7 +622,18 @@ def main(argv: list[str]) -> int:
         return 0
     root = project_root()
     if command == "seal":
-        print(f"sealed {human_seal(root, default_store())} Co-Chief files in {LOCK} and the watchdog's trusted copy")
+        interactive = sys.stdin.isatty() and sys.stdout.isatty()
+        if interactive:
+            answer = input("Accept Co-Chief's test files exactly as they are now? Type SEAL to confirm: ")
+            if answer.strip() != "SEAL":
+                print("Not sealed.")
+                return 1
+        try:
+            count = human_seal(root, default_store(), interactive, dict(os.environ))
+        except PermissionError as e:
+            print(e, file=sys.stderr)
+            return 2
+        print(f"sealed {count} Co-Chief files in {LOCK} and the watchdog's trusted copy")
         return 0
     if command == "verify":
         problems = verify(root)
@@ -625,6 +651,9 @@ def main(argv: list[str]) -> int:
         print("\n".join(f"RED  {f}" for f in failures) or "GATE GREEN")
         if assumed:
             print(f"⚑ ASSUMED rules for the user to confirm: {', '.join(assumed)}")
+        seals = human_seal_count(root)
+        if seals:
+            print(f"⚑ {seals} human seal(s) accepted Co-Chief's files as they were; confirm each was you")
         reverts = revert_count(root)
         if reverts:
             print(f"⚑ {reverts} change(s) to Co-Chief's files were reverted during this work; "

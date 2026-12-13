@@ -485,10 +485,33 @@ class Watchdog(unittest.TestCase):
 
     def test_human_seal_from_terminal_is_kept(self):
         write(self.root, "tests/rules/coupon.test.ts", ALL_TAGGED + "// loosened by the human\n")
-        arena.human_seal(self.root, self.store)  # what `hydro_arena.py seal` does in the user's own terminal
+        arena.human_seal(self.root, self.store, interactive=True, environ={})  # the user's own terminal
         self.assertIsNone(post(self.root, self.store))
         self.assertIn("loosened by the human", read(self.root, "tests/rules/coupon.test.ts"))
         self.assertEqual(arena.verify(self.root), [])
+
+    def test_seal_refused_without_a_human_terminal(self):
+        write(self.root, "tests/rules/coupon.test.ts", "// weakened\n")
+        with self.assertRaises(PermissionError):
+            arena.human_seal(self.root, self.store, interactive=False, environ={})
+        with self.assertRaises(PermissionError):
+            arena.human_seal(self.root, self.store, interactive=True, environ={"CLAUDECODE": "1"})
+        self.assertIsNotNone(post(self.root, self.store))
+        self.assertEqual(read(self.root, "tests/rules/coupon.test.ts"), ALL_TAGGED)
+
+    def test_human_seal_is_flagged_at_the_gate(self):
+        arena.human_seal(self.root, self.store, interactive=True, environ={})
+        self.assertEqual(arena.human_seal_count(self.root, self.store), 1)
+
+    def test_old_inflight_record_still_counts(self):
+        arena.pre_tool({"tool_name": "Bash", "cwd": self.root, "tool_use_id": "old"}, self.root, self.store)
+        sdir = arena.project_store(self.root, self.store)
+        record = os.path.join(sdir, "chief-inflight", "old")
+        os.utime(record, (0, 0))
+        for name in ("chief-start", "chief-end"):
+            write(sdir, name, "0")
+        arena.pre_tool({"tool_name": "Bash", "agent_type": "hydro:co-chief", "agent_id": "a1", "cwd": self.root}, self.root, self.store)
+        self.assertTrue(arena.chief_overlapped(sdir))
 
     def test_symlinked_test_is_restored_not_crashed(self):
         path = os.path.join(self.root, "tests/rules/coupon.test.ts")
