@@ -429,8 +429,24 @@ def restore(root: str, sdir: str, manifest: dict, cfg: dict, keep: frozenset = f
     return fixed
 
 
-def chief_flag(sdir: str) -> str:
-    return os.path.join(sdir, "chief-acted-while-busy")
+def stamp(sdir: str, name: str) -> None:
+    with open(os.path.join(sdir, name), "w") as f:
+        f.write(repr(time.time()))
+
+
+def read_stamp(sdir: str, name: str) -> float:
+    try:
+        with open(os.path.join(sdir, name)) as f:
+            return float(f.read() or 0)
+    except (FileNotFoundError, ValueError):
+        return 0.0
+
+
+def chief_overlapped(sdir: str) -> bool:
+    """Did any Chief-side call start, end or stay in flight during Co-Chief's current call?"""
+    began = read_stamp(sdir, "cochief-busy")
+    start, end = read_stamp(sdir, "chief-start"), read_stamp(sdir, "chief-end")
+    return start >= began or end >= began or start > end
 
 
 def busy_file(sdir: str) -> str:
@@ -444,16 +460,7 @@ def pre_tool(event: dict, root: str, store: str) -> None:
     sdir = project_store(root, store)
     if not os.path.exists(os.path.join(sdir, "seeded")) and verify(root) == []:
         save_trusted(root, sdir)  # only a state the lock confirms; never one already tampered with
-    if not is_cochief(event):
-        if cochief_busy(sdir):
-            open(chief_flag(sdir), "w").close()  # recorded when Chief's call starts, not when it ends
-        return
-    with open(busy_file(sdir), "w") as f:
-        f.write(str(time.time()))
-    try:
-        os.remove(chief_flag(sdir))
-    except FileNotFoundError:
-        pass
+    stamp(sdir, "cochief-busy" if is_cochief(event) else "chief-start")
 
 
 def cochief_busy(sdir: str) -> bool:
@@ -471,8 +478,8 @@ def cochief_vouches_for(event: dict, root: str, sdir: str) -> frozenset | None:
     if tool in WRITE_TOOLS:
         paths = [data.get("file_path") or data.get("notebook_path")]
     elif tool == "Bash":
-        if not os.path.exists(chief_flag(sdir)):
-            return None  # its writes may be invisible (a runner, a generator); nobody else acted meanwhile
+        if not chief_overlapped(sdir):
+            return None  # its writes may be invisible (a runner, a generator); no Chief call overlapped it
         paths = write_targets(data.get("command", ""))
     else:
         paths = []  # Read, Grep and the like change nothing
@@ -507,17 +514,16 @@ def post_tool(event: dict, root: str, store: str) -> str | None:
                 fixed = restore(root, sdir, manifest, cfg, keep=keep)
         seal(root)
         save_trusted(root, sdir)
-        for flag in (busy_file(sdir), chief_flag(sdir)):
-            try:
-                os.remove(flag)
-            except FileNotFoundError:
-                pass
+        try:
+            os.remove(busy_file(sdir))
+        except FileNotFoundError:
+            pass
         if fixed:
             log_revert(sdir, event, fixed)
             return "Hydro arena: files Co-Chief did not touch had changed and were put back: " + "; ".join(fixed) + "."
         return None
+    stamp(sdir, "chief-end")
     if cochief_busy(sdir):
-        open(chief_flag(sdir), "w").close()  # Co-Chief's next shell call is then accepted only for what it visibly writes
         return None
     if manifest is None:
         if os.path.exists(os.path.join(sdir, "seeded")):

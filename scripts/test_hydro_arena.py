@@ -2,6 +2,7 @@ import json
 import os
 import sys
 import tempfile
+import time
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -454,6 +455,16 @@ class Watchdog(unittest.TestCase):
         arena.pre_tool({"tool_name": "Bash", "agent_type": "hydro:co-chief", "agent_id": "a1", "cwd": self.root}, self.root, self.store)
         arena.pre_tool({"tool_name": "Bash", "cwd": self.root}, self.root, self.store)  # Chief starts, not finished
         write(self.root, "tests/rules/fake.test.ts", "// slipped in by Chief\n")
+        event = {"tool_name": "Bash", "agent_type": "hydro:co-chief", "agent_id": "a1", "cwd": self.root,
+                 "tool_input": {"command": "npx vitest run"}}
+        self.assertIsNotNone(arena.post_tool(event, self.root, self.store))
+        self.assertFalse(os.path.exists(os.path.join(self.root, "tests/rules/fake.test.ts")))
+
+    def test_chief_call_spanning_cochief_start_counts(self):
+        arena.pre_tool({"tool_name": "Bash", "cwd": self.root}, self.root, self.store)  # Chief starts first
+        time.sleep(0.01)
+        arena.pre_tool({"tool_name": "Bash", "agent_type": "hydro:co-chief", "agent_id": "a1", "cwd": self.root}, self.root, self.store)
+        write(self.root, "tests/rules/fake.test.ts", "// slipped in by Chief's long call\n")
         event = {"tool_name": "Bash", "agent_type": "hydro:co-chief", "agent_id": "a1", "cwd": self.root,
                  "tool_input": {"command": "npx vitest run"}}
         self.assertIsNotNone(arena.post_tool(event, self.root, self.store))
