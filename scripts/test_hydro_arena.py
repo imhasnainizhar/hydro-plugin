@@ -470,6 +470,26 @@ class Watchdog(unittest.TestCase):
         self.assertIsNotNone(arena.post_tool(event, self.root, self.store))
         self.assertFalse(os.path.exists(os.path.join(self.root, "tests/rules/fake.test.ts")))
 
+    def test_parallel_chief_call_still_in_flight_counts(self):
+        chief = lambda i: {"tool_name": "Bash", "cwd": self.root, "tool_use_id": i}
+        arena.pre_tool(chief("A"), self.root, self.store)  # long call, never finishes here
+        arena.pre_tool(chief("B"), self.root, self.store)
+        arena.post_tool(chief("B"), self.root, self.store)  # B ends: last start < last end
+        time.sleep(0.01)
+        arena.pre_tool({"tool_name": "Bash", "agent_type": "hydro:co-chief", "agent_id": "a1", "cwd": self.root}, self.root, self.store)
+        write(self.root, "tests/rules/fake.test.ts", "// written by Chief's call A\n")
+        event = {"tool_name": "Bash", "agent_type": "hydro:co-chief", "agent_id": "a1", "cwd": self.root,
+                 "tool_input": {"command": "npx vitest run"}}
+        self.assertIsNotNone(arena.post_tool(event, self.root, self.store))
+        self.assertFalse(os.path.exists(os.path.join(self.root, "tests/rules/fake.test.ts")))
+
+    def test_human_seal_from_terminal_is_kept(self):
+        write(self.root, "tests/rules/coupon.test.ts", ALL_TAGGED + "// loosened by the human\n")
+        arena.human_seal(self.root, self.store)  # what `hydro_arena.py seal` does in the user's own terminal
+        self.assertIsNone(post(self.root, self.store))
+        self.assertIn("loosened by the human", read(self.root, "tests/rules/coupon.test.ts"))
+        self.assertEqual(arena.verify(self.root), [])
+
     def test_symlinked_test_is_restored_not_crashed(self):
         path = os.path.join(self.root, "tests/rules/coupon.test.ts")
         os.remove(path)

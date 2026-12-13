@@ -152,7 +152,21 @@ Preloaded skills are loaded into the agent when it starts (the `skills:` field i
 | `PreToolUse` (every tool; checks Edit, Write, MultiEdit, NotebookEdit, Bash) | [scripts/hydro_arena.py](scripts/hydro_arena.py) `guard` | blocks Chief's side from writing Co-Chief's tests, fixtures, runner config and snapshots, and Co-Chief from writing production code. Inactive until Co-Chief writes `.hydro/arena.json` |
 | `PostToolUse` (every tool) | [scripts/hydro_arena.py](scripts/hydro_arena.py) `watch` | seals Co-Chief's changes automatically; reverts any other change to its files from a trusted copy outside the project, however it was made, and logs it |
 
-The final gate is one command (`hydro_arena.py gate`) and flags every revert. See [arena-of-legends](skills/arena-of-legends/SKILL.md#enforcement).
+The final gate is one command (`hydro_arena.py gate`) and flags every revert. The watchdog also runs after a tool call that fails (`PostToolUseFailure`).
+
+### Changing a test yourself
+
+The hooks only stop Claude. You, the human, can always change or loosen a test:
+
+1. The usual way: tell Claude the new rule. Chief updates the rule, and Co-Chief rewrites the test.
+2. Directly: edit the test in your own editor, then run this **in your own terminal** (Claude's side is blocked from running it):
+
+```bash
+python3 "$(find ~/.claude/plugins -name hydro_arena.py | head -n 1)" seal
+```
+
+That accepts Co-Chief's files exactly as they are now. Without it, the watchdog puts your edit back on Claude's next tool call.
+ See [arena-of-legends](skills/arena-of-legends/SKILL.md#enforcement).
 
 More: [hooks/README.md](hooks/README.md).
 

@@ -442,11 +442,25 @@ def read_stamp(sdir: str, name: str) -> float:
         return 0.0
 
 
+INFLIGHT_STALE_SECONDS = 1800
+
+
+def inflight_path(sdir: str, event: dict) -> str:
+    call = re.sub(r"[^A-Za-z0-9_-]", "", str(event.get("tool_use_id") or "")) or "unknown"
+    return os.path.join(sdir, "chief-inflight", call)
+
+
 def chief_overlapped(sdir: str) -> bool:
     """Did any Chief-side call start, end or stay in flight during Co-Chief's current call?"""
     began = read_stamp(sdir, "cochief-busy")
-    start, end = read_stamp(sdir, "chief-start"), read_stamp(sdir, "chief-end")
-    return start >= began or end >= began or start > end
+    if read_stamp(sdir, "chief-start") >= began or read_stamp(sdir, "chief-end") >= began:
+        return True
+    inflight = os.path.join(sdir, "chief-inflight")
+    now = time.time()
+    try:
+        return any(now - os.path.getmtime(os.path.join(inflight, f)) < INFLIGHT_STALE_SECONDS for f in os.listdir(inflight))
+    except FileNotFoundError:
+        return False
 
 
 def busy_file(sdir: str) -> str:
@@ -460,7 +474,13 @@ def pre_tool(event: dict, root: str, store: str) -> None:
     sdir = project_store(root, store)
     if not os.path.exists(os.path.join(sdir, "seeded")) and verify(root) == []:
         save_trusted(root, sdir)  # only a state the lock confirms; never one already tampered with
-    stamp(sdir, "cochief-busy" if is_cochief(event) else "chief-start")
+    if is_cochief(event):
+        stamp(sdir, "cochief-busy")
+        return
+    stamp(sdir, "chief-start")
+    record = inflight_path(sdir, event)
+    os.makedirs(os.path.dirname(record), mode=0o700, exist_ok=True)
+    open(record, "w").close()  # one record per Chief call, removed when that call ends
 
 
 def cochief_busy(sdir: str) -> bool:
@@ -484,6 +504,14 @@ def cochief_vouches_for(event: dict, root: str, sdir: str) -> frozenset | None:
     else:
         paths = []  # Read, Grep and the like change nothing
     return frozenset(r for r in (rel(root, p) for p in paths if p) if r)
+
+
+def human_seal(root: str, store: str) -> int:
+    """The human's override, run in their own terminal (the guard blocks `seal` from Claude's side):
+    accept Co-Chief's files exactly as they are now, in the lock and in the trusted copy."""
+    count = seal(root)
+    save_trusted(root, project_store(root, store))
+    return count
 
 
 def log_revert(sdir: str, event: dict, fixed: list[str]) -> None:
@@ -523,6 +551,10 @@ def post_tool(event: dict, root: str, store: str) -> str | None:
             return "Hydro arena: files Co-Chief did not touch had changed and were put back: " + "; ".join(fixed) + "."
         return None
     stamp(sdir, "chief-end")
+    try:
+        os.remove(inflight_path(sdir, event))
+    except FileNotFoundError:
+        pass
     if cochief_busy(sdir):
         return None
     if manifest is None:
@@ -575,7 +607,7 @@ def main(argv: list[str]) -> int:
         return 0
     root = project_root()
     if command == "seal":
-        print(f"sealed {seal(root)} Co-Chief files in {LOCK}")
+        print(f"sealed {human_seal(root, default_store())} Co-Chief files in {LOCK} and the watchdog's trusted copy")
         return 0
     if command == "verify":
         problems = verify(root)

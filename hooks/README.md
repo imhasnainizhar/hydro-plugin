@@ -7,7 +7,7 @@
 | `SessionStart` (matcher `startup\|resume\|compact`) | `restore-state.sh` | Prints `.hydro/state.md` back into context. On a new or resumed session it also warns that saved agent IDs are stale. If any project file changed after `state.md` was written (for example, auto-compaction fired mid-task), it lists up to 5 of them and says to check git status and rerun tests before trusting the state | Also prints `.hydro/snapshot.md` when it is newer than `state.md`, or alone when no checkpoint exists |
 | `PreCompact` | `snapshot-state.sh` | Before any compaction, writes `.hydro/snapshot.md` with mechanical facts only: time, state.md age, branch, HEAD, `git status`, diff size, last 5 commits. Runs only if `.hydro/` exists. Never touches `state.md`, never runs tests, never prints file contents |
 | `PreToolUse` (every tool) | `../scripts/hydro_arena.py guard` | Takes the watchdog's trusted copy before the first tool ever runs. Enforces the arena: only Co-Chief writes the `protected` globs in `.hydro/arena.json`, and Co-Chief writes nothing else. Blocks snapshot updates and `seal` from Chief's side. Exit 2 blocks with a message that says what to do instead |
-| `PostToolUse` (every tool) | `../scripts/hydro_arena.py watch` | Seals Co-Chief's changes automatically; reverts any other change to Co-Chief's files from a trusted copy, reports it to the agent and logs it |
+| `PostToolUse`, `PostToolUseFailure` (every tool) | `../scripts/hydro_arena.py watch` | Seals Co-Chief's changes automatically; reverts any other change to Co-Chief's files from a trusted copy, reports it to the agent and logs it |
 
 ## How the guard tells the sides apart
 
@@ -27,6 +27,10 @@ The trusted copy lives outside the project, in `~/.cache/hydro-arena/` (or `$XDG
 While a Co-Chief tool call is in flight, a parallel check from Chief's side waits instead of reverting (up to 5 minutes), so Co-Chief's own edits are never undone. Co-Chief's call vouches only for what it touched: an Edit or Write for its one file, a Read or search for nothing, and any other watched file that drifted is put back before sealing. A Co-Chief Bash call may write invisibly (a runner updating snapshots, a generator), so it is accepted whole, unless a Chief-side call ran during it; then only the files the command visibly writes are kept. A symlink at a protected path never matches a sealed file and is replaced. A damaged trusted copy, or a missing one after it once existed, is treated as tampering: nothing is adopted until Co-Chief seals again. If the watchdog itself fails, it tells the agent the arena is unverified instead of staying silent.
 
 Paths are resolved through symlinks and `..` before matching, so a link into a Co-Chief file is treated as that file.
+
+## The human override
+
+The hooks stop Claude, not you. To change a Co-Chief test yourself, edit it, then run `hydro_arena.py seal` in your own terminal: it rewrites `.hydro/arena.lock` and the watchdog's trusted copy from the files as they are. Claude's side cannot run it (the guard blocks any command naming both `hydro` and `seal`). Without it, the watchdog restores your edit on Claude's next tool call.
 
 ## Threat model
 
