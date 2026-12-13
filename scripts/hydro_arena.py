@@ -444,13 +444,16 @@ def pre_tool(event: dict, root: str, store: str) -> None:
     sdir = project_store(root, store)
     if not os.path.exists(os.path.join(sdir, "seeded")) and verify(root) == []:
         save_trusted(root, sdir)  # only a state the lock confirms; never one already tampered with
-    if is_cochief(event):
-        with open(busy_file(sdir), "w") as f:
-            f.write(str(time.time()))
-        try:
-            os.remove(chief_flag(sdir))
-        except FileNotFoundError:
-            pass
+    if not is_cochief(event):
+        if cochief_busy(sdir):
+            open(chief_flag(sdir), "w").close()  # recorded when Chief's call starts, not when it ends
+        return
+    with open(busy_file(sdir), "w") as f:
+        f.write(str(time.time()))
+    try:
+        os.remove(chief_flag(sdir))
+    except FileNotFoundError:
+        pass
 
 
 def cochief_busy(sdir: str) -> bool:

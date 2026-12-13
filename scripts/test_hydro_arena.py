@@ -450,6 +450,15 @@ class Watchdog(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.root, "tests/rules/fake.test.ts")))
         self.assertTrue(os.path.exists(os.path.join(self.root, "tests/rules/new.test.ts")))
 
+    def test_chief_call_still_running_counts_as_activity(self):
+        arena.pre_tool({"tool_name": "Bash", "agent_type": "hydro:co-chief", "agent_id": "a1", "cwd": self.root}, self.root, self.store)
+        arena.pre_tool({"tool_name": "Bash", "cwd": self.root}, self.root, self.store)  # Chief starts, not finished
+        write(self.root, "tests/rules/fake.test.ts", "// slipped in by Chief\n")
+        event = {"tool_name": "Bash", "agent_type": "hydro:co-chief", "agent_id": "a1", "cwd": self.root,
+                 "tool_input": {"command": "npx vitest run"}}
+        self.assertIsNotNone(arena.post_tool(event, self.root, self.store))
+        self.assertFalse(os.path.exists(os.path.join(self.root, "tests/rules/fake.test.ts")))
+
     def test_symlinked_test_is_restored_not_crashed(self):
         path = os.path.join(self.root, "tests/rules/coupon.test.ts")
         os.remove(path)
