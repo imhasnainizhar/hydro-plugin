@@ -147,6 +147,26 @@ class Guard(unittest.TestCase):
     def test_bash_symlink_into_protected_blocked_for_chief(self):
         self.assertIsNotNone(bash(self.root, "ln -s ../tests/rules/coupon.test.ts src/alias.ts"))
 
+    def test_bash_hard_link_of_protected_blocked_for_chief(self):
+        self.assertIsNotNone(bash(self.root, "ln tests/rules/coupon.test.ts src/alias.ts"))
+        self.assertIsNotNone(bash(self.root, "cp -l tests/rules/coupon.test.ts src/alias.ts"))
+        self.assertIsNotNone(bash(self.root, "ln -t src tests/rules/coupon.test.ts"))
+
+    def test_edit_existing_hard_link_to_protected_blocked(self):
+        os.link(os.path.join(self.root, "tests/rules/coupon.test.ts"), os.path.join(self.root, "src/alias.ts"))
+        self.assertIsNotNone(edit(self.root, "src/alias.ts"))
+
+    def test_lock_mentioned_after_harmless_command_blocked(self):
+        self.assertIsNotNone(bash(self.root, "cat README.md; python3 -c \"open('.hydro/arena.lock','w')\""))
+        self.assertIsNotNone(bash(self.root, "git checkout -- .hydro/arena.lock"))
+
+    def test_reading_lock_allowed(self):
+        self.assertIsNone(bash(self.root, "cat .hydro/arena.lock | jq ."))
+        self.assertIsNone(bash(self.root, "git diff .hydro/arena.lock"))
+
+    def test_seal_with_glob_name_blocked(self):
+        self.assertIsNotNone(bash(self.root, "python3 scripts/hydro_ar*.py seal"))
+
     def test_deny_message_teaches(self):
         msg = edit(self.root, "tests/rules/coupon.test.ts")
         self.assertIn("DISPUTE", msg)

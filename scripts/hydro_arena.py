@@ -81,10 +81,24 @@ def owned_by_cochief(path: str, cfg: dict) -> bool:
     return path in ALWAYS_COCHIEF or matches(path, cfg.get("protected", []))
 
 
-def check_write(path: str | None, cochief: bool, cfg: dict) -> str | None:
+def shares_inode_with_protected(root: str, path: str, cfg: dict) -> bool:
+    try:
+        st = os.stat(os.path.join(root, path))
+    except OSError:
+        return False
+    if st.st_nlink < 2:
+        return False
+    for p in protected_files(root, cfg):
+        o = os.stat(os.path.join(root, p))
+        if (o.st_ino, o.st_dev) == (st.st_ino, st.st_dev):
+            return True
+    return False
+
+
+def check_write(path: str | None, cochief: bool, cfg: dict, root: str = ".") -> str | None:
     if path is None:
         return None
-    owned = owned_by_cochief(path, cfg)
+    owned = owned_by_cochief(path, cfg) or shares_inode_with_protected(root, path, cfg)
     if owned and not cochief:
         return DENY_CHIEF.format(path=path)
     if cochief and not owned and not path.startswith(".hydro/"):
@@ -114,12 +128,17 @@ def write_targets(command: str) -> list[str]:
         elif cmd in ("tee", "rm", "truncate", "touch", "unlink", "shred", "chmod"):
             targets += args
         elif cmd in ("mv", "cp", "install", "ln", "rsync") and args:
-            targets.append(args[-1])
+            flags = [w for w in words[1:] if w.startswith("-")]
+            target_dir = next((words[i + 1] for i, w in enumerate(words[:-1]) if w in ("-t", "--target-directory")), None)
+            sources = [a for a in args if a != target_dir] if target_dir else args[:-1]
+            targets.append(target_dir or args[-1])
             if cmd == "mv":
-                targets += args[:-1]
-            if cmd == "ln":  # a link into a protected file is a write handle on it
-                base = args[-1] if os.path.splitext(args[-1])[1] == "" and len(args) > 1 else os.path.dirname(args[-1])
-                targets += [os.path.join(base, a) for a in args[:-1]]
+                targets += sources
+            linking = cmd == "ln" or any(f in ("-l", "--link") or (f.startswith("-") and not f.startswith("--") and "l" in f) for f in flags)
+            if linking:  # a link (hard or symbolic) to a protected file is a write handle on it
+                link_dir = target_dir or (args[-1] if len(sources) > 1 else os.path.dirname(args[-1]))
+                for src in sources:
+                    targets += [src, os.path.join(link_dir, src)]
         elif cmd == "git" and args and args[0] in ("checkout", "restore", "rm", "mv", "stash", "reset", "apply"):
             targets += args[1:]
         elif cmd == "patch":
@@ -127,15 +146,29 @@ def write_targets(command: str) -> list[str]:
     return [t for t in targets if t and not t.startswith("&")]
 
 
-READ_ONLY = {"cat", "head", "tail", "less", "grep", "rg", "jq", "wc", "ls", "stat", "sha256sum", "diff", "git"}
+READ_ONLY = {"cat", "head", "tail", "less", "grep", "rg", "jq", "wc", "ls", "stat", "sha256sum", "diff"}
+READ_ONLY_GIT = {"diff", "log", "show", "status", "blame"}
+SEGMENT = re.compile(r"\|\||&&|[;|\n`]|\$\(|\)")
 
 
 def touches_lock(command: str) -> bool:
-    """Any non-read mention of the lock file (a script can rewrite it without a visible write target)."""
+    """Any non-read mention of the lock file: every segment naming it must be a plain read."""
     if "arena.lock" not in command:
         return False
-    words = command.split()
-    return not words or os.path.basename(words[0]) not in READ_ONLY or "<<" in command
+    if "<<" in command:
+        return True
+    for segment in SEGMENT.split(command):
+        if "arena.lock" not in segment:
+            continue
+        words = segment.split()
+        if re.search(r"\d?>", segment) or not words:
+            return True
+        cmd = os.path.basename(words[0])
+        if cmd == "git" and len(words) > 1 and words[1] in READ_ONLY_GIT:
+            continue
+        if cmd not in READ_ONLY:
+            return True
+    return False
 
 
 def guard(event: dict, root: str) -> str | None:
@@ -147,18 +180,18 @@ def guard(event: dict, root: str) -> str | None:
         return None
     if tool in WRITE_TOOLS:
         path = data.get("file_path") or data.get("notebook_path")
-        return check_write(rel(root, path) if path else None, cochief, cfg)
+        return check_write(rel(root, path) if path else None, cochief, cfg, root)
     if tool != "Bash":
         return None
     command = data.get("command", "")
     if not cochief:
-        if "hydro_arena" in command and re.search(r"seal", command) or touches_lock(command):
+        if re.search(r"hydro", command, re.I) and re.search(r"seal", command, re.I) or touches_lock(command):
             return "Hydro arena: only Co-Chief seals its tests. Chief runs `verify`, `coverage` or `gate`."
         if SNAPSHOT_UPDATE.search(command):
             return "Hydro arena: updating snapshots rewrites Co-Chief's expectations. Ask Co-Chief (MODE: DISPUTE)."
     cwd = event.get("cwd") or root
     for target in write_targets(command):
-        reason = check_write(rel(root, os.path.join(cwd, target)), cochief, cfg)
+        reason = check_write(rel(root, os.path.join(cwd, target)), cochief, cfg, root)
         if reason:
             return reason
     return None
