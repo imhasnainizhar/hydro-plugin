@@ -184,7 +184,3 @@ evals/            behavior evals for the plugin itself (claude plugin eval)
 ## Testing Hydro itself
 
 See [evals/README.md](evals/README.md).
-
-## Acknowledgements
-
-The design and motion skills take ideas (rewritten in our own words) from two MIT-licensed projects: [UI/UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) and [Motion Skills](https://github.com/iart-ai/motion-skills).
