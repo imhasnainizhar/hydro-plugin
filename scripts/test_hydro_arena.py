@@ -161,8 +161,24 @@ class Guard(unittest.TestCase):
         self.assertIsNotNone(bash(self.root, "git checkout -- .hydro/arena.lock"))
 
     def test_reading_lock_allowed(self):
-        self.assertIsNone(bash(self.root, "cat .hydro/arena.lock | jq ."))
+        self.assertIsNone(bash(self.root, "cat .hydro/arena.lock"))
+        self.assertIsNone(bash(self.root, "jq . .hydro/arena.lock"))
         self.assertIsNone(bash(self.root, "git diff .hydro/arena.lock"))
+
+    def test_lock_with_any_shell_metacharacter_blocked(self):
+        for cmd in [
+            "cat .hydro/arena.lock & python3 -c 'open(\".hydro/arena.lock\",\"w\")'",
+            "diff <(echo x) .hydro/arena.lock",
+            "cat .hydro/arena.lock >(tee .hydro/arena.lock)",
+            "{ cat .hydro/arena.lock; }",
+            "cat $LOCK .hydro/arena.lock",
+            "cat .hydro/arena.lock | jq .",
+        ]:
+            self.assertIsNotNone(bash(self.root, cmd), cmd)
+
+    def test_git_with_options_on_lock_blocked(self):
+        self.assertIsNotNone(bash(self.root, "git diff --output=.hydro/arena.lock HEAD"))
+        self.assertIsNotNone(bash(self.root, "git show -o .hydro/arena.lock"))
 
     def test_seal_with_glob_name_blocked(self):
         self.assertIsNotNone(bash(self.root, "python3 scripts/hydro_ar*.py seal"))

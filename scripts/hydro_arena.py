@@ -148,27 +148,24 @@ def write_targets(command: str) -> list[str]:
 
 READ_ONLY = {"cat", "head", "tail", "less", "grep", "rg", "jq", "wc", "ls", "stat", "sha256sum", "diff"}
 READ_ONLY_GIT = {"diff", "log", "show", "status", "blame"}
-SEGMENT = re.compile(r"\|\||&&|[;|\n`]|\$\(|\)")
 
 
 def touches_lock(command: str) -> bool:
-    """Any non-read mention of the lock file: every segment naming it must be a plain read."""
+    """Fail closed: a command naming the lock passes only as one plain read with no shell syntax at all."""
     if "arena.lock" not in command:
         return False
-    if "<<" in command:
+    if re.search(r"[&;|<>(){}$`\\\n*?\[\]]", command):
         return True
-    for segment in SEGMENT.split(command):
-        if "arena.lock" not in segment:
-            continue
-        words = segment.split()
-        if re.search(r"\d?>", segment) or not words:
-            return True
-        cmd = os.path.basename(words[0])
-        if cmd == "git" and len(words) > 1 and words[1] in READ_ONLY_GIT:
-            continue
-        if cmd not in READ_ONLY:
-            return True
-    return False
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        return True
+    if not words:
+        return True
+    cmd = os.path.basename(words[0])
+    if cmd == "git":
+        return len(words) < 2 or words[1] not in READ_ONLY_GIT or any(w.startswith("-") for w in words[2:])
+    return cmd not in READ_ONLY
 
 
 def guard(event: dict, root: str) -> str | None:

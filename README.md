@@ -8,7 +8,16 @@ A Claude plugin that turns a session into a small development team. Business rul
 claude plugin marketplace add imhasnainizhar/hydro-plugin && claude plugin install hydro@hydro-marketplace
 ```
 
-Then type `/hydro` in a Claude Code session. Hydro's hooks need `python3`.
+Then type `/hydro` in a Claude Code session.
+
+Hydro's hooks need Python 3. Check with `python3 --version` (Windows: `python --version`); if it's missing, install it with your OS's built-in tool:
+
+| OS | Command |
+|---|---|
+| macOS | `xcode-select --install` |
+| Windows | `winget install -e --id Python.Python.3.13` |
+| Ubuntu / Debian | `sudo apt install -y python3` |
+| Fedora | `sudo dnf install -y python3` |
 
 ## How it works
 
