@@ -55,14 +55,14 @@ Until two reviewers approve, Claude can't open, merge or mark ready a pull reque
 
 A BLOCK can't be a hunch. It must name the place and describe how it fails.
 
-## What Chief does with the result
+## What Captain does with the result
 
 | Result | What happens |
 |---|---|
 | 2 approvals, gate green | Shipping is allowed. Pushing and opening the PR is still your call. |
-| A BLOCK Chief agrees with | Chief has a builder fix it, then commits, reruns the gate, and two new reviewers vote |
-| A BLOCK Chief disagrees with | A third fresh reviewer judges that one finding |
-| Still disputed after that | Chief stops and tells you both sides. Only you can overrule it. |
+| A BLOCK Captain agrees with | Captain has a builder fix it, then commits, reruns the gate, and two new reviewers vote |
+| A BLOCK Captain disagrees with | A third fresh reviewer judges that one finding |
+| Still disputed after that | Captain stops and tells you both sides. Only you can overrule it. |
 
 {% hint style="danger" %}
 **Any new commit cancels every vote**, even a one-line fix. A fix is code nobody has reviewed yet, so the vote has to be redone.

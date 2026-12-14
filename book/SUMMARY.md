@@ -9,3 +9,4 @@
 ## Reference
 * [Agents](reference/agents.md)
 * [Skills](reference/skills.md)
+* [ScicoBook](reference/scicobook.md)
