@@ -2,7 +2,7 @@
   <img src="docs/banner.svg" alt="Hydro: code is done when it passes tests its authors didn't write" width="100%">
 </p>
 
-A Claude plugin that turns a session into a small development team. Business rules come first, an independent agent writes the tests, and code is done when it passes tests its authors didn't write. Plus 43 skills for thinking, building, reviewing, designing and shipping.
+A Claude plugin that turns an agent team on Hydro Mode. Business rules come first, an independent agent writes the tests, and code is done when it passes tests its authors didn't write. Plus 43 skills for thinking, building, reviewing, designing and shipping.
 
 ## Install
 
