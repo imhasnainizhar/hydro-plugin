@@ -28,8 +28,8 @@
     <rect x="609.4" y="302" width="177" height="34" rx="17" fill="#fff" fill-opacity="0.05" stroke="#fff" stroke-opacity="0.14"/>
     <text x="698" y="324" font-size="14" font-weight="500" text-anchor="middle" fill="#fff" fill-opacity="0.8">Independent tests</text>
     <rect x="798.2" y="302" width="101" height="34" rx="17" fill="#fff" fill-opacity="0.05" stroke="#fff" stroke-opacity="0.14"/>
-    <text x="849" y="324" font-size="14" font-weight="500" text-anchor="middle" fill="#fff" fill-opacity="0.8">8 agents</text>
+    <text x="849" y="324" font-size="14" font-weight="500" text-anchor="middle" fill="#fff" fill-opacity="0.8">7 agents</text>
     <rect x="911.4000000000001" y="302" width="110" height="34" rx="17" fill="#fff" fill-opacity="0.05" stroke="#fff" stroke-opacity="0.14"/>
-    <text x="966" y="324" font-size="14" font-weight="500" text-anchor="middle" fill="#fff" fill-opacity="0.8">44 skills</text>
+    <text x="966" y="324" font-size="14" font-weight="500" text-anchor="middle" fill="#fff" fill-opacity="0.8">40 skills</text>
   </g>
 </svg>
