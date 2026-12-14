@@ -11,7 +11,7 @@ Plus 44 skills for thinking, building, reviewing, designing and shipping.
 ## Install
 
 ```bash
-claude plugin marketplace add imhasnainizhar/hydro-plugin && claude plugin install scico@scico-marketplace
+claude plugin marketplace add imhasnainizhar/hydro-plugin && claude plugin install scico@scico
 ```
 
 Then type `/scico-mode` in a Claude Code session.

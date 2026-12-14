@@ -1,5 +1,5 @@
 {
-  "name": "scico-marketplace",
+  "name": "scico",
   "owner": { "name": "Hasnain Izhar" },
   "description": "Marketplace for the Scico agent team plugin.",
   "plugins": [
