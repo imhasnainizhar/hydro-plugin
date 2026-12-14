@@ -32,38 +32,18 @@ The `npx` installer installs the latest Python 3 for you if it's missing (on mac
 `/scico-mode` starts the cycle. Full walkthrough: [skills/scico-mode/README.md](skills/scico-mode/README.md).
 
 ```
-                    you  ──►  /scico-mode  ──►  Chief (orchestrator, writes no code)
-                                                  │
- ┌─► 1 RULES        Chief + you: BR / BH / NF rules, filed in scico/ and .scico/rules.md
- │                                                │
- │   2 TESTS        Co-Chief reads briefing pointers, scico/ and rules/, then writes
- │                  sealed red tests and benches (TDD); a scico-agent adds stubs
- │                                                │
- │   3 BUILD        scico-agents build; independent slices fan out via scico-swarm
- │                                                │
- │   4 VERDICT      Co-Chief reruns tests, Chief runs verify on the seal
- │                                                │── RED ──► back to 3 (stuck after 3 cycles: ask you)
- │                                                ▼ GREEN
- │   5 SYNC &       5a  merge upstream into the branch, rerun the suite
- │     REVIEW       5b  scico-reviewer + gray-hunter
- │                  5c  scico-quality-reviewer (optional)
- │                                                │
- │   6 REFACTOR     Chief accepts or rejects each finding; scico-agents fix
- │                                                │── any code change ──► back to 4
- │                                                ▼
- │   7 FINAL GATE   scico_arena.py gate, Co-Chief verdict, verify, CI checks
- │                                                │── RED ──► back to 3
- │                                                ▼ GREEN
- │                              ┌─────────────────┴─────────────────┐
- │                              │ /scico-consensus not on           │ /scico-consensus on (optional)
- │                              ▼                                   ▼
- │                            DONE              8 CONSENSUS   2 fresh, blind reviewers vote on one
- │                                                            committed diff; any new commit voids votes
- │                                                                  │── BLOCK ──► back to 3
- │                                                                  ▼ both APPROVE + gate green
- │                                                                DONE
- │
- └── a new or changed rule, at any time, returns to 2 (Co-Chief rewrites its tests)
+you ──► /scico-mode ──► Chief (orchestrates, writes no code)
+
+ 1 RULES     Chief + you agree the business rules, filed in scico/
+ 2 TESTS     Co-Chief writes sealed tests from the rules
+ 3 BUILD     scico-agents write the code (in parallel when slices are independent)
+ 4 VERDICT   tests rerun: RED goes back to 3, GREEN moves on
+ 5 REVIEW    sync with upstream, then reviewers check the diff
+ 6 REFACTOR  fixes go through 4 again
+ 7 GATE      final tests, verify and CI: RED goes back to 3, GREEN is DONE
+ 8 CONSENSUS only with /scico-consensus, before DONE: 2 blind reviewers must both approve
+
+A new or changed rule, at any time, goes back to 2.
 ```
 
 Chief is the orchestrator: it decides, keeps every decision in `scico/`, briefs Co-Chief with pointers, and hands **all** code to `scico-agent` delegates (in parallel via `scico-swarm` when slices are independent). Co-Chief prepares the tests and benches (TDD). After the build the branch is synced with its upstream, then `scico-reviewer` and `gray-hunter` run, then `scico-quality-reviewer` (optional: say so and it is skipped).
@@ -83,10 +63,6 @@ Long business, design and planning talks are where rules get lost: compaction su
 
 Scico mode itself also survives compaction. The mode is recorded per session in `.scico/mode.json`. Every prompt you send gets a one-line reminder ("you are Chief, record any rule first"), and after a compaction a banner puts back the mode and the whole ledger, ahead of the summary. `stop scico` turns it off.
 
-<p align="center">
-  <img src="docs/arena.svg" alt="The arena: Chief writes rules and production code, Co-Chief writes the tests; hooks block, revert and gate any crossing" width="100%">
-</p>
-
 ### Critical work: `/scico-consensus`
 
 Type `/scico-consensus` to add phase 8 for this session, an extension of Scico mode for security-critical work (billing, auth, unsafe Rust). No pull request is opened, merged or marked ready, and nothing is pushed to a protected branch, until two independent `consensus-reviewer` agents approve the same committed diff and the gate is green at that commit. Hooks enforce it for the main chat and every subagent. Only you can start it (Claude can't load it on its own), and only you can turn it off, by running `scico_consensus.py off` in your own terminal. Otherwise it ends with the session.
@@ -99,14 +75,6 @@ Type `/scico-consensus` to add phase 8 for this session, an extension of Scico m
 | BLOCK wins | a BLOCK needs a `path:line \| failure scenario`; a disputed one goes to a third fresh reviewer, then to you (`scico_consensus.py overrule`) |
 
 UI and design work: [skills/design/README.md](skills/design/README.md).
-
-<p align="center">
-  <img src="docs/team.svg" alt="Scico's 8 agents and 44 skills, grouped by area" width="100%">
-</p>
-
-<p align="center">
-  <img src="docs/boundaries.svg" alt="Boundaries: you talk only to Chief; Chief orchestrates and writes no production code; scico-agents write it; an arena wall enforced by hooks separates them from Co-Chief, who writes the tests; reviewers are read-only; Chief alone writes the rules ledger" width="100%">
-</p>
 
 ## Agents
 
