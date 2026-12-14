@@ -28,7 +28,7 @@ class ModeMemory(unittest.TestCase):
         with open(os.path.join(self.root, sm.LEDGER_FILE), "a") as f:
             f.write(row + "\n")
 
-    def test_chief_turns_it_on_and_the_ledger_is_created(self):
+    def test_captain_turns_it_on_and_the_ledger_is_created(self):
         self.assertIn("ON", sm.watch(bash(f"{SCRIPT} on"), self.root))
         self.assertTrue(sm.is_on(self.root, "s1"))
         self.assertIn("| id | said (verbatim)", sm.ledger(self.root))
@@ -40,7 +40,7 @@ class ModeMemory(unittest.TestCase):
     def test_typing_the_slash_command_turns_it_on_without_any_tool_call(self):
         out = sm.prompt({"session_id": "s1", "prompt": "/scico-mode build a refund flow"}, self.root)
         self.assertTrue(sm.is_on(self.root, "s1"))
-        self.assertIn("You are Chief", out)
+        self.assertIn("You are Captain", out)
         sm.prompt({"session_id": "s2", "prompt": "/scico:scico-mode"}, self.root)
         self.assertTrue(sm.is_on(self.root, "s2"))
 
@@ -85,6 +85,23 @@ class ModeMemory(unittest.TestCase):
         self.assertIn(f"truncated at {sm.INDEX_LINES} lines", out)
         self.assertNotIn(f"row {sm.INDEX_LINES + 5} ", out)
 
+    def test_superseded_rows_are_not_restored_but_counted(self):
+        sm.watch(bash(f"{SCRIPT} on"), self.root)
+        self.add_rule("| U-01 | \"30-day trial\" | business | superseded by U-02 | - |")
+        self.add_rule("| U-02 | \"trials are 14 days\" | business | active | BR-12 |")
+        self.add_rule("| U-03 | \"use pnpm\" | working | promoted BR-13 | - |")
+        out = sm.session_start({"session_id": "s1", "source": "compact"}, self.root)
+        self.assertNotIn("30-day trial", out)
+        self.assertIn("trials are 14 days", out)
+        self.assertIn("use pnpm", out)
+        self.assertIn("1 superseded rows hidden", out)
+
+    def test_a_ledger_with_nothing_superseded_has_no_hidden_note(self):
+        sm.watch(bash(f"{SCRIPT} on"), self.root)
+        self.add_rule("| U-01 | \"use pnpm\" | working | active | - |")
+        out = sm.session_start({"session_id": "s1", "source": "compact"}, self.root)
+        self.assertNotIn("superseded rows hidden", out)
+
     def test_a_long_ledger_is_capped_and_points_to_the_file(self):
         sm.watch(bash(f"{SCRIPT} on"), self.root)
         for i in range(sm.LEDGER_LINES + 5):
@@ -124,7 +141,7 @@ class ModeMemory(unittest.TestCase):
         on = run("watch", bash(f"{SCRIPT} on"))
         self.assertEqual(on.returncode, 2)
         self.assertIn("ON", on.stderr)
-        self.assertIn("Chief", run("prompt", {"session_id": "s1", "prompt": "x"}).stdout)
+        self.assertIn("Captain", run("prompt", {"session_id": "s1", "prompt": "x"}).stdout)
         self.assertIn("SCICO MODE IS ON", run("session-start", {"session_id": "s1", "source": "compact"}).stdout)
         self.assertEqual(run("prompt", {"garbage": True}).returncode, 0)
 

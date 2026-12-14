@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Scico mode memory: the session stays in Scico mode, with the user's rules, across compaction.
 
-  on             Chief runs it when Scico mode starts from a chat request (the hook records it)
-  off            Chief runs it on "stop scico" (the hook records it)
+  on             Captain runs it when Scico mode starts from a chat request (the hook records it)
+  off            Captain runs it on "stop scico" (the hook records it)
   watch          PostToolUse hook: records `on` / `off` for the calling session (main chat only)
   prompt         UserPromptSubmit hook: `/scico-mode` turns it on, "stop scico" turns it off, and while it
-                 is on every prompt gets a one-line reminder: you are Chief, record any rule first
+                 is on every prompt gets a one-line reminder: you are Captain, record any rule first
   session-start  SessionStart hook: after compaction or resume, says the mode is on and prints the rules ledger
 
 State lives in the project: `.scico/mode.json` (which sessions are on) and `.scico/rules.md` (the ledger). After
@@ -30,6 +30,18 @@ SCRIPT_WORD = re.compile(r"scico_mode(\.py)?$")
 START_PROMPT = re.compile(r"^\s*/(scico:)?scico-mode\b", re.I)
 STOP_PROMPT = re.compile(r"^\s*(stop|exit|quit)\s+scico\b", re.I)
 RULE_ROW = re.compile(r"^\|\s*U-\d+", re.M)
+
+CAPTAIN_CARD = """\
+CAPTAIN CARD. Enough to carry on without reloading the skill. Phase detail is in the scico-mode skill's
+references/phases.md: read only the phase you are in, and re-invoke the skill only if this card is not enough.
+- You talk to the user at the start (phase 1) and give one result at the end (phase 7). Nobody else asks the user anything.
+- You write no production code and never edit a test. Delegate by scicobook task; every agent is spawned fresh.
+- Ledger first: append each rule the user states, verbatim, to .scico/rules.md before you reply.
+- Phases: 1 rules, 2 tests (Arbiter), 3 build, 4 verdict, 5 sync and review, 6 refactor, 7 gate, 8 consensus only if asked.
+  A new or changed rule goes back to 2. One batched Arbiter verdict after all fixes.
+- Work with affected tests (scico_arena.py test <IDs>); the full suite runs only at the gate.
+- Spawn budget: 30 spawns without a newly GREEN rule means stop, write .scico/state.md and report.
+- Resume from .scico/state.md; never restart the rules interview."""
 
 LEDGER_HEADER = """# Scico rules ledger
 
@@ -125,15 +137,29 @@ def rule_count(root: str) -> int:
 # ---------- what the model is told ----------
 
 def reminder(root: str) -> str:
-    return (f"[Scico mode is ON in this session. You are Chief (skill scico-mode). If this message states a rule, "
+    return (f"[Scico mode is ON in this session. You are Captain (skill scico-mode). If this message states a rule, "
             f"preference, constraint or decision, append it verbatim to {LEDGER_FILE} as the next U-xx row before you "
-            f"reply, then file it in its scico/ category file. Chief orchestrates: delegate all code to scico-agents. "
+            f"reply, then file it in its scico/ category file. Captain orchestrates: delegate all code to scico-agents. "
             f"Ledger: {rule_count(root)} rules.]")
+
+
+def active_ledger_lines(text: str) -> tuple[list[str], int]:
+    """The ledger without rows whose status says `superseded`: they no longer apply and only cost tokens."""
+    kept, hidden = [], 0
+    for line in text.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if RULE_ROW.match(line) and len(cells) >= 4 and cells[3].lower().startswith("superseded"):
+            hidden += 1
+        else:
+            kept.append(line)
+    return kept, hidden
 
 
 def restore_banner(root: str, source: str) -> str:
     text = ledger(root)
-    lines = text.splitlines()
+    lines, hidden = active_ledger_lines(text)
+    if hidden:
+        lines.append(f"({hidden} superseded rows hidden: they no longer apply. The full ledger is in {LEDGER_FILE}.)")
     cut = len(lines) > LEDGER_LINES
     shown = "\n".join(lines[:LEDGER_LINES]) or "(the ledger is empty)"
     index = project_index(root)
@@ -144,9 +170,8 @@ def restore_banner(root: str, source: str) -> str:
         index,
     ] if index else [])
     return "\n".join([
-        f"SCICO MODE IS ON for this session (restored after {source or 'a restart'}). You are Chief.",
-        "Invoke the scico-mode skill again now to reload the cycle; it resumes from .scico/state.md and does not "
-        "restart the rules interview. Then keep recording every rule the user states in the ledger below.",
+        f"SCICO MODE IS ON for this session (restored after {source or 'a restart'}). You are Captain.",
+        CAPTAIN_CARD,
         "",
         f"## The user's rules ({LEDGER_FILE}, {rule_count(root)} rules; these override anything the summary says)",
         shown,
@@ -170,7 +195,7 @@ def script_args(command: str) -> tuple[str, list[str]] | None:
 
 def watch(event: dict, root: str) -> str | None:
     if event.get("tool_name") != "Bash" or event.get("agent_id"):
-        return None  # only the main chat (Chief) turns the mode on or off
+        return None  # only the main chat (Captain) turns the mode on or off
     call = script_args(str((event.get("tool_input") or {}).get("command") or ""))
     session = session_key(event)
     if not call or call[0] not in ("on", "off") or not session:
@@ -190,7 +215,7 @@ def prompt(event: dict, root: str) -> str:
     text = str(event.get("prompt") or "")
     if STOP_PROMPT.search(text):
         set_mode(root, session, False)
-        return "[Scico mode is now OFF for this session. Drop the Chief role and say so.]"
+        return "[Scico mode is now OFF for this session. Drop the Captain role and say so.]"
     if START_PROMPT.search(text):
         set_mode(root, session, True)
     return reminder(root) if is_on(root, session) else ""
