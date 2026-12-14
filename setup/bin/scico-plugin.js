@@ -100,6 +100,27 @@ function ensurePython(dry) {
   if (!dry) console.log("Python installed. If `python3 --version` is not found yet, open a new terminal so PATH refreshes.");
 }
 
+function staleMarketplaces() {
+  const r = spawnSync("claude", ["plugin", "marketplace", "list"], { encoding: "utf8", shell: process.platform === "win32" });
+  if (r.status !== 0) return [];
+  const stale = [];
+  let name = null;
+  for (const line of (r.stdout || "").split("\n")) {
+    const head = line.match(/^\s*\S\s+(\S+)\s*$/);
+    if (head && !/^Source:/.test(line.trim())) name = head[1];
+    const src = line.match(/Source:\s*GitHub \(([^)]+)\)/i);
+    if (src && name && src[1].toLowerCase() === MARKETPLACE_REPO.toLowerCase() && name !== MARKETPLACE) stale.push(name);
+  }
+  return stale;
+}
+
+function removeStaleMarketplaces(dry) {
+  for (const name of staleMarketplaces()) {
+    console.log(`Found an old registration of this repo as '${name}' (from before the rename to '${MARKETPLACE}'). Removing it.`);
+    run("claude", ["plugin", "marketplace", "remove", name], dry);
+  }
+}
+
 function main() {
   if (has("--help") || has("-h")) return console.log(HELP);
   const dry = has("--dry-run");
@@ -115,6 +136,7 @@ function main() {
     process.exit(run("claude", ["plugin", "marketplace", "remove", MARKETPLACE], dry));
   }
 
+  removeStaleMarketplaces(dry);
   if (run("claude", ["plugin", "marketplace", "add", MARKETPLACE_REPO], dry) !== 0) process.exit(1);
   if (run("claude", ["plugin", "install", `${PLUGIN}@${MARKETPLACE}`], dry) !== 0) process.exit(1);
   console.log(dry ? "\nDry run: nothing was installed." : "\nScico installed. Start Claude Code and type /scico-mode.");
