@@ -4,7 +4,7 @@
 npx @thehasnainizhar/scico-plugin
 ```
 
-Runs the two commands that install the Scico plugin for Claude Code, after checking that `claude` and Python 3 exist. No dependencies.
+Runs the two commands that install the Scico plugin for Claude Code, after checking that `claude` exists. If Python 3 is missing it installs the latest one first (winget on Windows, Homebrew on macOS, set up first if missing, apt/dnf/pacman/zypper/apk on Linux; `sudo` may ask for your password). If Python can't be installed, it stops with an error telling you to install Python first. No dependencies.
 
 | Option | Does |
 |---|---|

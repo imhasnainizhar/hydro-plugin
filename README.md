@@ -18,7 +18,7 @@ npx @thehasnainizhar/scico-plugin
 
 Then type `/scico-mode` in a Claude Code session.
 
-Scico's hooks need Python 3. Check with `python3 --version` (Windows: `python --version`); if it's missing, install it with your OS's built-in tool:
+The `npx` installer installs the latest Python 3 for you if it's missing (on macOS it installs Homebrew first if needed). If that is not possible it stops with an error telling you to install Python first. Scico's hooks need Python 3. Doing it by hand: check with `python3 --version` (Windows: `python --version`); if it's missing, install it with your OS's built-in tool:
 
 | OS | Command |
 |---|---|

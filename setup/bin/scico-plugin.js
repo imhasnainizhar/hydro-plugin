@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 const { spawnSync } = require("node:child_process");
+const { existsSync } = require("node:fs");
 
 const MARKETPLACE_REPO = "imhasnainizhar/hydro-plugin";
 const MARKETPLACE = "scico";
@@ -30,13 +31,73 @@ function run(cmd, cmdArgs, dry) {
   return spawnSync(cmd, cmdArgs, { stdio: "inherit", shell: process.platform === "win32" }).status ?? 1;
 }
 
-function pythonHint() {
-  const hints = {
-    darwin: "xcode-select --install",
-    win32: "winget install -e --id Python.Python.3.13",
-    linux: "sudo apt install -y python3   (Fedora: sudo dnf install -y python3)",
-  };
-  return hints[process.platform] || "install Python 3 from python.org";
+function has_python3() {
+  for (const cmd of ["python3", "python"]) {
+    const r = spawnSync(cmd, ["--version"], { encoding: "utf8", shell: process.platform === "win32" });
+    if (r.status === 0 && /^Python 3\./.test((r.stdout || r.stderr || "").trim())) return true;
+  }
+  return false;
+}
+
+function latestWingetPython() {
+  const r = spawnSync("winget", ["search", "Python.Python.3", "--source", "winget"], { encoding: "utf8", shell: true });
+  const minors = [...(r.stdout || "").matchAll(/Python\.Python\.3\.(\d+)/g)].map((m) => Number(m[1]));
+  return `Python.Python.3.${minors.length ? Math.max(...minors) : 13}`;
+}
+
+const BREW_PATHS = ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"];
+const BREW_INSTALL = 'NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"';
+
+function findBrew() {
+  if (has_cmd("brew", ["--version"])) return "brew";
+  return BREW_PATHS.find((p) => existsSync(p)) || null;
+}
+
+function pythonInstallCommands() {
+  const root = typeof process.getuid === "function" && process.getuid() === 0;
+  const sudo = (c) => (root ? c : ["sudo", ...c]);
+  if (process.platform === "win32") {
+    if (!has_cmd("winget", ["--version"])) return null;
+    const id = latestWingetPython();
+    return [["winget", "install", "-e", "--id", id, "--accept-package-agreements", "--accept-source-agreements"]];
+  }
+  if (process.platform === "darwin") {
+    const brew = findBrew();
+    if (brew) return [[brew, "install", "python"]];
+    console.log("Homebrew not found, installing it first (official installer from brew.sh).");
+    return [["/bin/bash", "-c", BREW_INSTALL], [BREW_PATHS[0], "install", "python"]];
+  }
+  const managers = [
+    ["apt-get", ["apt-get", "install", "-y", "python3"]],
+    ["dnf", ["dnf", "install", "-y", "python3"]],
+    ["pacman", ["pacman", "-S", "--noconfirm", "python"]],
+    ["zypper", ["zypper", "--non-interactive", "install", "python3"]],
+    ["apk", ["apk", "add", "python3"]],
+  ];
+  for (const [probe, cmd] of managers) if (has_cmd(probe, ["--version"])) return [sudo(cmd)];
+  return null;
+}
+
+function failNoPython(reason) {
+  console.error(`\nERROR: Python 3 is required and is not installed. ${reason}
+Please install Python 3 first, then run this command again:
+  https://www.python.org/downloads/`);
+  process.exit(1);
+}
+
+function ensurePython(dry) {
+  if (has_python3()) return;
+  console.log("Python 3 not found. Scico's hooks need it, installing the latest from your system package manager.");
+  const cmds = pythonInstallCommands();
+  if (!cmds) failNoPython("I could not find a package manager to install it with.");
+  let status = 0;
+  for (const cmd of cmds) {
+    const brewFallback = cmd[0] === BREW_PATHS[0] && !dry && !existsSync(cmd[0]) && existsSync(BREW_PATHS[1]);
+    status = run(brewFallback ? BREW_PATHS[1] : cmd[0], cmd.slice(1), dry);
+    if (status !== 0) break;
+  }
+  if (status !== 0) failNoPython("The automatic Python install failed.");
+  if (!dry) console.log("Python installed. If `python3 --version` is not found yet, open a new terminal so PATH refreshes.");
 }
 
 function main() {
@@ -47,9 +108,7 @@ function main() {
     console.error("Claude Code (`claude`) was not found on your PATH. Install it first: https://claude.com/claude-code");
     process.exit(1);
   }
-  if (!has_cmd("python3", ["--version"]) && !has_cmd("python", ["--version"])) {
-    console.warn(`Warning: Python 3 not found. Scico's hooks need it. Install with: ${pythonHint()}`);
-  }
+  ensurePython(dry);
 
   if (has("--uninstall")) {
     run("claude", ["plugin", "uninstall", `${PLUGIN}@${MARKETPLACE}`], dry);

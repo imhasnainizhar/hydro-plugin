@@ -18,7 +18,7 @@ claude plugin marketplace add imhasnainizhar/hydro-plugin && claude plugin insta
 ```
 {% endcode %}
 
-Scico's hooks need **Python 3**. Check with `python3 --version` (Windows: `python --version`).
+Scico's hooks need **Python 3**. The `npx` installer installs the latest one for you if it's missing (on macOS it installs Homebrew first if needed). If that is not possible it stops with an error telling you to install Python first. To do it by hand, check with `python3 --version` (Windows: `python --version`).
 
 {% tabs %}
 {% tab title="macOS" %}
