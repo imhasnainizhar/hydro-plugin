@@ -8,6 +8,7 @@ Runs the two commands that install the Scico plugin for Claude Code, after check
 
 | Option | Does |
 |---|---|
+| `seal` | after you edit Co-Chief's tests yourself, accept them (finds the plugin's `scico_arena.py` and runs `seal`; works only in your own terminal) |
 | `--dry-run` | print the commands without running them |
 | `--uninstall` | remove the plugin and its marketplace |
 | `--help` | usage |

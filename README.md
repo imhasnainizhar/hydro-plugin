@@ -214,8 +214,10 @@ The hooks only stop Claude. You, the human, can always change or loosen a test:
 2. Directly: edit the test in your own editor, then run this **in your own terminal** (Claude's side is blocked from running it):
 
 ```bash
-python3 "$(find ~/.claude/plugins -name scico_arena.py | head -n 1)" seal
+npx @thehasnainizhar/scico-plugin seal
 ```
+
+(Same thing as `python3 "$(find ~/.claude/plugins -name scico_arena.py | head -n 1)" seal`.)
 
 Type `SEAL` when asked. That accepts Co-Chief's files exactly as they are now. It runs only from a person's terminal (an interactive TTY, outside Claude Code), and the final gate lists every use so you can confirm each was you. Without it, the watchdog puts your edit back on Claude's next tool call.
  See [arena-of-legends](skills/arena-of-legends/SKILL.md#enforcement).

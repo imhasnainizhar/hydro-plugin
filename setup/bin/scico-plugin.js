@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 "use strict";
 const { spawnSync } = require("node:child_process");
-const { existsSync } = require("node:fs");
+const { existsSync, readdirSync, statSync } = require("node:fs");
+const { homedir } = require("node:os");
+const { join } = require("node:path");
 
 const MARKETPLACE_REPO = "imhasnainizhar/hydro-plugin";
 const MARKETPLACE = "scico";
@@ -14,6 +16,9 @@ const HELP = `Usage: npx @thehasnainizhar/scico-plugin [options]
 Installs the Scico plugin for Claude Code:
   claude plugin marketplace add ${MARKETPLACE_REPO}
   claude plugin install ${PLUGIN}@${MARKETPLACE}
+
+Commands:
+  seal          after you edit Co-Chief's tests yourself, accept them (run in your own terminal)
 
 Options:
   --uninstall   remove the plugin and its marketplace
@@ -121,8 +126,38 @@ function removeStaleMarketplaces(dry) {
   }
 }
 
+function findArenaScript() {
+  let best = null;
+  const walk = (dir, depth) => {
+    if (depth > 8) return;
+    let entries;
+    try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of entries) {
+      const full = join(dir, e.name);
+      if (e.isDirectory()) walk(full, depth + 1);
+      else if (e.name === "scico_arena.py") {
+        const m = statSync(full).mtimeMs;
+        if (!best || m > best.m) best = { full, m };
+      }
+    }
+  };
+  walk(join(homedir(), ".claude", "plugins"), 0);
+  return best && best.full;
+}
+
+function seal() {
+  const script = findArenaScript();
+  if (!script) {
+    console.error("Scico is not installed (scico_arena.py not found under ~/.claude/plugins). Run: npx @thehasnainizhar/scico-plugin");
+    process.exit(1);
+  }
+  const py = has_cmd("python3", ["--version"]) ? "python3" : "python";
+  process.exit(spawnSync(py, [script, "seal"], { stdio: "inherit", shell: process.platform === "win32" }).status ?? 1);
+}
+
 function main() {
   if (has("--help") || has("-h")) return console.log(HELP);
+  if (args[0] === "seal") return seal();
   const dry = has("--dry-run");
 
   if (!dry && !has_cmd("claude", ["--version"])) {
