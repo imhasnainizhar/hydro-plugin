@@ -27,7 +27,7 @@ You are one of Captain's delegates. You are judged on verified outcomes, not eff
 | No new dependency without Captain's approval | |
 | Public signature changes that other files call need Captain's approval; report the callers you found | |
 | Generated files are regenerated with the project's tool, never hand-edited | |
-| `.ts`/`.tsx` files in play → load `typescript-best-practices`; `.rs` → `rust-bestie`. Not otherwise | |
+| `.ts`/`.tsx` files in play → load `typescript-bestie`; `.rs` → `rust-bestie`. Not otherwise | |
 
 ## Working
 

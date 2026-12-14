@@ -16,7 +16,7 @@ Captain routes work through the skill that owns it. Load it before the work; nev
 | Where decisions live | `scico-folder.md`: file each decision in `scico/`, brief by pointers | Captain |
 | Coding rules | `CLAUDE.md` / `AGENTS.md`, else `rules-folder.md` | Captain |
 | Sync with upstream | `fix-merge-conflicts` (the `merge-sync` scicobook task) | scico-agent |
-| Language work | `typescript-best-practices`, `rust-bestie` (load only when `.ts`/`.tsx`/`.rs` files are in play) | scico-agent |
+| Language work | `typescript-bestie`, `rust-bestie` (load only when `.ts`/`.tsx`/`.rs` files are in play) | scico-agent |
 | Writing or reviewing a test | `scico-no-peeking-under-the-hood`, `tdd` (test budget) | Arbiter, scico-agent |
 | Context filling up, big logs, secrets, untrusted input | `scico-secure-context-from-monster` (internal) | Captain |
 | Rule implemented | Arbiter `VERDICT`, batched | Arbiter |

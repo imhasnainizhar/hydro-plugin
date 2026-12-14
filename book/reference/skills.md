@@ -40,7 +40,7 @@ Credit: several skills are adapted from Lauren Tan's pstack. See [THIRD-PARTY-NO
 | 28 | `scico-fix-devops-in-midnight` | CI and deploy triage by severity, safe fixes, incident report |
 | 29 | `create-verification-skill` | Generate a project skill that proves the app runs |
 | 30 | `maintain-verification-skill` | Keep that skill true without hiding app bugs |
-| 31 | `typescript-best-practices` | Strict types, unions, boundary validation (loads only for `.ts`/`.tsx`) |
+| 31 | `typescript-bestie` | Strict types, unions, boundary validation (loads only for `.ts`/`.tsx`) |
 | 32 | `rust-bestie` | Rust standards plus rust-analyzer navigation and diagnostics (loads only for `.rs`) |
 | 33 | `arena-of-legends` | \* The law between Captain's side and Arbiter |
 | 34 | `scicobook` | \* The 18 fixed jobs scico-agents run ([ScicoBook](scicobook.md)): `feature-slice`, `feature`, `bug-fix`, `refactor`, `hit-the-target`, `review-fix`, `stub-contract`, `merge-sync`, `migration`, `ci-cd`, `build-artifact`, `incident`, `forensics`, `prototype`, `planning`, `evaluation`, `triage`, `report` |

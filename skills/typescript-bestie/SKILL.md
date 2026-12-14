@@ -1,5 +1,5 @@
 ---
-name: typescript-best-practices
+name: typescript-bestie
 description: TypeScript standards. Use when reading or editing .ts or .tsx files.
 paths: ["**/*.ts", "**/*.tsx"]
 ---

@@ -25,14 +25,22 @@ Then type `/scico-mode` in a Claude Code session. The installer installs Python 
 
 To compact the context at about 300k tokens instead of the default, run `npx @thehasnainizhar/scico-plugin compact` (it writes one `env` entry to your user settings and prints it).
 
-## The team
+## The agents
 
-- **Captain** (your main chat): talks to you, plans, writes the business rules, keeps every decision in `scico/`, orchestrates. Writes no production code. Model: your session.
-- **Arbiter**: neutral tests and benches from the rules, rule challenges, verdicts, test-change rulings. Model: sonnet 5.5, high.
-- **scico-agent**: the builders. Take a brief and one **scicobook** task (18: `feature-slice`, `feature`, `bug-fix`, `refactor`, `hit-the-target`, `review-fix`, `stub-contract`, `merge-sync`, `migration`, `ci-cd`, `build-artifact`, `incident`, `forensics`, `prototype`, `planning`, `evaluation`, `triage`, `report`). Big tooling and git jobs, merging reviews and drafting the result go here. Model: sonnet 5.5, high.
-- **explorer**: every search and every finding. Model: haiku 5.5, high.
-- **scico-reviewer**, **gray-hunter**, **scico-quality-reviewer**: bugs and security, comments, maintainability. All three read one shared diff, have no shell, write their full report to `.scico/reports/` and return ≤10 lines. Model: sonnet 5.5, high.
-- **consensus-reviewer** ×2: only under `/scico-consensus`. Model: sonnet 5.5, high.
+Scico has 8 agents, Captain included.
+
+| Agent | Role | Model |
+|---|---|---|
+| **Captain** | Your main chat: talks to you, plans, writes the business rules into `scico/`, orchestrates. Writes no production code. | your session |
+| **Arbiter** | Neutral tests and benches from the rules, rule challenges, verdicts, test-change rulings. Writes only tests. | sonnet 5.5, high |
+| **scico-agent** | The builders. Each takes a brief and one **scicobook** task (18 fixed jobs, listed in [ScicoBook](book/reference/scicobook.md)). Big tooling and git jobs, merging reviews and drafting the result go here. | sonnet 5.5, high |
+| **explorer** | Every search and every finding. Read-only. | haiku 5.5, high |
+| **scico-reviewer** | Bugs, security problems and broken rules. Read-only. | sonnet 5.5, high |
+| **gray-hunter** | Code comments: decides which should go. Read-only. | sonnet 5.5, high |
+| **scico-quality-reviewer** | Maintainability audit. Optional, read-only. | sonnet 5.5, high |
+| **consensus-reviewer** ×2 | Only under `/scico-consensus`: two blind voters on the committed diff. Read-only. | sonnet 5.5, high |
+
+The three reviewers read one shared diff, have no shell, write their full report to `.scico/reports/` and return ≤10 lines.
 
 Every agent is spawned fresh for one job and ends with it. Every agent starts at high effort on sonnet 5.5, except explorer, which starts on haiku 5.5. Captain may promote one spawn (haiku to sonnet to at most **opus 5.5 at medium effort**) for risky, stuck or thin-result work, and runs mechanical jobs (`triage`, `report`, `stub-contract`, a conflict-free `merge-sync`) on haiku 5.5. The table of signals is in [delegating.md](skills/scico-mode/references/delegating.md).
 
@@ -101,7 +109,7 @@ Sorted by importance, most important first (also printed at session start from [
 | 28 | `scico-fix-devops-in-midnight` | CI and deploy triage by severity, safe fixes, incident report |
 | 29 | `create-verification-skill` | Generate a project skill that proves the app runs |
 | 30 | `maintain-verification-skill` | Keep that skill true without hiding app bugs |
-| 31 | `typescript-best-practices` | Strict types, unions, boundary validation (loads only for `.ts`/`.tsx`) |
+| 31 | `typescript-bestie` | Strict types, unions, boundary validation (loads only for `.ts`/`.tsx`) |
 | 32 | `rust-bestie` | Rust standards plus rust-analyzer navigation and diagnostics (loads only for `.rs`) |
 | 33 | `arena-of-legends` | \* The law between Captain's side and Arbiter |
 | 34 | `scicobook` | \* The 18 fixed jobs scico-agents run: `feature-slice`, `feature`, `bug-fix`, `refactor`, `hit-the-target`, `review-fix`, `stub-contract`, `merge-sync`, `migration`, `ci-cd`, `build-artifact`, `incident`, `forensics`, `prototype`, `planning`, `evaluation`, `triage`, `report` |
@@ -130,7 +138,7 @@ The hooks only stop Claude. Edit the test in your editor, then run `npx @thehasn
 
 ```
 .claude-plugin/   plugin.json, marketplace.json
-agents/           7 agents
+agents/           7 agent files (8 agents with Captain)
 skills/<name>/    SKILL.md (+ references/; scicobook holds its task files beside SKILL.md)
 hooks/            hooks.json and scripts
 scripts/          scico_arena.py, scico_consensus.py, scico_mode.py and their tests

@@ -2,9 +2,11 @@
 
 Scico skills adapted from pstack skills of the same name, by Lauren Tan (poteto):
 
-- `architect`
+- `create-verification-skill`
+- `figure-it-out`
 - `fix-merge-conflicts`
-- `reframe`
+- `interrogate`
+- `maintain-verification-skill`
 - `sharpen`
-- `tdd`
-- `technical-writing`
+
+`typescript-bestie` was inspired by pstack's `typescript-best-practices`, by Lauren Tan (poteto).

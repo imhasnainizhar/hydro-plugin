@@ -26,7 +26,7 @@ Earlier tiers win when two skills fit. Descriptions are short on purpose: read a
 - `create-verification-skill`, `maintain-verification-skill`: prove the app runs.
 
 ## 6. Languages (load only when those files are in play)
-- `typescript-best-practices`, `rust-bestie`.
+- `typescript-bestie`, `rust-bestie`.
 
 ## 7. Internal (preloaded into agents, never called)
 - `arena-of-legends`, `scicobook`, `scico-agent`, `scico-secure-context-from-monster`.

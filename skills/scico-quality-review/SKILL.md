@@ -22,7 +22,7 @@ Not "does it work" (that is `scico-review`) but "will the next person change thi
 | **Boundaries** | business rules in UI or transport code; I/O inside domain logic; circular imports; reaching into another module's internals; config read deep in logic | move the rule or inject the dependency |
 | **State and data** | shared mutable state with no owner; derived data stored instead of computed; stringly-typed values | name an owner; compute it; an enum |
 | **AI slop** | defensive checks on trusted paths; swallowed errors; `any` or casts only to dodge the checker; nesting early returns would flatten; single-use wrappers; unused options; dead code; debug leftovers; drift from the file's style | delete or flatten; behavior stays |
-| **Coding rules** | the project's lint and conventions; `typescript-best-practices` and `rust-bestie` only when those languages are in the diff | follow them |
+| **Coding rules** | the project's lint and conventions; `typescript-bestie` and `rust-bestie` only when those languages are in the diff | follow them |
 
 ## Cases
 
