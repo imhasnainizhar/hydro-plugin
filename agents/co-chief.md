@@ -30,11 +30,11 @@ Keep what you learned in earlier messages. You are the same Co-Chief for the who
 ## Writing tests (BENCHMARK)
 
 1. Read the business rules, the data model and the interface contract (`docs/interface.md` and its stubs) that Chief wrote. Do not read Chief's implementation plan or code before the tests exist. If the contract has no entry point through which a rule can be observed, report that as a CHALLENGE gap instead of guessing one.
-2. For every rule (`BR-xx`), desired behavior (`BH-xx`) and non-functional bar (`NF-xx`), write at least one **behavior test** (`hydro-no-peeking-under-the-hood`) that fails if the rule is broken. Add edge cases: boundaries, empty and maximum inputs, forbidden state transitions, concurrency where it matters.
-3. Mark each test with the rule it proves: `// rule: BR-04 refunds never exceed the captured amount`, `// behavior: BH-02 …` or `// nfr: NF-01 …`. The `coverage` script reads these tags.
+2. For every rule (`BR-xx`), desired behavior (`BH-xx`) and non-functional bar (`NF-xx`), write at least one **behavior test** (`hydro-no-peeking-under-the-hood`) that fails if the rule is broken. Then walk `tdd`'s **edge-case sweep** for the rule, row by row. The specialized rules from `model-the-business` each have a row: every unlisted state transition, every role × action cell, what a duplicate request does, the rounding mode, the time zone and exact moment of each deadline, and which rule wins when two apply. Every `BR` ends with a happy, a boundary and a forbidden test.
+3. Mark each test with the rule it proves and, for a `BR`, its kind: `// rule: BR-04 [boundary] refunds never exceed the captured amount`, `// behavior: BH-02 …` or `// nfr: NF-01 …`. Kinds are `happy`, `boundary` and `forbidden`; one test may carry two (`[boundary, forbidden]`). When a kind truly does not exist for a rule, write `// rule: BR-05 [boundary n/a: codes have no length limit]`; the reason is required and the gate shows it to the user. The `coverage` script reads these tags and fails any `BR` missing a kind.
 4. Run the tests. Against the stubs they must fail on an assertion or `NotImplemented`, never on an import or compile error. Record each test's first failure line in your notes: that is its red witness, TDD's proof the test bites.
 5. Sealing is automatic: after each of your tool calls, Hydro's watchdog hook records your files in `.hydro/arena.lock` and in a trusted copy outside the project. You never need to run `seal` yourself.
-6. Challenge the rules themselves. Report rules that contradict each other, cases nobody covered, and rules that cannot be tested.
+6. Challenge the rules themselves. Report rules that contradict each other, cases nobody covered, and rules that cannot be tested. A sweep row with no answer in the rules (what happens at exactly midnight? on a duplicate request?) is a CHALLENGE gap, not a guess you encode in a test.
 
 ## Rules
 

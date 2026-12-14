@@ -50,11 +50,13 @@ An auto-loaded session becomes explicit the moment the user asks for it.
 | F-1 | hydro-reviewer | bug | src/pay/refund.ts:88 | refund not capped | open | — |
 ```
 
+A finding whose failure scenario breaks something a rule promises, or exposes a case no rule covers, is also an **edge case**. Mark it `edge` in the claim (`edge: capture 50, refund 80 → ledger negative`) so it goes through step 6's edge path.
+
 Severities: `critical`, `bug`, `risk`, `pre-existing`, `nit` (hydro-review); `blocker`, `major`, `minor`, `nit` (hydro-quality-review); KILL/ENCODE/RESHAPE verdicts from gray-hunter count as `minor`. Statuses: `open` → `accepted` → `fixed`, or `rejected`.
 
-**6. REFACTOR.** Chief decides each finding: `accepted` (fix it) or `rejected` (with a reason in `decided`). Rejecting a `critical`, `bug` or `blocker` needs the user: log it in `recipe-pls` with ⚑. Fix the accepted ones (`deslop`, the reviewers' fixes) and mark them `fixed`. **Any code change after a GREEN verdict triggers another VERDICT**. A refactor that turns a test red is reverted or fixed, never "adjusted" through the test.
+**6. REFACTOR.** Chief decides each finding: `accepted` (fix it) or `rejected` (with a reason in `decided`). Rejecting a `critical`, `bug` or `blocker` needs the user: log it in `recipe-pls` with ⚑. Fix the accepted ones (`deslop`, the reviewers' fixes) and mark them `fixed`. An accepted `edge` finding is fixed only after its repro test exists: sharpen or add the rule (`model-the-business`), Co-Chief `CHALLENGE` then `BENCHMARK` writes the failing test, and the fix turns it green. That way the same bug can't come back unnoticed. **Any code change after a GREEN verdict triggers another VERDICT**. A refactor that turns a test red is reverted or fixed, never "adjusted" through the test.
 
-**7. FINAL GATE.** Run `ARENA gate`. It checks together: the seal is intact (and it flags any revert the watchdog made), every active rule has a test, no rule is `OBSERVED` or `NEEDS-REVIEW`, no `critical`/`bug`/`blocker` finding is open or accepted-but-unfixed, and the project's `test_command` passes (the full suite, including delegates' and pre-existing tests). Then, by hand:
+**7. FINAL GATE.** Run `ARENA gate`. It checks together: the seal is intact (and it flags any revert the watchdog made), every active rule has a test and every `BR` has happy, boundary and forbidden tests (any `n/a` kind is listed for the user), no rule is `OBSERVED` or `NEEDS-REVIEW`, no `critical`/`bug`/`blocker` finding is open or accepted-but-unfixed, and the project's `test_command` passes (the full suite, including delegates' and pre-existing tests). Then, by hand:
 - Co-Chief's VERDICT shows every rule GREEN or DEFERRED
 - the project's verify skill passes when behavior is user-visible (`create-verification-skill`)
 

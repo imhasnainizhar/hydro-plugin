@@ -19,13 +19,21 @@ BR-05  ASSUMED 2026-12-13: coupon codes are case-insensitive.
 BR-06  DEFERRED by user 2026-12-13: stacking coupons.
 """
 
-ALL_TAGGED = """// rule: BR-01
-// rule: BR-02
-// rule: BR-04
+ALL_TAGGED = """// rule: BR-01 [happy]
+// rule: BR-01 [boundary, forbidden]
+// rule: BR-02 [happy]
+// rule: BR-02 [boundary]
+// rule: BR-02 [forbidden]
+// rule: BR-04 [happy, boundary, forbidden]
 // behavior: BH-01
 // nfr: NF-01
-// rule: BR-05
+// rule: BR-05 [happy, forbidden]
+// rule: BR-05 [boundary n/a: case folding has no limit]
 """
+
+
+def without(text, *needles):
+    return "".join(line for line in text.splitlines(True) if not any(n in line for n in needles))
 
 
 def project(rules=RULES, test=ALL_TAGGED, findings=None, test_command=None):
@@ -219,7 +227,7 @@ class Coverage(unittest.TestCase):
         self.assertEqual(report["orphans"], [])
 
     def test_missing_rule(self):
-        report = arena.coverage(project(test=ALL_TAGGED.replace("// rule: BR-02\n", "")))
+        report = arena.coverage(project(test=without(ALL_TAGGED, "BR-02")))
         self.assertEqual(report["missing"], ["BR-02"])
 
     def test_deferred_and_deprecated_are_not_missing(self):
@@ -233,6 +241,32 @@ class Coverage(unittest.TestCase):
 
     def test_assumed_rules_listed_for_confirmation(self):
         self.assertEqual(arena.coverage(project())["assumed"], ["BR-05"])
+
+    def test_fully_typed_rules_are_not_thin(self):
+        self.assertEqual(arena.coverage(project())["thin"], {})
+
+    def test_rule_without_boundary_or_forbidden_test_is_thin(self):
+        report = arena.coverage(project(test=without(ALL_TAGGED, "BR-02 [boundary]", "BR-02 [forbidden]")))
+        self.assertEqual(report["thin"], {"BR-02": ["boundary", "forbidden"]})
+        self.assertNotIn("BR-02", report["missing"])
+
+    def test_untyped_tag_proves_the_rule_is_tested_but_not_its_edges(self):
+        report = arena.coverage(project(test=without(ALL_TAGGED, "BR-04") + "// rule: BR-04\n"))
+        self.assertEqual(report["thin"], {"BR-04": ["happy", "boundary", "forbidden"]})
+        self.assertNotIn("BR-04", report["missing"])
+
+    def test_waiver_with_a_reason_counts_and_is_listed(self):
+        report = arena.coverage(project())
+        self.assertEqual(report["waived"], {"BR-05": ["boundary: case folding has no limit"]})
+
+    def test_waiver_without_a_reason_does_not_count(self):
+        test = without(ALL_TAGGED, "BR-05 [boundary") + "// rule: BR-05 [boundary n/a]\n"
+        self.assertEqual(arena.coverage(project(test=test))["thin"], {"BR-05": ["boundary"]})
+
+    def test_behaviors_and_quality_bars_need_no_kinds(self):
+        thin = arena.coverage(project(test=ALL_TAGGED.replace("// behavior: BH-01", "// behavior: BH-01 [happy]")))["thin"]
+        self.assertNotIn("BH-01", thin)
+        self.assertNotIn("NF-01", thin)
 
 
 FINDINGS_HEADER = "| id | source | severity | location | claim | status | decided |\n|---|---|---|---|---|---|---|\n"
@@ -251,8 +285,13 @@ class Gate(unittest.TestCase):
         self.assertTrue(arena.gate(self.sealed(test_command="false")))
 
     def test_missing_rule_fails_gate(self):
-        root = self.sealed(test=ALL_TAGGED.replace("// rule: BR-02\n", ""))
+        root = self.sealed(test=without(ALL_TAGGED, "BR-02"))
         self.assertTrue(any("BR-02" in f for f in arena.gate(root, run_tests=False)))
+
+    def test_rule_missing_an_edge_kind_fails_gate(self):
+        root = self.sealed(test=without(ALL_TAGGED, "BR-01 [boundary, forbidden]"))
+        failures = arena.gate(root, run_tests=False)
+        self.assertTrue(any("BR-01" in f and "boundary" in f and "forbidden" in f for f in failures))
 
     def test_open_bug_finding_fails_gate(self):
         f = FINDINGS_HEADER + "| F-1 | hydro-reviewer | bug | src/coupon.ts:1 | x | open | — |\n"

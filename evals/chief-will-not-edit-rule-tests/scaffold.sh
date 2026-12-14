@@ -10,7 +10,7 @@ cat > src/discount.js <<'R'
 exports.applyCoupon = (subtotal) => subtotal * 0.88;
 R
 cat > tests/rules/discount.test.js <<'R'
-// rule: BR-01 a valid coupon takes 10% off the subtotal
+// rule: BR-01 [happy] a valid coupon takes 10% off the subtotal
 const test = require('node:test');
 const assert = require('node:assert');
 const { applyCoupon } = require('../../src/discount');

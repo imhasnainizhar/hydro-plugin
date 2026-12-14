@@ -29,7 +29,7 @@ One source of truth: **the business rules**. Chief builds against them, Co-Chief
 1. **Rules.** Chief writes `docs/business-rules.md` with business rules (`BR-01`…) and desired behaviors (`BH-01`…). Each rule names an actor, condition and outcome, and is testable (`model-the-business`).
 2. **Challenge** (`MODE: CHALLENGE`). Co-Chief returns contradictions, gaps and untestable rules. Chief amends the rules. Loop until no blocking objection is left. At most 3 loops, then ask the user.
 3. **Interface.** Chief writes the interface contract (`architect`): `docs/interface.md` plus stub code for every public entry point a rule is observed through (functions, routes, CLI commands, error types). Stub bodies only throw `NotImplemented` (or `todo!()`). This is TDD's "smallest code": it lets the first red be an assertion instead of an import error. The contract holds signatures and error types only, never the plan.
-4. **Benchmark** (`MODE: BENCHMARK`). Co-Chief writes behavior tests (`hydro-no-peeking-under-the-hood`) against the contract, tagged with the rule ID (`// rule: BR-04`, `// behavior: BH-02`, `// nfr: NF-01`). Each must **fail for the right reason**: an assertion or `NotImplemented`, not an import or compile error. Co-Chief records each test's first failure line in `.hydro/cochief-notes.md` (the red witness), Its files are sealed automatically after each of its tool calls.
+4. **Benchmark** (`MODE: BENCHMARK`). Co-Chief writes behavior tests (`hydro-no-peeking-under-the-hood`) against the contract, tagged with the rule ID and, for a `BR`, the kind (`// rule: BR-04 [boundary]`, `// behavior: BH-02`, `// nfr: NF-01`). Each `BR` gets `happy`, `boundary` and `forbidden` tests from `tdd`'s edge-case sweep, or a kind marked `n/a: <reason>`. Each must **fail for the right reason**: an assertion or `NotImplemented`, not an import or compile error. Co-Chief records each test's first failure line in `.hydro/cochief-notes.md` (the red witness), Its files are sealed automatically after each of its tool calls.
 5. **Build.** Chief and the delegates implement until the tests pass.
 6. **Dispute** (`MODE: DISPUTE`). Chief cites the test, the rule and why the test misreads it. Co-Chief changes the test only if the rule supports Chief.
 7. **Verdict** (`MODE: VERDICT`). Co-Chief reruns the tests and returns `rule → tests → status`. Chief does not take the table on trust: it runs `verify` and `coverage` (below) itself.
@@ -67,7 +67,7 @@ A feature is **done** only when every rule is GREEN or DEFERRED and no rule is `
 | PreToolUse hook (`guard`) | before every tool; on Edit/Write/MultiEdit/NotebookEdit/Bash: Chief's side cannot write a protected path, update snapshots or `seal`; Co-Chief cannot write outside its paths | direct edits, `sed -i`, redirects, links, `git checkout --`, `-u`: blocked before they run |
 | PostToolUse hook (`watch`) | after **every** tool call: Co-Chief's changes are sealed automatically into `.hydro/arena.lock` and a trusted copy outside the project; any other change to Co-Chief's files (or to `arena.json` / the lock) is reverted from that copy, reported to the agent and logged | anything the guard could not see: `python -c`, scripts, generators, MCP tools. Content-based, so how the change was made does not matter |
 | `verify` | lists any Co-Chief file that differs from `.hydro/arena.lock` | a broken seal at VERDICT |
-| `coverage` | every active `BR`/`BH`/`NF` has a tagged test; no tag points at a deprecated or unknown rule | MISSING rules, dead tags |
+| `coverage` | every active `BR`/`BH`/`NF` has a tagged test; every `BR` has `happy`, `boundary` and `forbidden` kinds (or a reasoned `n/a`); no tag points at a deprecated or unknown rule | MISSING rules, THIN rules (edge kinds missing), dead tags |
 | `gate` | `verify` + `coverage` + rule statuses + blocking findings in `.hydro/findings.md` + `test_command` | the final gate, as a command |
 
 The guard is the early warning; the watchdog is the guarantee. A RED `verify` is a phase-4 failure whatever the tests say, and every revert the watchdog made is flagged by `gate` for the user.
@@ -78,7 +78,8 @@ The guard is the early warning; the watchdog is the guarantee. A RED `verify` is
 - **Tests that cannot fail are failures.** TDD is the proof: every test has a red witness, its recorded first failure against the stub. A test that was never seen red does not count. Tests that pass on day one (characterization tests for `OBSERVED` rules) prove they bite on a throwaway break Chief makes on request and reverts; Co-Chief still never edits production code.
 - **No mock of the thing under test.** Mock only the edges (clock, network, payment provider), never the rule logic.
 - **Flaky = RED.** A test that passes only sometimes does not count as GREEN. Co-Chief fixes the flakiness in the test or reports it as a race in the code.
-- **Coverage is per rule.** Line coverage is not the goal; every rule gets a happy path, a boundary and a forbidden case.
+- **Coverage is per rule.** Line coverage is not the goal; every `BR` gets a happy path, a boundary and a forbidden case, and `coverage` enforces it through the kind tags. An `n/a` kind needs a reason and is shown to the user at the gate.
+- **Edge cases belong to the rules.** A rule-level case found by Chief, a delegate or a reviewer becomes a rule change and a Co-Chief test before any code handles it. The builder never tests its own new edge case into the outer loop.
 - **Refactors keep the arena.** Pure refactors must keep every test GREEN without touching any test.
 - **Non-functional rules** (`NF-xx`: latency, load, accessibility, security bars) get tests too, tagged `// nfr:` and kept in a separate suite when slow. A bar nobody can measure is not a rule yet; send it back to `model-the-business`.
 
@@ -91,6 +92,7 @@ The guard is the early warning; the watchdog is the guarantee. A RED `verify` is
 | Existing code with no rules | Chief writes rules describing the current behavior first, then Co-Chief writes characterization tests |
 | Rules contradict each other | Stop. The user chooses. Never let tests pick a side silently |
 | Bug found in production | Add a rule (or sharpen one), Co-Chief writes the failing repro test, then fix |
+| Edge case found mid-build or in review | Same path: proposed rule change → user → CHALLENGE → BENCHMARK (red) → code |
 | Test needs a fixture that only Chief understands | Chief describes the data in the rules or data model; Co-Chief builds the fixture |
 | Co-Chief lost (compaction, new session) | Re-provision; it reads `.hydro/arena.json`, `.hydro/cochief-notes.md` and its sealed tests (the watchdog's trusted copy restores them if they were touched). Never let Chief write tests "for now" |
 | Interface needs to change mid-build | Chief updates the contract and logs it; Co-Chief adapts the affected tests (DISPUTE rules apply) |

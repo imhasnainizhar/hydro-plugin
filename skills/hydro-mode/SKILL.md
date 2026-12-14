@@ -47,6 +47,7 @@ Restate it in at most 5 lines: goal, owned files, rules (BR IDs) in play, done-w
 | Test environment broken (deps, DB, ports) | Try one obvious fix inside your lane; otherwise report the exact error |
 | Done-when is impossible as written | Report why and propose the nearest achievable done |
 | Two attempts at the same fix failed | Stop guessing. Run `interrogate` and report the evidence |
+| Found an edge case that changes what a rule promises | Don't test it or decide it yourself. Report under `Open`: `EDGE: <input> → <what should happen?> (touches BR-xx)`. Chief takes it through the rules and Co-Chief (`tdd`, "Edge cases found while building"). Keep building the rest |
 
 ## Edge cases
 

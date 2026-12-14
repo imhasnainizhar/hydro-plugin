@@ -4,7 +4,8 @@
   guard     PreToolUse hook: only Co-Chief writes Co-Chief's files, and Co-Chief writes nothing else
   seal      Co-Chief records hashes of its files in .hydro/arena.lock
   verify    any Co-Chief file changed since the last seal is reported
-  coverage  every active BR/BH/NF rule has a tagged test; no tag points at a dead rule
+  coverage  every active BR/BH/NF rule has a tagged test, every BR has happy, boundary and forbidden tests
+            (or a reasoned n/a), and no tag points at a dead rule
   watch     PostToolUse hook: Co-Chief's changes are sealed automatically; any other change to its files is reverted
   gate      final gate: seal intact, coverage complete, rule statuses settled, no blocking finding, suite green
 
@@ -34,6 +35,9 @@ WRITE_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
 
 RULE_LINE = re.compile(r"^\s*(~~)?((?:BR|BH|NF)-\d+)(?!\d)(~~)?(.*)$")
 TEST_TAG = re.compile(r"\b(?:rule|behavior|nfr)\s*:\s*((?:BR|BH|NF)-\d+)")
+KIND_TAG = re.compile(r"\brule\s*:\s*(BR-\d+)(?!\d)\s*\[([^\]]*)\]")
+KIND_ITEM = re.compile(r"(happy|boundary|forbidden)(?:\s+n/a\s*:\s*(\S.*))?")
+KINDS = ("happy", "boundary", "forbidden")
 BLOCKING = {"critical", "bug", "blocker"}
 SNAPSHOT_UPDATE = re.compile(
     r"--updateSnapshot|--update-snapshots?\b|UPDATE_SNAPSHOTS?=|INSTA_UPDATE=|insta\s+accept|"
@@ -274,13 +278,31 @@ def coverage(root: str) -> dict:
     cfg = require_config(root)
     rules = parse_rules(root, cfg)
     tagged: set[str] = set()
+    kinds: dict[str, set[str]] = {}
+    waived: dict[str, list[str]] = {}
     for path in protected_files(root, cfg):
         with open(os.path.join(root, path), errors="replace") as f:
-            tagged.update(TEST_TAG.findall(f.read()))
+            text = f.read()
+        tagged.update(TEST_TAG.findall(text))
+        for rule_id, items in KIND_TAG.findall(text):
+            for item in items.split(","):
+                m = KIND_ITEM.fullmatch(item.strip())
+                if not m:
+                    continue
+                kinds.setdefault(rule_id, set()).add(m.group(1))
+                if m.group(2):
+                    waived.setdefault(rule_id, []).append(f"{m.group(1)}: {m.group(2).strip()}")
     needs_test = [r for r, s in rules.items() if s not in ("DEFERRED", "DEPRECATED")]
+    thin = {
+        r: [k for k in KINDS if k not in kinds.get(r, set())]
+        for r in needs_test
+        if r.startswith("BR-") and r in tagged and not set(KINDS) <= kinds.get(r, set())
+    }
     return {
         "rules": rules,
         "missing": sorted(r for r in needs_test if r not in tagged),
+        "thin": thin,
+        "waived": {r: sorted(w) for r, w in waived.items() if r in needs_test},
         "orphans": sorted(t for t in tagged if rules.get(t, "DEPRECATED") == "DEPRECATED"),
         "assumed": sorted(r for r, s in rules.items() if s == "ASSUMED"),
         "unsettled": sorted(r for r, s in rules.items() if s in ("OBSERVED", "NEEDS-REVIEW")),
@@ -317,6 +339,8 @@ def gate(root: str, run_tests: bool = True) -> list[str]:
     failures = verify(root)
     report = coverage(root)
     failures += [f"MISSING test for {r}" for r in report["missing"]]
+    failures += [f"{r} has no {', '.join(k)} test (tag it, or mark the kind n/a with a reason)"
+                 for r, k in sorted(report["thin"].items())]
     failures += [f"test tagged with dead rule {r}" for r in report["orphans"]]
     failures += [f"{r} is {report['rules'][r]}: the user must confirm, rewrite or defer it" for r in report["unsettled"]]
     failures += blocking_findings(root)
@@ -644,13 +668,21 @@ def main(argv: list[str]) -> int:
         print(f"rules: {len(r['rules'])} | missing: {', '.join(r['missing']) or '-'} | "
               f"orphan tags: {', '.join(r['orphans']) or '-'} | ASSUMED (confirm): {', '.join(r['assumed']) or '-'} | "
               f"unsettled: {', '.join(r['unsettled']) or '-'}")
-        return 1 if r["missing"] or r["orphans"] else 0
+        for rule_id, missing_kinds in sorted(r["thin"].items()):
+            print(f"THIN {rule_id}: no {', '.join(missing_kinds)} test")
+        for rule_id, reasons in sorted(r["waived"].items()):
+            print(f"n/a  {rule_id}: {'; '.join(reasons)}")
+        return 1 if r["missing"] or r["orphans"] or r["thin"] else 0
     if command == "gate":
         failures = gate(root, run_tests="--no-tests" not in argv)
         assumed = coverage(root)["assumed"]
         print("\n".join(f"RED  {f}" for f in failures) or "GATE GREEN")
         if assumed:
             print(f"⚑ ASSUMED rules for the user to confirm: {', '.join(assumed)}")
+        waived = coverage(root)["waived"]
+        if waived:
+            print("⚑ edge kinds marked n/a, for the user to agree with: "
+                  + "; ".join(f"{r} {', '.join(w)}" for r, w in sorted(waived.items())))
         seals = human_seal_count(root)
         if seals:
             print(f"⚑ {seals} human seal(s) accepted Co-Chief's files as they were; confirm each was you")
