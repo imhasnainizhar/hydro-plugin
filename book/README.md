@@ -97,4 +97,4 @@ If you add or change a rule at any time, the flow goes back to step 2 so the tes
 
 * [Scico mode](guides/scico-mode.md): the full cycle in detail, plus the `scico/` and `rules/` folders where decisions are kept.
 * [Consensus mode](guides/consensus.md): an extra layer for security-critical work like billing or login.
-* [Agents and skills](reference/agents-and-skills.md): every agent and skill in plain words.
+* [Agents](reference/agents.md) and [Skills](reference/skills.md): every agent and skill in plain words.
