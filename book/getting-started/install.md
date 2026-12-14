@@ -6,6 +6,14 @@ description: Install Scico with two commands and check that its hooks are runnin
 
 {% code title="terminal" %}
 ```bash
+npx @thehasnainizhar/scico-plugin
+```
+{% endcode %}
+
+Or run the two commands yourself:
+
+{% code title="terminal" %}
+```bash
 claude plugin marketplace add imhasnainizhar/hydro-plugin && claude plugin install scico@scico
 ```
 {% endcode %}

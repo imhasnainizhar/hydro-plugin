@@ -13,6 +13,12 @@ Long-form docs, workflows and examples: [book/](book/README.md) (GitBook-ready).
 ## Install
 
 ```bash
+npx @thehasnainizhar/scico-plugin
+```
+
+Or run the two commands yourself:
+
+```bash
 claude plugin marketplace add imhasnainizhar/hydro-plugin && claude plugin install scico@scico
 ```
 
@@ -32,10 +38,38 @@ Scico's hooks need Python 3. Check with `python3 --version` (Windows: `python --
 `/scico-mode` starts the cycle. Full walkthrough: [skills/scico-mode/README.md](skills/scico-mode/README.md).
 
 ```
-1 RULES ─► 2 TESTS ─► 3 BUILD ─► 4 VERDICT ─► 5 SYNC & REVIEW ─► 6 REFACTOR ─► 7 FINAL GATE ─► (8 CONSENSUS)
-   ▲          ▲                         │ red             │                 │ red          │ red
-   │          └──── rule added or changed ┴────────────────┴─────────────────┴──────────────┘
-   └── new requirement
+                    you  ──►  /scico-mode  ──►  Chief (orchestrator, writes no code)
+                                                  │
+ ┌─► 1 RULES        Chief + you: BR / BH / NF rules, filed in scico/ and .scico/rules.md
+ │                                                │
+ │   2 TESTS        Co-Chief reads briefing pointers, scico/ and rules/, then writes
+ │                  sealed red tests and benches (TDD); a scico-agent adds stubs
+ │                                                │
+ │   3 BUILD        scico-agents build; independent slices fan out via scico-swarm
+ │                                                │
+ │   4 VERDICT      Co-Chief reruns tests, Chief runs verify on the seal
+ │                                                │── RED ──► back to 3 (stuck after 3 cycles: ask you)
+ │                                                ▼ GREEN
+ │   5 SYNC &       5a  merge upstream into the branch, rerun the suite
+ │     REVIEW       5b  scico-reviewer + gray-hunter
+ │                  5c  scico-quality-reviewer (optional)
+ │                                                │
+ │   6 REFACTOR     Chief accepts or rejects each finding; scico-agents fix
+ │                                                │── any code change ──► back to 4
+ │                                                ▼
+ │   7 FINAL GATE   scico_arena.py gate, Co-Chief verdict, verify, CI checks
+ │                                                │── RED ──► back to 3
+ │                                                ▼ GREEN
+ │                              ┌─────────────────┴─────────────────┐
+ │                              │ /scico-consensus not on           │ /scico-consensus on (optional)
+ │                              ▼                                   ▼
+ │                            DONE              8 CONSENSUS   2 fresh, blind reviewers vote on one
+ │                                                            committed diff; any new commit voids votes
+ │                                                                  │── BLOCK ──► back to 3
+ │                                                                  ▼ both APPROVE + gate green
+ │                                                                DONE
+ │
+ └── a new or changed rule, at any time, returns to 2 (Co-Chief rewrites its tests)
 ```
 
 Chief is the orchestrator: it decides, keeps every decision in `scico/`, briefs Co-Chief with pointers, and hands **all** code to `scico-agent` delegates (in parallel via `scico-swarm` when slices are independent). Co-Chief prepares the tests and benches (TDD). After the build the branch is synced with its upstream, then `scico-reviewer` and `gray-hunter` run, then `scico-quality-reviewer` (optional: say so and it is skipped).
