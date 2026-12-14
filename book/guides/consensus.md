@@ -1,55 +1,80 @@
 ---
-description: Two independent reviewers must approve before critical work ships.
+description: Consensus mode adds a second layer to Scico mode for security-critical work. Two independent reviewers must approve before anything ships.
 ---
 
 # Consensus mode
 
-For work where a mistake is expensive: **billing, auth, unsafe Rust**. Consensus extends Scico mode with phase 8: nothing ships until two independent reviewers approve the exact committed diff.
+Consensus mode is an **extension of [Scico mode](scico-mode.md)** for work where a mistake is expensive: billing, login and permissions, unsafe Rust. It adds one more step at the end: nothing ships until **two independent reviewers approve the exact same code**.
 
-{% hint style="info" %}
-Only **you** start it, by typing `/scico-consensus`. Claude can't load it itself.
-{% endhint %}
+Use it on top of Scico mode, not instead of it. Everything in the normal cycle still happens first.
+
+## Turn it on
+
+Type this in Claude Code:
+
+```
+/scico-consensus
+```
+
+Only you can start it. Claude can't turn it on by itself. It lasts for the current session.
 
 ## What it blocks
 
-Until quorum: `gh pr create/merge/ready`, pull-request writes through `gh api` or GitHub MCP tools, and pushes to protected branches. Hooks enforce it for the main chat **and every subagent**.
+Until two reviewers approve, Claude can't open, merge or mark ready a pull request, and can't push to protected branches. Hooks enforce this for the main chat **and every helper agent**, so there is no side door.
 
-## How it runs
+## How it works
 
-1. **Turn on.** Chief runs `scico_consensus.py on --base <branch>` (add `--protect main,release` for more branches). The hook confirms `Scico consensus is ON`. If no confirmation appears, consensus is not enforced and Chief stops.
-2. **Run the normal cycle** (phases 1 to 7). Consensus never skips them.
-3. **Commit,** then rerun `gate` at that commit. A green gate is recorded for HEAD.
-4. **Two fresh `consensus-reviewer` agents** are spawned in parallel, on different models when possible. Each gets only the base branch, the rules path and "review HEAD under `consensus-protocol`". No summary, no hints.
-5. **Each reviewer works alone:** reads the diff, runs both review rubrics, checks the diff against `scico/business-rules.md` and the coding rules, then casts one ballot.
+```
+ Normal Scico mode cycle, steps 1 to 7
+              │
+              ▼
+ Commit the work, final gate runs on that commit
+              │
+              ▼
+ 8. CONSENSUS    Two fresh reviewers, each alone, each votes
+              │
+   ┌──────────┴──────────┐
+   ▼                     ▼
+ both APPROVE         someone BLOCKS
+   │                     │
+   ▼                     ▼
+ can ship          fix it, commit, two new reviewers
+```
 
-## Ballots
+1. **Normal cycle first.** Rules, tests, build, review, fix and final gate all run as usual.
+2. **Commit.** The final gate runs again on that exact commit.
+3. **Two fresh reviewers** start at the same time. They get almost nothing: the base branch, the rules, and "review this commit". No summary and no hints.
+4. **Each reviews alone.** It reads the diff, checks it against the business rules, and casts one vote.
 
-| | Meaning |
+## The votes
+
+| Vote | Meaning |
 |---|---|
-| `APPROVE` | no concrete failure scenario found; nits and questions go in the summary |
-| `BLOCK` | a `path:line \| scenario` that leads to a wrong result, a security hole, broken data or a broken rule; or a `blocker` from the quality rubric |
-| `RESOLVE` | a third fresh reviewer's `UPHOLD` or `OVERTURN` of a disputed BLOCK |
+| `APPROVE` | Found no concrete way the code goes wrong. Small nits go in the summary. |
+| `BLOCK` | Found a specific `file:line` and a scenario that leads to a wrong result, a security hole, broken data or a broken rule. |
+
+A BLOCK can't be a hunch. It must name the place and describe how it fails.
+
+## What Chief does with the result
+
+| Result | What happens |
+|---|---|
+| 2 approvals, gate green | Shipping is allowed. Pushing and opening the PR is still your call. |
+| A BLOCK Chief agrees with | Chief fixes it, commits, reruns the gate, and two new reviewers vote |
+| A BLOCK Chief disagrees with | A third fresh reviewer judges that one finding |
+| Still disputed after that | Chief stops and tells you both sides. Only you can overrule it. |
 
 {% hint style="danger" %}
-A ballot is tied to the head commit and diff hash. **Any new commit voids every vote**, even a one-line fix for a finding, because it is code nobody reviewed.
+**Any new commit cancels every vote**, even a one-line fix. A fix is code nobody has reviewed yet, so the vote has to be redone.
 {% endhint %}
 
-## Reading the result
+## Why you can trust the vote
 
-| Result | Chief does |
-|---|---|
-| 2 approvals, no open block, gate green | ships what you asked for |
-| a BLOCK Chief agrees with | fixes, commits, reruns the gate, two new reviewers |
-| a BLOCK Chief disputes | one more fresh reviewer gets only the ballot id and finding |
-| an upheld BLOCK still disputed | stops and tells you both sides; only you can `overrule` |
-| a REJECTED ballot | reads the reason (stale diff, dirty tree, reviewer edited files), fixes the cause, spawns a fresh reviewer |
+* **Fresh:** each reviewer is a new agent with no memory of building anything.
+* **Read-only:** a reviewer that edits files can't vote.
+* **Blind:** they can't see each other's votes or the running tally.
+* **Tied to one commit:** a vote names the exact commit it reviewed.
 
-Findings from a BLOCK that touch a rule go through the edge path: rule change, Co-Chief test, then fix.
+## Turn it off
 
-## Turning it off
-
-Only you, in your own terminal: `scico_consensus.py off`. Otherwise it ends with the session. Another session on the same project is not gated, but any subagent's PR attempt is gated while any session has consensus on.
-
-## Why reviewers are trustworthy
-
-Fresh (no memory of building it), read-only (a reviewer that edits can't vote), blind (no tally, no other ballot), and bound to one diff. See [hooks and scripts](../reference/hooks-and-scripts.md) for the limits.
+Only you can, in your own terminal, by running the plugin's `scico_consensus.py off`. Otherwise it ends with the session.
