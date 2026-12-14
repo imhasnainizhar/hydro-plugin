@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 "use strict";
 const { spawnSync } = require("node:child_process");
-const { existsSync, readdirSync, statSync } = require("node:fs");
+const { existsSync, readFileSync, realpathSync } = require("node:fs");
 const { homedir } = require("node:os");
-const { join } = require("node:path");
+const { join, sep } = require("node:path");
 
 const MARKETPLACE_REPO = "imhasnainizhar/hydro-plugin";
 const MARKETPLACE = "scico";
@@ -127,28 +127,25 @@ function removeStaleMarketplaces(dry) {
 }
 
 function findArenaScript() {
-  let best = null;
-  const walk = (dir, depth) => {
-    if (depth > 8) return;
-    let entries;
-    try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return; }
-    for (const e of entries) {
-      const full = join(dir, e.name);
-      if (e.isDirectory()) walk(full, depth + 1);
-      else if (e.name === "scico_arena.py") {
-        const m = statSync(full).mtimeMs;
-        if (!best || m > best.m) best = { full, m };
-      }
-    }
-  };
-  walk(join(homedir(), ".claude", "plugins"), 0);
-  return best && best.full;
+  const plugins = join(homedir(), ".claude", "plugins");
+  let registry;
+  try { registry = JSON.parse(readFileSync(join(plugins, "installed_plugins.json"), "utf8")); } catch { return null; }
+  const installs = (registry.plugins || {})[`${PLUGIN}@${MARKETPLACE}`] || [];
+  const root = realpathSync(plugins);
+  for (const install of installs) {
+    try {
+      const dir = realpathSync(install.installPath);
+      const script = realpathSync(join(dir, "scripts", "scico_arena.py"));
+      if (dir.startsWith(root + sep) && script.startsWith(dir + sep)) return script;
+    } catch {}
+  }
+  return null;
 }
 
 function seal() {
   const script = findArenaScript();
   if (!script) {
-    console.error("Scico is not installed (scico_arena.py not found under ~/.claude/plugins). Run: npx @thehasnainizhar/scico-plugin");
+    console.error("Scico is not installed (no scico@scico entry in ~/.claude/plugins/installed_plugins.json). Run: npx @thehasnainizhar/scico-plugin");
     process.exit(1);
   }
   const py = has_cmd("python3", ["--version"]) ? "python3" : "python";
