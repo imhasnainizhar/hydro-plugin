@@ -228,6 +228,61 @@ class PullRequestGate(Base):
         self.assertIsNone(tool("mcp__github__list_pull_requests"))
 
 
+class SecurityReview(Base):
+    """Findings from the security review of the first version."""
+
+    def setUp(self):
+        super().setUp()
+        self.turn_on()
+
+    def test_wrapped_and_hidden_pr_commands_are_detected(self):
+        for command in ["env GH_TOKEN=x gh pr create", "/usr/bin/gh pr create", "git -C . push origin main",
+                        "bash -c 'gh pr create --fill'", "sh -c 'git push origin main'", "sudo git push origin main", "gh -R o/r pr merge 3",
+                        "(gh pr create)", "sleep 1 & gh pr create", "echo $(gh pr create)", "command git push origin main",
+                        "git -c core.x=y push origin HEAD:main", "GIT_DIR=.git git push origin main"]:
+            self.assertIsNotNone(self.guard(bash(command, root=self.root)), command)
+        for command in ["git -C . push origin feature", "grep -r 'gh pr view' docs", "gh -R o/r pr view 3"]:
+            self.assertIsNone(self.guard(bash(command, root=self.root)), command)
+
+    def test_agents_cannot_touch_the_consensus_store(self):
+        self.assertIsNotNone(self.guard(bash(f"cat {self.store}/x", root=self.root)))
+        write = {"tool_name": "Write", "tool_input": {"file_path": os.path.join(self.store, "gate-green.json")},
+                 "session_id": "s1"}
+        self.assertIsNotNone(self.guard(write))
+
+    def test_turning_it_on_again_cannot_weaken_it(self):
+        event = bash(f"{SCRIPT} on --base feature --protect release", root=self.root)
+        self.guard(event)
+        self.watch(event)
+        cfg = hc.config(self.root, self.store, "s1")
+        self.assertEqual(cfg["base"], "main")
+        self.assertTrue({"main", "master", "release"} <= set(cfg["protect"]))
+
+    def test_reviewer_that_commits_through_bash_cannot_vote(self):
+        event = bash("git commit -qam sneaky", agent_type=REVIEWER, agent_id="r1", root=self.root)
+        self.guard(event)
+        write(self.root, "app.py", "x = 5\n")
+        git(self.root, "commit", "-qam", "sneaky")
+        self.watch(event)
+        self.assertIn("REJECTED", self.vote("r1"))
+
+    def test_gate_green_is_not_recorded_for_a_dirty_tree(self):
+        before = hc.tree_state(self.root)
+        write(self.root, "notes.txt", "untracked\n")
+        self.assertFalse(hc.record_gate_green_if_clean(self.root, self.store, before))
+        self.assertEqual(hc.gate_green_head(self.root, self.store), "")
+
+    def test_gate_green_is_recorded_when_clean_throughout(self):
+        before = hc.tree_state(self.root)
+        self.assertTrue(hc.record_gate_green_if_clean(self.root, self.store, before))
+
+    def test_a_crashing_guard_blocks_shipping_while_active(self):
+        code, _ = hc.on_guard_error(bash("gh pr create", root=self.root), self.root, self.store, RuntimeError("x"))
+        self.assertEqual(code, 2)
+        code, _ = hc.on_guard_error(bash("ls", root=self.root), self.root, self.store, RuntimeError("x"))
+        self.assertEqual(code, 1)
+
+
 class HumanOnly(Base):
     def setUp(self):
         super().setUp()

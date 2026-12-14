@@ -120,6 +120,22 @@ def tree_clean(root: str) -> bool:
     return run_git(root, "status", "--porcelain", "--untracked-files=no") == ""
 
 
+def tree_state(root: str) -> list:
+    """HEAD, every changed or untracked path, and the content of the changes: equal states mean nothing moved."""
+    porcelain = run_git(root, "status", "--porcelain", "--untracked-files=all")
+    diff = subprocess.run(["git", "diff", "HEAD", "--no-color", "--no-ext-diff"], cwd=root, capture_output=True).stdout
+    return [run_git(root, "rev-parse", "HEAD"), porcelain, hashlib.sha256(diff).hexdigest()]
+
+
+def record_gate_green_if_clean(root: str, store: str, before: list) -> bool:
+    """Record a green gate only if the tree was clean when the gate started and is unchanged when it ends."""
+    after = tree_state(root)
+    if before != after or after[1]:
+        return False
+    record_gate_green(root, store, after[0])
+    return True
+
+
 def record_gate_green(root: str, store: str, head: str) -> None:
     """Called by `hydro_arena.py gate` when it is GREEN: the arena gate passed at this commit."""
     save(os.path.join(project_store(root, store), "gate-green.json"), {"head": head, "at": time.time()})
@@ -232,6 +248,50 @@ def push_targets_protected(words: list[str], root: str, names: set[str]) -> bool
     return False
 
 
+WRAPPERS = {"env", "command", "sudo", "nohup", "time", "exec", "nice", "builtin", "doas"}
+SHELLS = {"bash", "sh", "zsh", "dash", "ksh"}
+GIT_GLOBAL_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path"}
+GH_GLOBAL_WITH_VALUE = {"-R", "--repo", "--hostname"}
+ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+GH_PR_FALLBACK = re.compile(r"\bgh\b[^\n]*?\bpr\s+(create|merge|ready)\b")
+
+
+def command_words(command: str, depth: int = 0) -> list[list[str]]:
+    """Every simple command inside a shell line, normalized: env assignments and wrappers (env, sudo, command…)
+    removed, argv[0] reduced to its basename, `bash -c '…'`, $(…) and backticks opened up."""
+    inner = re.findall(r"\$\(([^()]*)\)|`([^`]*)`", command)
+    parts = [a or b for a, b in inner]
+    flat = re.sub(r"\$\([^()]*\)|`[^`]*`", " ", command)
+    result: list[list[str]] = []
+    for segment in re.split(r"&&|\|\||[;|&()\n]", flat) + parts:
+        try:
+            words = shlex.split(segment)
+        except ValueError:
+            words = segment.split()
+        while words and (ASSIGNMENT.match(words[0]) or os.path.basename(words[0]) in WRAPPERS):
+            words = words[1:]
+            while words and (words[0].startswith("-") or ASSIGNMENT.match(words[0])):
+                words = words[1:]
+        if not words:
+            continue
+        words[0] = os.path.basename(words[0])
+        if words[0] in SHELLS and "-c" in words and depth < 3:
+            i = words.index("-c")
+            if i + 1 < len(words):
+                result += command_words(words[i + 1], depth + 1)
+            continue
+        result.append(words)
+    return result
+
+
+def strip_globals(words: list[str], with_value: set[str]) -> list[str]:
+    """argv without the program's global options, so words[1] is the subcommand."""
+    out, i = [words[0]], 1
+    while i < len(words) and words[i].startswith("-"):
+        i += 2 if words[i] in with_value else 1
+    return out + words[i:]
+
+
 def ships(event: dict, root: str, cfg: dict) -> str | None:
     """What this call would ship to a protected branch or a PR, or None."""
     tool = str(event.get("tool_name") or "")
@@ -249,11 +309,12 @@ def ships(event: dict, root: str, cfg: dict) -> str | None:
         return None
     if tool != "Bash":
         return None
-    for segment in re.split(r"&&|\|\||;|\||\n", str(inp.get("command") or "")):
-        try:
-            words = shlex.split(segment)
-        except ValueError:
-            words = segment.split()
+    command = str(inp.get("command") or "")
+    for words in command_words(command):
+        if words[0] == "gh":
+            words = strip_globals(words, GH_GLOBAL_WITH_VALUE)
+        if words[0] == "git":
+            words = strip_globals(words, GIT_GLOBAL_WITH_VALUE)
         if len(words) >= 3 and words[0] == "gh" and words[1] == "pr" and words[2] in ("create", "merge", "ready"):
             return f"gh pr {words[2]}"
         if len(words) >= 2 and words[0] == "gh" and words[1] == "api" and any("pulls" in w for w in words):
@@ -261,9 +322,12 @@ def ships(event: dict, root: str, cfg: dict) -> str | None:
             method = next((words[i + 1] for i, w in enumerate(words[:-1]) if w in ("-X", "--method")), "")
             if writes or method.upper() in ("POST", "PUT", "PATCH"):
                 return "gh api (pull request write)"
-        if len(words) >= 2 and words[0] == "git" and "push" in words[1:3]:
-            if push_targets_protected(words[words.index("push") + 1:], root, names):
+        if len(words) >= 2 and words[0] == "git" and words[1] == "push":
+            if push_targets_protected(words[2:], root, names):
                 return "git push to a protected branch"
+    match = GH_PR_FALLBACK.search(command)
+    if match:
+        return f"gh pr {match.group(1)}"
     return None
 
 
@@ -299,7 +363,19 @@ def is_reviewer(event: dict) -> bool:
     return str(event.get("agent_type") or "").split(":")[-1] == REVIEWER
 
 
+def names_store(event: dict, store: str) -> bool:
+    marks = {store.rstrip("/"), os.path.realpath(store)}
+    home = os.path.expanduser("~")
+    marks |= {m.replace(home, "~", 1) for m in list(marks) if m.startswith(home)}
+    marks.add(os.path.basename(store.rstrip("/")))
+    values = [str(v) for v in (event.get("tool_input") or {}).values() if isinstance(v, (str, int, float))]
+    return any(m and m in v for m in marks for v in values)
+
+
 def guard(event: dict, root: str, store: str) -> str | None:
+    if names_store(event, store):
+        return ("Hydro consensus: the consensus store (ballots, gate record) is off limits to every agent. "
+                "Use `hydro_consensus.py status`.")
     command = str((event.get("tool_input") or {}).get("command") or "") if event.get("tool_name") == "Bash" else ""
     call = script_args(command) if command else None
     if call:
@@ -315,6 +391,9 @@ def guard(event: dict, root: str, store: str) -> str | None:
     session = gating_session(event, root, store)
     if not session:
         return None
+    if is_reviewer(event) and event.get("tool_name") == "Bash":
+        snaps_path = os.path.join(session_path(root, store, session, create=True), "snapshots.json")
+        save(snaps_path, {**load(snaps_path, {}), str(event.get("agent_id")): tree_state(root)})
     if is_reviewer(event) and "consensus" in command and "hydro_consensus" not in command:
         return "Hydro consensus: reviewers vote blind and may not read the ballot store."
     what = ships(event, root, config(root, store, session))
@@ -338,16 +417,32 @@ def watch(event: dict, root: str, store: str) -> str | None:
         return None
     if tool != "Bash":
         return None
+    if is_reviewer(event):
+        session = gating_session(event, root, store)
+        if session:
+            snaps_path = os.path.join(session_path(root, store, session, create=True), "snapshots.json")
+            snaps = load(snaps_path, {})
+            before = snaps.pop(str(event.get("agent_id")), None)
+            save(snaps_path, snaps)
+            if before is not None and before != tree_state(root):
+                path = os.path.join(session_path(root, store, session, create=True), "writers.json")
+                save(path, sorted(set(load(path, [])) | {str(event["agent_id"])}))
     call = script_args(str((event.get("tool_input") or {}).get("command") or ""))
     if not call:
         return None
     sub, args = call
     if sub == "on" and not event.get("agent_id"):
         opts = dict(zip(args[::2], args[1::2]))
+        asked = {p for p in opts.get("--protect", "").split(",") if p}
+        path = os.path.join(session_path(root, store, session_id, create=True), "session.json")
+        cfg = load(path, {})
+        if cfg.get("on"):  # already on: it can only get stricter
+            cfg["protect"] = sorted(set(cfg.get("protect", [])) | asked)
+            save(path, cfg)
+            return (f"Hydro consensus was already ON; base and quorum are unchanged. Protected: {', '.join(cfg['protect'])}.")
         cfg = {"on": True, "quorum": QUORUM, "base": opts.get("--base") or default_base(root),
-               "protect": [p for p in opts.get("--protect", "").split(",") if p] or list(DEFAULT_PROTECTED),
-               "since": time.time(), "overruled": []}
-        save(os.path.join(session_path(root, store, session_id, create=True), "session.json"), cfg)
+               "protect": sorted(set(DEFAULT_PROTECTED) | asked), "since": time.time(), "overruled": []}
+        save(path, cfg)
         return (f"Hydro consensus is ON for this session (quorum {cfg['quorum']}, base {cfg['base']}, protected "
                 f"{', '.join(cfg['protect'])}). PRs and pushes to protected branches now need two independent approvals.")
     if sub == "vote" and is_reviewer(event):
@@ -399,9 +494,26 @@ def human_overrule(root: str, store: str, ballot_id: str, interactive: bool, env
     return False
 
 
+SHIPPY = re.compile(r"\b(push|pr|pulls?|merge)\b|pull_request|push_files|create_or_update_file", re.I)
+
+
+def on_guard_error(event: dict, root: str, store: str, error: Exception) -> tuple[int, str]:
+    """A crashing guard must not open the gate: while consensus may be on, anything that could ship is blocked."""
+    try:
+        active = bool(active_sessions(root, store))
+    except Exception:
+        active = True
+    text = json.dumps(event.get("tool_input") or {}) + " " + str(event.get("tool_name") or "")
+    if active and SHIPPY.search(text):
+        return 2, (f"Hydro consensus guard failed ({error}) and consensus may be on, so this call, which could ship, "
+                   "is blocked. Tell the user.")
+    return 1, f"Hydro consensus guard error (not blocking): {error}"
+
+
 def main(argv: list[str]) -> int:
     command = argv[1] if len(argv) > 1 else ""
     if command in ("guard", "watch", "session-start"):
+        event = None
         try:
             event = json.load(sys.stdin)
             root = project_root(event)
@@ -409,7 +521,11 @@ def main(argv: list[str]) -> int:
                 print(session_banner(event, root, default_store()))
                 return 0
             message = (guard if command == "guard" else watch)(event, root, default_store())
-        except Exception as e:  # a broken hook must not brick the session
+        except Exception as e:
+            if command == "guard" and isinstance(event, dict):
+                code, text = on_guard_error(event, project_root(event), default_store(), e)
+                print(text, file=sys.stderr)
+                return code
             print(f"Hydro consensus {command} error (not blocking): {e}", file=sys.stderr)
             return 1
         if message:
