@@ -1,8 +1,12 @@
 <p align="center">
-  <img src="docs/banner.svg" alt="Hydro: code is done when it passes tests its authors didn't write" width="100%">
+  <img src="docs/banner.svg" alt="Hydro: an intelligent team of agents in Hydro Mode" width="100%">
 </p>
 
-A Claude plugin that turns an agent team on Hydro Mode. Business rules come first, an independent agent writes the tests, and code is done when it passes tests its authors didn't write. Plus 43 skills for thinking, building, reviewing, designing and shipping.
+Hydro is a Claude Code plugin that runs a team of agents in Hydro Mode. Business rules come first. An independent agent writes the tests, and code counts as done only when it passes tests its authors didn't write.
+
+The team can't cheat: hooks stop the builders from editing, skipping or weakening those tests. Once you've agreed on the rules, it builds whole apps and features without a human in the loop, and comes back to you only for the decisions that are yours to make.
+
+Plus 43 skills for thinking, building, reviewing, designing and shipping.
 
 ## Install
 
