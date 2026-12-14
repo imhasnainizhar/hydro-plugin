@@ -2,7 +2,7 @@
   "name": "hydro",
   "displayName": "Hydro",
   "version": "1.0.0",
-  "description": "A full agent team for Claude Code and Claude: Chief plans and builds, Co-Chief writes the tests that keep Chief honest, plus delegates, explorers, reviewers and a comment hunter, backed by 43 workflow skills, with the test boundary enforced by hooks.",
+  "description": "A full agent team for Claude Code and Claude: Chief plans and builds, Co-Chief writes the tests that keep Chief honest, plus delegates, explorers, reviewers and a comment hunter, backed by 45 workflow skills, an opt-in two-reviewer consensus gate for critical work, with the test boundary enforced by hooks.",
   "author": {
     "name": "Hasnain Izhar"
   },

@@ -7,6 +7,9 @@
 | `SessionStart` (matcher `startup\|resume\|compact`) | `restore-state.sh` | Prints `.hydro/state.md` back into context. On a new or resumed session it also warns that saved agent IDs are stale. If any project file changed after `state.md` was written (for example, auto-compaction fired mid-task), it lists up to 5 of them and says to check git status and rerun tests before trusting the state | Also prints `.hydro/snapshot.md` when it is newer than `state.md`, or alone when no checkpoint exists |
 | `PreCompact` | `snapshot-state.sh` | Before any compaction, writes `.hydro/snapshot.md` with mechanical facts only: time, state.md age, branch, HEAD, `git status`, diff size, last 5 commits. Runs only if `.hydro/` exists. Never touches `state.md`, never runs tests, never prints file contents |
 | `PreToolUse` (every tool) | `../scripts/hydro_arena.py guard` | Takes the watchdog's trusted copy before the first tool ever runs. Enforces the arena: only Co-Chief writes the `protected` globs in `.hydro/arena.json`, and Co-Chief writes nothing else. Blocks snapshot updates and `seal` from Chief's side. Exit 2 blocks with a message that says what to do instead |
+| `PreToolUse` (every tool) | `../scripts/hydro_consensus.py guard` | Only while `/hydro-consensus` is on for the session (any session, for subagents): blocks `gh pr create/merge/ready`, pull-request writes through `gh api` or GitHub MCP tools, and pushes to protected branches until two independent approvals, no open BLOCK and a green gate at HEAD. Always: only a `consensus-reviewer` votes, only the main chat turns it on, `off` and `overrule` are the human's |
+| `PostToolUse` (every tool) | `../scripts/hydro_consensus.py watch` | Records `on` for the session, records each ballot with the caller's agent id (rejecting stale, dirty-tree or non-independent ones), and notes which agents wrote files |
+| `SessionStart` | `../scripts/hydro_consensus.py session-start` | Says when consensus is on for the session, with the current tally |
 | `PostToolUse`, `PostToolUseFailure` (every tool) | `../scripts/hydro_arena.py watch` | Seals Co-Chief's changes automatically; reverts any other change to Co-Chief's files from a trusted copy, reports it to the agent and logs it |
 
 ## How the guard tells the sides apart
@@ -35,6 +38,8 @@ The hooks stop Claude, not you. To change a Co-Chief test yourself, edit it, the
 ## Threat model
 
 Hydro guards against an agent under pressure to make tests pass, not against an adversary. Chief and Co-Chief run as the same user, so a program written specifically to rewrite the trusted copy, or to fake the "Co-Chief is mid-edit" marker, could still succeed. Signing them would not help, since the key would sit where Chief can read it; no same-user mechanism can rule that out. Doing it would take a deliberate attack on Hydro's own files, every revert is logged outside the project, and git history shows who changed what.
+
+Consensus has the same limit, plus two of its own. Claude Code's docs don't say whether a subagent's hook input carries its parent's `session_id`, so any subagent's PR attempt is gated while *any* session of the project has consensus on. That's stricter, and it also gates subagents of a parallel session on the same project. And the gate checks local HEAD: a `gh pr merge` of a remote branch that differs from HEAD is judged by HEAD's ballots. Keep the branch you ship checked out.
 
 If the guard itself crashes, it exits 1 (non-blocking) and prints the error, so a bug in it never bricks a session; the watchdog and `gate` still catch tampering. The watchdog instead reports its failure to the agent (exit 2; the tool has already run, so the message tells it to treat the arena as unverified).
 

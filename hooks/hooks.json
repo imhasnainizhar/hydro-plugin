@@ -8,6 +8,11 @@
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/restore-state.sh\"",
             "statusMessage": "Restoring Hydro state"
+          },
+          {
+            "type": "command",
+            "command": "\"$(command -v python3 || command -v python || echo python3)\" \"${CLAUDE_PLUGIN_ROOT}/scripts/hydro_consensus.py\" session-start",
+            "timeout": 10
           }
         ]
       }
@@ -19,6 +24,11 @@
           {
             "type": "command",
             "command": "\"$(command -v python3 || command -v python || echo python3)\" \"${CLAUDE_PLUGIN_ROOT}/scripts/hydro_arena.py\" guard",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "\"$(command -v python3 || command -v python || echo python3)\" \"${CLAUDE_PLUGIN_ROOT}/scripts/hydro_consensus.py\" guard",
             "timeout": 10
           }
         ]
@@ -43,6 +53,11 @@
             "type": "command",
             "command": "\"$(command -v python3 || command -v python || echo python3)\" \"${CLAUDE_PLUGIN_ROOT}/scripts/hydro_arena.py\" watch",
             "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "\"$(command -v python3 || command -v python || echo python3)\" \"${CLAUDE_PLUGIN_ROOT}/scripts/hydro_consensus.py\" watch",
+            "timeout": 10
           }
         ]
       }

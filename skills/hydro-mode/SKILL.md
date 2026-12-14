@@ -62,6 +62,8 @@ Severities: `critical`, `bug`, `risk`, `pre-existing`, `nit` (hydro-review); `bl
 
 Any failure → back to the phase that owns it. All green → `what-did-we-done`, then notify the user (below), naming any `ASSUMED` rules the gate listed for them to confirm.
 
+**8. CONSENSUS** (only when the user typed `/hydro-consensus` in this session). Before any PR, merge or push to a protected branch: commit, rerun `ARENA gate` at that commit, then two fresh, independent `consensus-reviewer` agents review the committed diff and vote. The hooks block shipping until both approve the same diff and no BLOCK is open. Follow `hydro-consensus` for the steps; without `/hydro-consensus`, there is no phase 8.
+
 ## Transitions
 
 Only these moves exist. Anything not listed is forbidden.
@@ -81,7 +83,9 @@ Only these moves exist. Anything not listed is forbidden.
 | 6 | code changed | 4 |
 | 6 | nothing to change | 7 |
 | 7 | any check fails | the phase that owns it (tests → 3, seal → 4, finding → 6, rule status → 1) |
-| 7 | all green | done |
+| 7 | all green | done (or 8 when consensus is on) |
+| 8 | BLOCK accepted, or code changed | 6 (then 4 → 7 → 8 with two new reviewers) |
+| 8 | quorum reached | done: ship |
 | 3 | same rule RED after 3 build cycles | stuck: `interrogate`, ask the user |
 
 ## Loop rules

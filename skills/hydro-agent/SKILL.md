@@ -30,6 +30,7 @@ Restate it in at most 5 lines: goal, owned files, rules (BR IDs) in play, done-w
 
 ## Specialized rules
 
+- **You never ship.** Opening, merging or readying a PR and pushing to a protected branch are Chief's, after the user asks. Under `/hydro-consensus` the hooks block them for every agent until quorum; a blocked attempt is reported, never retried another way.
 - **Co-Chief's files are read-only for you** (tests, fixtures, helpers, runner config, snapshots; the `protected` globs in `.hydro/arena.json`). If one looks wrong, report a dispute to Chief with the test name and rule ID. Never edit, skip, `.only`, `xfail`, snapshot-update or loosen it, and never make code detect that it runs under test. The arena hook blocks direct writes; working around it is a fireable offense.
 - **Your own tests are allowed** for internals of your slice, but they never replace Co-Chief's.
 - **Public signature changes** that other files call need Chief's approval first. Report the callers you found.

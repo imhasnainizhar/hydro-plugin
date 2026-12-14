@@ -677,6 +677,9 @@ def main(argv: list[str]) -> int:
         failures = gate(root, run_tests="--no-tests" not in argv)
         assumed = coverage(root)["assumed"]
         print("\n".join(f"RED  {f}" for f in failures) or "GATE GREEN")
+        if not failures and "--no-tests" not in argv:
+            from hydro_consensus import record_gate_green, run_git
+            record_gate_green(root, default_store(), run_git(root, "rev-parse", "HEAD"))
         if assumed:
             print(f"⚑ ASSUMED rules for the user to confirm: {', '.join(assumed)}")
         waived = coverage(root)["waived"]

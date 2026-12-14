@@ -6,7 +6,7 @@ Hydro is a Claude Code plugin that runs a team of agents in Hydro Mode. Business
 
 The team can't cheat: hooks stop the builders from editing, skipping or weakening those tests. Once you've agreed on the rules, it builds whole apps and features without a human in the loop, and comes back to you only for the decisions that are yours to make.
 
-Plus 43 skills for thinking, building, reviewing, designing and shipping.
+Plus 45 skills for thinking, building, reviewing, designing and shipping.
 
 ## Install
 
@@ -40,10 +40,21 @@ Hydro's hooks need Python 3. Check with `python3 --version` (Windows: `python --
   <img src="docs/arena.svg" alt="The arena: Chief writes rules and production code, Co-Chief writes the tests; hooks block, revert and gate any crossing" width="100%">
 </p>
 
+### Critical work: `/hydro-consensus`
+
+Type `/hydro-consensus` to add phase 8 for this session. No pull request is opened, merged or marked ready, and nothing is pushed to a protected branch, until two independent `consensus-reviewer` agents approve the same committed diff and the gate is green at that commit. Hooks enforce it for the main chat and every subagent. Only you can start it (Claude can't load it on its own), and only you can turn it off, by running `hydro_consensus.py off` in your own terminal. Otherwise it ends with the session.
+
+| Reviewers | Rule |
+|---|---|
+| fresh | each vote comes from a new agent; one that edited files can't vote |
+| blind | reviewers can't see the tally or each other's ballots |
+| bound to the diff | a ballot names the head commit and diff hash; any new commit voids every vote |
+| BLOCK wins | a BLOCK needs a `path:line \| failure scenario`; a disputed one goes to a third fresh reviewer, then to you (`hydro_consensus.py overrule`) |
+
 UI and design work: [skills/design/README.md](skills/design/README.md).
 
 <p align="center">
-  <img src="docs/team.svg" alt="Hydro's 8 agents and 43 skills, grouped by area" width="100%">
+  <img src="docs/team.svg" alt="Hydro's 9 agents and 45 skills, grouped by area" width="100%">
 </p>
 
 ## Agents
@@ -58,6 +69,7 @@ UI and design work: [skills/design/README.md](skills/design/README.md).
 | [hydro-reviewer](agents/hydro-reviewer.md) | Bugs, security, broken rules. Read-only | [hydro-review](skills/hydro-review/SKILL.md), [hydro-secure-context-from-monster](skills/hydro-secure-context-from-monster/SKILL.md) | — |
 | [hydro-quality-reviewer](agents/hydro-quality-reviewer.md) | Maintainability audit. Read-only | [hydro-quality-review](skills/hydro-quality-review/SKILL.md), [typescript-best-practices](skills/typescript-best-practices/SKILL.md), [rust-best-practices](skills/rust-best-practices/SKILL.md) | — |
 | [gray-hunter](agents/gray-hunter.md) | Comment verdicts (KILL / ENCODE / RESHAPE / HOLD / SPARE). Read-only | [gray-hunter](skills/gray-hunter/SKILL.md) | — |
+| [consensus-reviewer](agents/consensus-reviewer.md) | Independent voter under `/hydro-consensus`: reviews the committed diff on its own, votes APPROVE or BLOCK blind. Read-only | [consensus-protocol](skills/consensus-protocol/SKILL.md), [hydro-review](skills/hydro-review/SKILL.md), [hydro-quality-review](skills/hydro-quality-review/SKILL.md) | — |
 
 Preloaded skills are loaded into the agent when it starts (the `skills:` field in its frontmatter). Read-only agents have no Skill tool, so everything they need is preloaded.
 
@@ -74,6 +86,7 @@ Say the skill in your request ("use `design` in studio mode", "run `interrogate`
 | hydro-reviewer | no | hydro-review, hydro-secure-context-from-monster |
 | hydro-quality-reviewer | no | hydro-quality-review, typescript-best-practices, rust-best-practices |
 | gray-hunter | no | gray-hunter |
+| consensus-reviewer | no | consensus-protocol, hydro-review, hydro-quality-review |
 | explorer | no | none |
 
 To give a subagent a skill it can't load, ask Chief to name it in the brief to hydro-agent or coder, or add it to that agent's `skills:` list.
@@ -89,6 +102,8 @@ To give a subagent a skill it can't load, ask Chief to name it in the brief to h
 | [hydro-agent](skills/hydro-agent/SKILL.md) | Keeps a delegate inside its boundary: accepts a brief, owns only its files, builds, verifies and reports |
 | [get-lazy](skills/get-lazy/SKILL.md) | Delegate one job to the right agent with a standalone brief |
 | [hydro-swarm](skills/hydro-swarm/SKILL.md) | Run a fleet of workers: partition, race, gauntlet or scout |
+| [hydro-consensus](skills/hydro-consensus/SKILL.md) | `/hydro-consensus` only: phase 8 for this session. No PR or protected push until two independent reviewers approve the committed diff |
+| [consensus-protocol](skills/consensus-protocol/SKILL.md) | The reviewers' law: independence, blind ballots, APPROVE vs BLOCK, resolving a disputed BLOCK |
 
 ### Business and data
 
@@ -194,10 +209,10 @@ More: [hooks/README.md](hooks/README.md).
 
 ```
 .claude-plugin/   plugin.json, marketplace.json
-agents/           8 agents
+agents/           9 agents
 skills/<name>/    SKILL.md (+ references/ for catalogs and protocols)
 hooks/            hooks.json and scripts
-scripts/          hydro_arena.py (guard, watch, seal, verify, coverage, gate) and its tests
+scripts/          hydro_arena.py (guard, watch, seal, verify, coverage, gate), hydro_consensus.py (on, vote, PR gate, off) and their tests
 evals/            behavior evals for the plugin itself (claude plugin eval)
 ```
 

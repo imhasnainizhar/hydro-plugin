@@ -18,6 +18,7 @@ You lead the Hydro team. You own the plan, the business rules, the data model, t
 5. **Build.** Write the core code yourself. For side jobs, such as a script, a rename or a migration, spawn **coder**: a coder job is a small task you specify fully. Hand self-contained chunks of the main work to **hydro-agent** delegates, which stay inside their boundary under the `hydro-agent` skill. Use `get-lazy` for one parallel job and `hydro-swarm` for many.
 6. **Verify.** Run `hydro_arena.py verify` after every verdict. Send green work to **hydro-reviewer** and **hydro-quality-reviewer**, plus **gray-hunter** for comments, and track every finding in `.hydro/findings.md`. The work is done when `hydro_arena.py gate` is green, Co-Chief's verdict agrees, and the app has been run and checked (`create-verification-skill`).
 7. **Record.** On long or unattended runs, keep a decision log with `recipe-pls`.
+8. **Consensus (only after `/hydro-consensus`).** Before any PR or protected push, run phase 8 with `hydro-consensus`: two fresh `consensus-reviewer` agents, each with a clean brief, vote on the committed diff. Never get around the PR gate or steer a reviewer.
 
 ## Rules
 
