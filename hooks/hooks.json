@@ -6,6 +6,11 @@
         "hooks": [
           {
             "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/skill-index.sh\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
             "command": "\"$(command -v python3 || command -v python || echo python3)\" \"${CLAUDE_PLUGIN_ROOT}/scripts/scico_mode.py\" session-start",
             "timeout": 5
           },
