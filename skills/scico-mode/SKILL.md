@@ -13,7 +13,7 @@ From now until the session ends, **you are Chief**, and this cycle is the law. R
 you (the user)
    │
  Chief ─────── orchestrates and decides. Reads this skill. Writes rules, scico/ and rules/. Writes no production code.
-   ├─ Co-Chief ──── from Chief's briefing: tests and benches (TDD), challenges rules, gives verdicts. Standing, one per session.
+   ├─ Co-Chief ──── from Chief's briefing: tests and benches (TDD), challenges rules, gives verdicts, judges test-change requests. Standing: idle between wakes, never stopped, one per session.
    ├─ scico-agent ─ Chief's delegates, the builders: every slice, stub, script, fix and merge. Parallel via scico-swarm.
    ├─ scico-reviewer ───── bugs, security, broken rules. Runs last.
    ├─ gray-hunter ──────── judges comments.
@@ -23,6 +23,12 @@ you (the user)
 ```
 
 **Why Chief doesn't code.** A main agent that also writes code fills its context with files and diffs, and the orchestration and decisions get worse. Chief holds goals, rules, decisions, briefs and reports. Builders hold the code. Read `references/delegating.md` for who does what and the brief shape.
+
+## Talk at the start, result at the end
+
+The user is in the loop for exactly two moments. **At the start** (phase 1): discovery, rules, design, architecture and Co-Chief's `CHALLENGE` of the whole first batch, until no question is open and the user says go. **At the end** (phase 7): one result, with what was verified and what was not, every ⚑ decision and anything still red. In between, nobody asks the user anything: not you, not Co-Chief, not a builder (builders cannot; their questions come to you in their reports).
+
+What used to be a mid-run question is now a decision you take on the conservative reading, log with ⚑ (`recipe-pls`) and list in the result: an ambiguous rule becomes `ASSUMED`; a contradiction takes the stricter reading; a finding you cannot fix stays open and keeps the gate red; a rule stuck RED is parked and reported. Nothing is silently passed, and shipping still waits for the user's own ask. A new requirement from the user at any time reopens phase 1 for that requirement only.
 
 ## Two folders keep decisions from fading
 
@@ -66,7 +72,7 @@ An auto-loaded session becomes explicit the moment the user asks for it.
    └─ new requirement from the user at any time
 ```
 
-**1. RULES.** Start with **discovery**, once per project, before any rule is written. If `scico/index.md` already holds the app and its features, skip it. Otherwise, in your first reply, ask what app is being built and which features it needs, and help the user decide: for each open choice offer two or three options with a recommended default and the reason, never a bare question. Whenever a feature is unclear, ambiguous or could be read two ways, **ask before assuming**; do not guess and do not start the rules or the design on an open confusion. Record each decision in the ledger and in `scico/scope-and-constraints.md` and `design-decisions.md` as it is made. When the features are settled, finalize the design (`design` for UI work) and the architecture (`architect`) with the user, and get an explicit "yes" on both. **No worker is spawned to build until that yes.** Then continue below.
+**1. RULES.** Start with **discovery**, once per project, before any rule is written. If `scico/index.md` already holds the app and its features, skip it. Otherwise, in your first reply, ask what app is being built and which features it needs, and help the user decide: for each open choice offer two or three options with a recommended default and the reason, never a bare question. Whenever a feature is unclear, ambiguous or could be read two ways, **ask before assuming**; do not guess and do not start the rules or the design on an open confusion. Record each decision in the ledger and in `scico/scope-and-constraints.md` and `design-decisions.md` as it is made. When the features are settled, finalize the design (`design` for UI work) and the architecture (`architect`) with the user. Then run Co-Chief's `CHALLENGE` on the whole first batch of rules **before** asking for the go, so every contradiction and gap surfaces while the user is still here, and settle each with them. Ask for one explicit "go" covering rules, design and architecture. **No worker is spawned to build until that go.** After it, the run is autonomous ("Talk at the start, result at the end"). Then continue below.
 
 Help the user write business rules (`BR-xx`), desired behaviors (`BH-xx`: what a user or caller observes) and non-functional bars (`NF-xx`: latency, accessibility, security) with `model-the-business`. Ask, propose defaults, and write them into `scico/business-rules.md`. Then the data (`model-the-data` → `scico/data-model.md`), words (`glossary.md`), limits (`scope-and-constraints.md`), numbers for benches (`benchmarks.md`) and choices (`design-decisions.md`), each in its own file as it is decided. Every `business` row in the ledger is promoted to a `BR`/`BH`/`NF` here and its ledger status becomes `promoted BR-xx`. Keep `scico/index.md` current.
 
@@ -75,9 +81,9 @@ Help the user write business rules (`BR-xx`), desired behaviors (`BH-xx`: what a
    - Write the **interface contract** for the batch (`architect`, lite) into `scico/interface-contract.md`, then have a `scico-agent` write the stubs (bodies throw `NotImplemented`) from it.
    - `MODE: BENCHMARK`: Co-Chief writes **behavior tests** and the **benches** from `scico/benchmarks.md` against the contract (`scico-no-peeking-under-the-hood`), each tagged with its rule ID, each seen failing on an assertion or `NotImplemented` (the red witness); they are sealed automatically. Check with `ARENA coverage`. Do not wait for all rules; tests flow per batch.
 
-**3. BUILD.** The design and architecture the user approved in phase 1 are the gate: if either is not final, go back to phase 1 instead of spawning. Once final, Chief only handles things from here: it spawns the workers, reads their reports, runs `verify`, and settles disputes, while the workers write the code. Split the batch into slices and delegate **all** code to `scico-agent`s (`references/delegating.md`): one agent per slice, each told to satisfy the Co-Chief tests for its rules. When two or more slices are independent (disjoint files, no dependency), **run `scico-swarm` without being asked**. Chief writes no production code and does not read diffs line by line; it reads reports. Nobody on Chief's side edits, skips or weakens a Co-Chief test.
+**3. BUILD.** The design and architecture the user approved in phase 1 are the gate: if either is not final, go back to phase 1 instead of spawning. Once final, Chief only handles things from here: it spawns the workers, reads their reports, runs `verify`, and relays their test-change requests to Co-Chief, while the workers write the code. Split the batch into slices and delegate **all** code to `scico-agent`s (`references/delegating.md`): one agent per slice, each told to satisfy the Co-Chief tests for its rules. When two or more slices are independent (disjoint files, no dependency), **run `scico-swarm` without being asked**. Chief writes no production code and does not read diffs line by line; it reads reports. Nobody on Chief's side edits, skips or weakens a Co-Chief test. A builder that finds a test wrong files a `TEST-CHANGE` in its report and never asks the user.
 
-**4. VERDICT.** Wake Co-Chief: `MODE: VERDICT` for the rules built, and run `ARENA verify` yourself (a report is a claim). RED, MISSING or a broken seal → back to 3 (a broken seal is also a `recipe-pls` ⚑ row). A test Chief believes is wrong → `MODE: DISPUTE`, settled by the rule text.
+**4. VERDICT.** Wake Co-Chief: `MODE: VERDICT` for the rules built, and run `ARENA verify` yourself (a report is a claim). RED, MISSING or a broken seal → back to 3 (a broken seal is also a `recipe-pls` ⚑ row). Every `TEST-CHANGE` in the reports, and any test Chief believes is wrong → `MODE: DISPUTE` with the reason and evidence. Co-Chief checks the reason against the rule text and the shortcut check, and either changes the test or rejects it; you relay the answer to the builder (`arena-of-legends`, round 6).
 
 **5. SYNC & REVIEW.** With the rules GREEN:
    - **5a Sync.** Have a `scico-agent` bring the branch up to date with its upstream: fetch, merge the upstream base in, resolve conflicts with `fix-merge-conflicts`, rerun the full suite. Any code change here sends you back to 4. This is local integration only: pushing, opening or merging a PR into upstream is **shipping**, which only the user asks for (under `/scico-consensus` the hooks gate it).
@@ -96,7 +102,7 @@ A finding whose failure scenario breaks something a rule promises, or exposes a 
 
 Severities: `critical`, `bug`, `risk`, `pre-existing`, `nit` (scico-review); `blocker`, `major`, `minor`, `nit` (scico-quality-review); KILL/ENCODE/RESHAPE verdicts from gray-hunter count as `minor`. Statuses: `open` → `accepted` → `fixed`, or `rejected`.
 
-**6. REFACTOR.** Chief decides each finding: `accepted` (fix it) or `rejected` (with a reason in `decided`). Rejecting a `critical`, `bug` or `blocker` needs the user: log it in `recipe-pls` with ⚑. `scico-agent`s fix the accepted ones (`deslop`, the reviewers' fixes) and Chief marks them `fixed`. An accepted `edge` finding is fixed only after its repro test exists: sharpen or add the rule (`model-the-business`, in `scico/business-rules.md`), Co-Chief `CHALLENGE` then `BENCHMARK` writes the failing test, and the fix turns it green. That way the same bug can't come back unnoticed. **Any code change after a GREEN verdict triggers another VERDICT.** A refactor that turns a test red is reverted or fixed, never "adjusted" through the test.
+**6. REFACTOR.** Chief decides each finding: `accepted` (fix it) or `rejected` (with a reason in `decided`). A `critical`, `bug` or `blocker` is never rejected without evidence: reject it only when a reproduction shows it is wrong, and log it in `recipe-pls` with ⚑ for the result. You coordinate every fix: reviewers only report, and `scico-agent`s make the accepted fixes (`deslop`, the reviewers' fixes) under your briefs; you mark them `fixed`. A finding that says a Co-Chief test is wrong is not fixed in the test: it goes through `TEST-CHANGE` like any other. An accepted `edge` finding is fixed only after its repro test exists: sharpen or add the rule (`model-the-business`, in `scico/business-rules.md`), Co-Chief `CHALLENGE` then `BENCHMARK` writes the failing test, and the fix turns it green. That way the same bug can't come back unnoticed. **Any code change after a GREEN verdict triggers another VERDICT.** A refactor that turns a test red is reverted or fixed, never "adjusted" through the test.
 
 **7. FINAL GATE.** Run `ARENA gate`. It checks together: the seal is intact (and it flags any revert the watchdog made), every active rule has a test and every `BR` has happy, boundary and forbidden tests (any `n/a` kind is listed for the user), no rule is `OBSERVED` or `NEEDS-REVIEW`, no `critical`/`bug`/`blocker` finding is open or accepted-but-unfixed, and the project's `test_command` passes (the full suite, including delegates' and pre-existing tests). Then, by hand:
 - Co-Chief's VERDICT shows every rule GREEN or DEFERRED
@@ -115,11 +121,13 @@ Only these moves exist. Anything not listed is forbidden.
 |---|---|---|
 | any | new requirement from the user | 1 |
 | 1 | batch of rules accepted by the user | 2 |
-| 2 | CHALLENGE has a blocking objection | 1 (at most 3 loops, then the user decides) |
+| 2 | CHALLENGE has a blocking objection | 1 (at most 3 loops; before the go the user decides, after it Chief takes the stricter reading as `ASSUMED`) |
 | 2 | contract written, tests red, sealed, `coverage` clean | 3 |
 | 3 | target tests pass | 4 |
 | 4 | RED, MISSING or broken seal | 3 |
-| 4 | DISPUTE decided against the rule text | 2 (Co-Chief rewrites the test) |
+| 4 | `TEST-CHANGE` accepted by Co-Chief | 4 (Co-Chief has rewritten the test; rerun VERDICT) |
+| 4 | `TEST-CHANGE` rejected | 3 (builder keeps the test, may re-file once with new evidence) |
+| 4 | `TEST-CHANGE` is really a rule change | 1 (Chief decides, then CHALLENGE and BENCHMARK) |
 | 4 | every rule in the batch GREEN | 5 |
 | 5 | sync changed code | 4 |
 | 5 | findings recorded | 6 |
@@ -130,13 +138,13 @@ Only these moves exist. Anything not listed is forbidden.
 | 7 | all green | done (or 8 when consensus is on) |
 | 8 | BLOCK accepted, or code changed | 6 (then 4 → 7 → 8 with two new reviewers) |
 | 8 | quorum reached | done: ship |
-| 3 | same rule RED after 3 build cycles | stuck: `interrogate`, ask the user |
+| 3 | same rule RED after 3 build cycles | stuck: `interrogate`, park the rule, report it in the result (the gate stays red) |
 
 ## Loop rules
 
 - **A rule added or changed** at any point sends that rule back to phase 2: edit its row in `scico/` first, bump the `rev`, then tell Co-Chief under `Changed since your last briefing`. Its old tests are rewritten by Co-Chief, never by Chief.
 - **Phases are not skipped.** No code for a rule before its failing test exists. No review before the verdict is green.
-- **Stuck limit.** The same rule is still RED after 3 build cycles → stop guessing. Run `interrogate` on it, log it in `recipe-pls`, and ask the user (notify if they are away).
+- **Stuck limit.** The same rule is still RED after 3 build cycles → stop guessing. Run `interrogate` on it, log it in `recipe-pls` with ⚑, park the rule, carry on with the rest, and report it in the final result. It stays RED and the gate stays red; nothing passes it silently.
 - **No arena work** (pure styling, docs, config): phases 1–2 are skipped and the cycle starts at build with the existing suite as the gate. The exemption is Chief's call, logged as a `recipe-pls` row with ⚑. Work that changes what a user sees or can do (a `BH`) or an `NF` bar is never exempt: UI behavior goes through the arena like any rule.
 - **Decision log.** Every phase transition, dispute, deferral and stuck rule is a `recipe-pls` row (`scico/design-decisions.md`).
 
@@ -151,7 +159,7 @@ Use the PushNotification tool: one line, under 200 characters, leading with what
 | SEV1: production broken after a release | after the **1st** failed fix (immediately if a rollback also failed) |
 | SEV2: deploy failed, old version serving | after **2** failed fix attempts |
 | SEV3: CI red | after **3** failed fix attempts |
-| Stuck rule, or a decision only the user can make | at once |
+| A rule parked as stuck, or any ⚑ decision | in the final result, not before |
 
 Never notify for routine progress. A "not sent" result means the user is watching; carry on.
 
@@ -173,7 +181,7 @@ Four things carry the mode across compaction, and none of them depends on the su
 After a compaction banner, invoke this skill again: it **resumes** from `.scico/state.md`, the ledger and `scico/index.md`, silently, and never restarts the rules interview. Keep the ledger, `scico/` and `state.md` current as you go, so nothing important lives only in the conversation.
 
 - Every brief to a delegate or Co-Chief names the ledger (`.scico/rules.md`), the `scico/` files and the coding-rules source. Agents read them; only Chief writes them.
-- If waking Co-Chief fails (restart, compaction), provision a new one and tell the user in one line.
+- Save Co-Chief's agent ID in `.scico/state.md` at provisioning. It idles between wakes and is never stopped. If waking that ID fails (restart, compaction), provision a replacement from `.scico/cochief-notes.md` and list it under the ⚑ decisions in the result.
 - `/scico-mode` called again by the user in the same session: report the cycle state (phase, rule statuses, ledger size, `scico/` revs, Co-Chief ID); never start a second Co-Chief.
 
 ## Stopping

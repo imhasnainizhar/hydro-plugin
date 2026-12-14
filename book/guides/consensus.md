@@ -60,7 +60,7 @@ A BLOCK can't be a hunch. It must name the place and describe how it fails.
 | Result | What happens |
 |---|---|
 | 2 approvals, gate green | Shipping is allowed. Pushing and opening the PR is still your call. |
-| A BLOCK Chief agrees with | Chief fixes it, commits, reruns the gate, and two new reviewers vote |
+| A BLOCK Chief agrees with | Chief has a builder fix it, then commits, reruns the gate, and two new reviewers vote |
 | A BLOCK Chief disagrees with | A third fresh reviewer judges that one finding |
 | Still disputed after that | Chief stops and tells you both sides. Only you can overrule it. |
 

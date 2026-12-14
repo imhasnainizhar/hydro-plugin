@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Scico arena enforcement.
 
-  guard     PreToolUse hook: only Co-Chief writes Co-Chief's files, and Co-Chief writes nothing else
+  guard     PreToolUse hook: only Co-Chief writes Co-Chief's files, and Co-Chief writes nothing else;
+            no Scico subagent ever prompts the user
   seal      Co-Chief records hashes of its files in .scico/arena.lock
   verify    any Co-Chief file changed since the last seal is reported
   coverage  every active BR/BH/NF rule has a tagged test, every BR has happy, boundary and forbidden tests
@@ -48,6 +49,13 @@ DENY_CHIEF = (
     "Scico arena: {path} belongs to Co-Chief (it is a rule test, fixture, helper or runner config). "
     "Chief's side never edits it. If the test is wrong, wake Co-Chief with MODE: DISPUTE and cite the rule ID."
 )
+SCICO_SUBAGENTS = ("scico-agent", "co-chief", "scico-reviewer", "scico-quality-reviewer", "gray-hunter",
+                   "consensus-reviewer", "explorer")
+DENY_ASK = (
+    "Scico: subagents never prompt the user. The user talks at the start and gets the result at the end. "
+    "Put the question under Open in your report and Chief decides. Builders with a wrong Co-Chief test file "
+    "TEST-CHANGE: <test> | <rule> | <reason> | <evidence> instead."
+)
 DENY_COCHIEF = (
     "Scico arena: Co-Chief writes only its own files (the 'protected' globs in .scico/arena.json). "
     "{path} is production code or unlisted. If it is a test file, add its glob to 'protected' first; "
@@ -55,8 +63,12 @@ DENY_COCHIEF = (
 )
 
 
+def agent_name(event: dict) -> str:
+    return str(event.get("agent_type") or "").split(":")[-1]
+
+
 def is_cochief(event: dict) -> bool:
-    return str(event.get("agent_type") or "").split(":")[-1] == "co-chief"
+    return agent_name(event) == "co-chief"
 
 
 def load_config(root: str) -> dict | None:
@@ -181,6 +193,9 @@ def touches_lock(command: str) -> bool:
 
 
 def guard(event: dict, root: str) -> str | None:
+    if (event.get("tool_name") == "AskUserQuestion" and agent_name(event) in SCICO_SUBAGENTS
+            and os.path.isdir(os.path.join(root, ".scico"))):
+        return DENY_ASK
     cfg = load_config(root)
     cochief = is_cochief(event)
     tool = event.get("tool_name", "")

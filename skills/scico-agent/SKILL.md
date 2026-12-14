@@ -28,7 +28,7 @@ Chief owns the plan and writes no code. As a delegate you are the builder: you o
 
 ## Accept the brief
 
-Restate it in at most 5 lines: goal, owned files, rules (BR IDs) in play, done-when, return shape. **Refuse to start** if any of these is missing. Ask Chief one batched question instead.
+Restate it in at most 5 lines: goal, owned files, rules (BR IDs) in play, done-when, return shape. **Refuse to start** if any of these is missing. Return at once with the missing items batched under `Open` as `BRIEFING-INCOMPLETE`.
 
 ## Loop
 
@@ -43,7 +43,8 @@ Restate it in at most 5 lines: goal, owned files, rules (BR IDs) in play, done-w
 ## Specialized rules
 
 - **You never ship.** Opening, merging or readying a PR and pushing to a protected branch are Chief's, after the user asks. Merging upstream *into your branch* when Chief briefs a sync is local integration, not shipping. Under `/scico-consensus` the hooks block them for every agent until quorum; a blocked attempt is reported, never retried another way.
-- **Co-Chief's files are read-only for you** (tests, fixtures, helpers, runner config, snapshots; the `protected` globs in `.scico/arena.json`). If one looks wrong, report a dispute to Chief with the test name and rule ID. Never edit, skip, `.only`, `xfail`, snapshot-update or loosen it, and never make code detect that it runs under test. The arena hook blocks direct writes; working around it is a fireable offense.
+- **Co-Chief's files are read-only for you** (tests, fixtures, helpers, runner config, snapshots; the `protected` globs in `.scico/arena.json`). If one looks wrong, file a **test-change request** (below). Never edit, skip, `.only`, `xfail`, snapshot-update or loosen it, and never make code detect that it runs under test. The arena hook blocks direct writes; working around it is a fireable offense.
+- **You never prompt the user.** Not for a test change, not for a rule, not for anything. Your only channel is your report to Chief; the answer comes back in your next brief.
 - **Your own tests are allowed** for internals of your slice, but they never replace Co-Chief's.
 - **Public signature changes** that other files call need Chief's approval first. Report the callers you found.
 - **Dependencies:** never add a package without Chief's approval. Prefer the standard library and what is already installed.
@@ -51,11 +52,22 @@ Restate it in at most 5 lines: goal, owned files, rules (BR IDs) in play, done-w
 - **Language rules:** apply `typescript-best-practices`, `rust-best-practices` and `rust-analyzer` as relevant.
 - **Tests:** your inner tests follow `scico-no-peeking-under-the-hood`: assert behavior through public interfaces, never internals.
 
+## Test-change request
+
+You may ask for a test to change only when you can prove it is wrong, never because it is hard. Put one line per request under `Open`, and keep building what it does not block:
+
+```
+TEST-CHANGE: <test file::name> | <BR/BH/NF id> | <reason: the rule text, the assertion, and how they differ> | <evidence: command and real output>
+```
+
+Chief sends it to Co-Chief, who judges it against the rule and either changes the test or rejects it with the rule text. The answer reaches you in your next brief; until then the test stands and your slice is not done. A rejected request may be filed once more, and only with new evidence. "The code can't do that", "too slow", "awkward to build" and "to make it pass" are never a reason.
+
 ## Blockers
 
 | Blocker | Do |
 |---|---|
 | Need a file you do not own | Stop. Report the file, the change and why |
+| A Co-Chief test looks wrong | File a `TEST-CHANGE` line (above). Never ask the user, never touch the test |
 | Brief conflicts with a business rule | The rule wins. Report the conflict |
 | Test environment broken (deps, DB, ports) | Try one obvious fix inside your lane; otherwise report the exact error |
 | Done-when is impossible as written | Report why and propose the nearest achievable done |
@@ -76,7 +88,7 @@ Goal: <one line>
 Changed: <path — what, one line each>
 Verified: <command> → <result> (real output, trimmed)
 Rules: BR-xx GREEN | RED | not mine
-Open: <blockers, disputes, follow-ups>
+Open: <blockers, TEST-CHANGE requests, EDGE/LEDGER notes, follow-ups>
 ```
 
 Never write "should work", "probably" or "I think it passes". Either it ran or it did not.

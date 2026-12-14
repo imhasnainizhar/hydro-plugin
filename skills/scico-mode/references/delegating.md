@@ -63,7 +63,7 @@ Return: <shape and size, e.g. "Goal / Changed / Verified / Rules / Open, at most
 - **Model fit.** `scico-agent`, `scico-quality-reviewer` and `gray-hunter` run on `sonnet` by default. Leave `model` off to keep that. Upgrade one only when you judge the task really needs it. See the table below.
 - **One retry, then escalate.** A failed worker is replaced by a fresh one with the original brief plus the failure, on the next tier up. If that fails too, the brief is the problem: `sharpen` it.
 - **Background anything over a couple of minutes.** Don't poll; you are notified.
-- **Stop what you abandon.** Stop an agent before replacing it.
+- **Stop what you abandon.** Stop a builder before replacing it. Never stop Co-Chief: it idles between wakes and is the same agent for the whole session.
 
 ## Model fit
 
@@ -91,5 +91,7 @@ Upgrading is the exception, not the routine. Judge by risk and ambiguity, not si
 | Worker reports success but the diff is empty | Treat as failure; check `git status` |
 | Worker went outside its owned files | Revert those changes and re-brief with the boundary explicit |
 | Worker reports `EDGE:` or `LEDGER:` | Take it through the rules (phase 1, `scico-mode`); don't decide it in the worker |
+| Worker reports `TEST-CHANGE:` | Log `TC-n`, send Co-Chief `MODE: DISPUTE` with the test, rule ID, reason and evidence only, relay `ACCEPT` or `REJECT` in the worker's next brief. Never judge it, never ask the user |
+| Worker asks the user something (or tries to) | It must not: take the question from its report, decide it as Chief, and re-brief |
 | Report too long | Keep the summary; ask for the shape you specified next time |
 | Slices turn out to depend on each other | Stop the swarm, merge what is done, sequence the rest |

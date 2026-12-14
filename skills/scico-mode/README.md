@@ -43,12 +43,13 @@ Tests flow **per batch**: Co-Chief starts writing tests as soon as the first rul
 ## Hard rules
 
 - No code for a rule before its failing test exists.
-- Chief's side never edits, skips or weakens a Co-Chief test. Disputes are settled by citing the rule text (`MODE: DISPUTE`).
+- Chief's side never edits, skips or weakens a Co-Chief test. A builder that thinks a test is wrong files a `TEST-CHANGE` with Chief, never with you; Chief sends it to Co-Chief (`MODE: DISPUTE`), who changes the test only if the rule text and the shortcut check support it.
 - Co-Chief never sees Chief's implementation plan and never edits production code. It does see the interface contract, so its tests fail on assertions, not import errors.
 - **Enforced, not promised.** A PreToolUse hook blocks writes across the line (both directions). A PostToolUse watchdog seals Co-Chief's work automatically and reverts any other change to its files, however it was made, and the gate flags every revert. Requires `python3`.
 - Tests check **behavior, not implementation** ([scico-no-peeking-under-the-hood](../scico-no-peeking-under-the-hood/SKILL.md)), so refactors don't break them for the wrong reasons.
 - A changed rule goes back to phase 2.
-- **Stuck limit:** the same rule still RED after 3 build cycles → Chief stops, investigates with `interrogate`, and asks you.
+- **Stuck limit:** the same rule still RED after 3 build cycles → Chief investigates with `interrogate`, parks the rule and reports it in the final result; the gate stays red.
+- **Talk at the start, result at the end:** every question is settled before your go. After it nothing interrupts you; open choices become `ASSUMED` rules and ⚑ entries in the result.
 - Every phase change, dispute and deferral is logged in `scico/design-decisions.md` ([recipe-pls](../recipe-pls/SKILL.md)).
 
 ## Where decisions live
@@ -63,9 +64,9 @@ Tests flow **per batch**: Co-Chief starts writing tests as soon as the first rul
 | `CHALLENGE` | rules written or changed | contradictions, gaps, untestable rules |
 | `BENCHMARK` | rules accepted, contract published | failing behavior tests tagged with rule IDs, red witnesses, sealed |
 | `VERDICT` | a build or refactor finished | rule → tests → status table |
-| `DISPUTE` | Chief thinks a test is wrong | keep or change, with the rule as evidence |
+| `DISPUTE` | a builder filed a `TEST-CHANGE` | `ACCEPT` (test changed), `REJECT` or `RULE-CHANGE`, with the rule text as evidence |
 
-Co-Chief is woken by message, never respawned within a session, so it keeps what it already read. Across sessions it rebuilds from `.scico/cochief-notes.md`.
+Co-Chief is woken by message, never stopped and never respawned within a session, so it keeps what it already read. Across sessions it rebuilds from `.scico/cochief-notes.md`.
 
 ## Long sessions: checkpoint and compact
 

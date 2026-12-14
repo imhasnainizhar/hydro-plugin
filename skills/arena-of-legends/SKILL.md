@@ -27,11 +27,15 @@ One source of truth: **the business rules**. Chief builds against them, Co-Chief
 ## Rounds and modes
 
 1. **Rules.** Chief writes `scico/business-rules.md` (and files each related decision in its own `scico/` category file) with business rules (`BR-01`…) and desired behaviors (`BH-01`…). Each rule names an actor, condition and outcome, and is testable (`model-the-business`).
-2. **Challenge** (`MODE: CHALLENGE`). Co-Chief returns contradictions, gaps and untestable rules. Chief amends the rules. Loop until no blocking objection is left. At most 3 loops, then ask the user.
+2. **Challenge** (`MODE: CHALLENGE`). Co-Chief returns contradictions, gaps and untestable rules. Chief amends the rules. Loop until no blocking objection is left, before the user's go. At most 3 loops; if one objection survives them, the user decides before the go, or Chief takes the stricter reading as `ASSUMED` after it.
 3. **Interface.** Chief writes the interface contract (`architect`): `scico/interface-contract.md` plus stub code for every public entry point a rule is observed through (functions, routes, CLI commands, error types). Stub bodies only throw `NotImplemented` (or `todo!()`). This is TDD's "smallest code": it lets the first red be an assertion instead of an import error. The contract holds signatures and error types only, never the plan.
 4. **Benchmark** (`MODE: BENCHMARK`). Co-Chief writes behavior tests (`scico-no-peeking-under-the-hood`) against the contract, tagged with the rule ID and, for a `BR`, the kind (`// rule: BR-04 [boundary]`, `// behavior: BH-02`, `// nfr: NF-01`). Each `BR` gets `happy`, `boundary` and `forbidden` tests from `tdd`'s edge-case sweep, or a kind marked `n/a: <reason>`. Each must **fail for the right reason**: an assertion or `NotImplemented`, not an import or compile error. Co-Chief records each test's first failure line in `.scico/cochief-notes.md` (the red witness), Its files are sealed automatically after each of its tool calls.
 5. **Build.** Chief briefs scico-agents, which implement until the tests pass; independent slices run in parallel (`scico-swarm`).
-6. **Dispute** (`MODE: DISPUTE`). Chief cites the test, the rule and why the test misreads it. Co-Chief changes the test only if the rule supports Chief.
+6. **Test-change request** (`MODE: DISPUTE`). The only way a Co-Chief test ever changes after it is sealed:
+   ```
+   builder ─TEST-CHANGE─► Chief ─TC-n: test, rule, reason, evidence─► Co-Chief ─ACCEPT / REJECT / RULE-CHANGE─► Chief ─► builder
+   ```
+   The builder files it in its report and never asks the user. Chief logs it as `TC-n`, forwards the test, the rule ID, the reason and the evidence (not the plan, not the code) and relays the answer; Chief never judges or edits the test. Co-Chief checks the reason against the rule text and the shortcut check in `co-chief.md`, and changes the test itself only on a valid reason. One round per request: a rejected builder may re-file once with new evidence, then the rule stays RED and the stuck rule applies. No one asks the user at any step.
 7. **Verdict** (`MODE: VERDICT`). Co-Chief reruns the tests and returns `rule → tests → status`. Chief does not take the table on trust: it runs `verify` and `coverage` (below) itself.
 
 A contract change (renamed entry point, new error type) is a rule-level change for the tests that use it: Co-Chief updates them, Chief never does.
@@ -88,18 +92,20 @@ The guard is the early warning; the watchdog is the guarantee. A RED `verify` is
 | Situation | Do |
 |---|---|
 | No business logic (pure styling, config, docs) | The arena is idle; Co-Chief stays on standby. Chief logs the exemption as a `recipe-pls` row with ⚑. Anything that changes a `BH` (what a user sees or can do) or an `NF` is **not** exempt |
-| Rule ambiguous and the user unavailable | Chief records an assumption in `recipe-pls`, marks the rule `ASSUMED`, and Co-Chief tests the assumption |
+| Rule ambiguous after the user's go | Chief records an assumption in `recipe-pls`, marks the rule `ASSUMED`, and Co-Chief tests the assumption; the final result lists it |
 | Existing code with no rules | Chief writes rules describing the current behavior first, then Co-Chief writes characterization tests |
-| Rules contradict each other | Stop. The user chooses. Never let tests pick a side silently |
+| Rules contradict each other | Found before the user's go: the user chooses. Found after it: Chief takes the stricter reading as `ASSUMED`, logs ⚑, and the final result lists it. Never let tests pick a side silently |
 | Bug found in production | Add a rule (or sharpen one), Co-Chief writes the failing repro test, then fix |
-| Edge case found mid-build or in review | Same path: proposed rule change → user → CHALLENGE → BENCHMARK (red) → code |
+| Edge case found mid-build or in review | Same path: rule change (Chief decides it, `ASSUMED` and ⚑ when the user is not in the loop) → CHALLENGE → BENCHMARK (red) → code |
 | Test needs a fixture that only Chief understands | Chief describes the data in the rules or data model; Co-Chief builds the fixture |
-| Co-Chief lost (compaction, new session) | Re-provision; it reads `.scico/arena.json`, `.scico/cochief-notes.md` and its sealed tests (the watchdog's trusted copy restores them if they were touched). Never let Chief write tests "for now" |
-| Interface needs to change mid-build | Chief updates the contract and logs it; Co-Chief adapts the affected tests (DISPUTE rules apply) |
+| Co-Chief lost (compaction, new session) | Wake its saved ID first; only if that fails, re-provision; it reads `.scico/arena.json`, `.scico/cochief-notes.md` and its sealed tests (the watchdog's trusted copy restores them if they were touched). Never let Chief write tests "for now" |
+| Interface needs to change mid-build | Chief updates the contract and logs it; Co-Chief adapts the affected tests (a request that cites the new contract `rev` is valid) |
 
 ## Anti-patterns
 
 - Chief editing a test "just to fix the import".
+- A builder asking the user to change a test, or Chief answering a `TEST-CHANGE` itself.
+- Stopping Co-Chief when the cycle looks finished. It stays standing until the session ends.
 - Sending Co-Chief the implementation plan "for context".
 - Asserting on internals (private fields, call counts) instead of rule outcomes.
 - Calling a feature done because the delegates say tests pass, without Co-Chief's verdict.

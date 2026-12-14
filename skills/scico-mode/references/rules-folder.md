@@ -108,5 +108,5 @@ When `CLAUDE.md` or `AGENTS.md` is the source instead, the brief says "read `CLA
 |---|---|
 | A monorepo with different rules per package | `rules/` at the root for shared rules, and `packages/<x>/rules/` for local ones; briefs name both |
 | The user's `CLAUDE.md` is huge and they want it split | Offer it once; if yes, move categories into `rules/` and leave `CLAUDE.md` as a short pointer index |
-| A coding rule conflicts with a ledger row | The ledger is the user's latest words and wins. Ask whether to update `rules/` |
-| Agent reports a rule is impossible to follow here | It is a finding, not an exception. Chief decides: fix the code, change the rule, or ask the user |
+| A coding rule conflicts with a ledger row | The ledger is the user's latest words and wins. Update `rules/` to match (before the user's go, ask whether to update; after it, take the stricter reading, log ⚑ and report it in the result) |
+| Agent reports a rule is impossible to follow here | It is a finding, not an exception. Chief decides: fix the code or change the rule (before the user's go, ask the user; after it, take the stricter reading and log ⚑) |

@@ -63,9 +63,9 @@ Co-Chief reruns the tests and Chief confirms the tests are untouched. Each rule 
 | `RED` | a test fails: back to step 3 |
 | `MISSING` | no test yet |
 | `DEFERRED` | you decided to postpone it |
-| `DISPUTED` | Chief thinks a test is wrong; see below |
+| `DISPUTED` | a test-change request is open; see below |
 
-If a rule is still `RED` after 3 build rounds, the loop stops. Chief investigates and asks you.
+If a rule is still `RED` after 3 build rounds, Chief investigates, parks it and carries on. It stays red, the gate stays red, and the final result tells you.
 
 ### 5. Review
 
@@ -91,6 +91,10 @@ One last full check: the test seal is intact, every rule has its tests, no block
 {% endhint %}
 
 At any time, a **new or changed rule goes back to step 2**. Co-Chief rewrites the tests, never Chief.
+
+{% hint style="info" %}
+**You talk at the start and get the result at the end.** Every question (features, rules, design, architecture, Co-Chief's challenges) is settled before you say go. After that nobody interrupts you: ambiguities become `ASSUMED` rules, and everything Chief decided on its own is listed with ⚑ in the final result.
+{% endhint %}
 
 ## Where decisions are kept
 
@@ -150,7 +154,9 @@ Scico only uses `rules/` when nothing else already covers it:
 * After each action, a hook compares the test files with a trusted copy kept outside your project and **puts back** anything that changed.
 * At each verdict and the final gate, the tests are checked against that seal.
 
-If Chief thinks a test is wrong, it can't just change it. It sends a **dispute** that cites the rule, and Co-Chief changes the test only if the *rule text* backs Chief. "The code doesn't do that" is never a reason.
+A builder that thinks a test is wrong never asks you and never edits it. It files a **test-change request** with the rule, the reason and the evidence. Chief passes it to Co-Chief, who checks it against the *rule text* and asks one question: could a build that breaks the rule still pass if the test changed as requested? If so it is a shortcut and is rejected. Otherwise Co-Chief changes the test itself. "The code doesn't do that" is never a reason.
+
+Co-Chief stays on standby for the whole session and is woken for every verdict, including after review fixes. Reviewers only report; Chief coordinates every fix through builders.
 
 ### Changing a test yourself
 
@@ -174,7 +180,7 @@ This protects against an agent under pressure to turn tests green, not against s
 
 **UI and design.** For screens and visuals, Scico has design skills that ask about your goal and taste, show a few options, then build. See the project [README](https://github.com/imhasnainizhar/scico-plugin#readme).
 
-**Notifications.** If you use Remote Control you hear about: feature done, a stuck rule, and escalating CI or deploy failures. Never routine progress.
+**Notifications.** If you use Remote Control you hear about: the final result (including any stuck rule), and escalating CI or deploy failures. Never routine progress.
 
 ## What next
 
