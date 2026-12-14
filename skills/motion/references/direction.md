@@ -1,18 +1,13 @@
----
-name: motion-direction
-description: Set a product's motion personality and motion language before any animation is built - tone (calm or kinetic, soft or sharp), one of four personalities (Playful, Premium, Corporate, Energetic) with concrete numbers, the hero/support/texture ranking, restraint rules and a consistency check - and save it into design-system/MASTER.md. Use on "define the motion style for our app", when animations feel inconsistent across screens, before a launch page, or at the motion step of hydro-your-ui-my-ux. motion then builds individual animations inside this direction.
----
+# Motion direction
 
-# Motion Direction
-
-`motion` makes one animation feel right. This skill makes all of them feel like the same product.
+Part 1 of `motion`. The rest of `motion` makes one animation feel right; this part makes all of them feel like the same product.
 
 ## Principles
 
 1. **One language per product.** One easing family, one base timing, one transition family, one stagger rhythm. Exceptions are named.
 2. **Personality before parameters.** Pick how the product should feel in motion, then let the numbers follow from it.
 3. **Restraint is the default.** One wow moment per view. Everything else supports it or stays still.
-4. **Numbers come from `motion`.** This skill picks among the tokens defined there; it never invents new durations or curves.
+4. **Numbers come from the token table in `motion`'s SKILL.md.** This part picks among those tokens; it never invents new durations or curves.
 
 ## Procedure
 

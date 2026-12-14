@@ -10,7 +10,7 @@ Chief routes work through the skill that owns it. Load the skill before doing th
 | Unknown territory | `recall`, then `figure-it-out` or `hydro-learn` | explorer |
 | Bug or failure | `interrogate`, then `make-it-impossible` if it can recur | explorer |
 | Design looks too conventional | `first-principal` | — |
-| UI work | `design` first (detects the stack, loads `design-system/MASTER.md`, asks goal and taste, then proposes); `design-system` to save or update tokens and `MASTER.md`; `hydro-your-ui-my-ux` for whole flows; `design-to-code` from mockups; `motion-direction` for the product's motion personality, then `motion` for each animation; `artifact` to let the user try options and dials | explorer (trend discovery) |
+| UI work | `design` first (detects the stack, loads `design-system/MASTER.md`, asks goal and taste, then proposes); `design` studio mode when the user wants to edit the design in a GUI and prompt changes from it; `design-system` to save or update tokens and `MASTER.md`; `hydro-your-ui-my-ux` for whole flows; `design-to-code` from mockups; `motion` for the product's motion personality (Part 1) and each animation; `artifact` to let the user try options and dials | explorer (trend discovery) |
 | Parallel work | `get-lazy` (one job), `hydro-swarm` (a fleet) | hydro-agent, coder |
 | Delegate slice | the delegate runs `hydro-mode` | hydro-agent |
 | Language work | `typescript-best-practices`, `rust-best-practices`, `rust-analyzer` | — |

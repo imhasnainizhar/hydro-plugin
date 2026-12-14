@@ -1,6 +1,6 @@
 ---
 name: hydro-your-ui-my-ux
-description: End-to-end UI/UX for whole products, flows or areas. Runs the full pass (goal and preference interview with product-type reasoning and the three design dials, flows and information architecture, interaction detail for every state including RTL, typography and visual detailing, motion direction, content, accessibility, validation), using design, design-system, motion-direction and motion for the visual and animation layers, asking the user at each gate before proposing, and saving the result as the project's design-system/MASTER.md. Use for designing a product area, a complex flow, a redesign, or "make it really good".
+description: End-to-end UI/UX for whole products, flows or areas. Runs the full pass (goal and preference interview with product-type reasoning and the three design dials, flows and information architecture, interaction detail for every state including RTL, typography and visual detailing, motion direction, content, accessibility, validation), using design, design-system and motion for the visual and animation layers, asking the user at each gate before proposing, and saving the result as the project's design-system/MASTER.md. Use for designing a product area, a complex flow, a redesign, or "make it really good".
 ---
 
 # Hydro: Your UI, My UX
@@ -65,7 +65,7 @@ Usability heuristics check: system status visible, real-world language, user con
 - Apply `design` primitives: grid, auto layout, color roles, radius, elevation.
 - **Type detailing:** a scale chosen for density; line length 45–75ch; headings with tight leading; tabular numbers in data; real quotes and dashes (“ ” – —); no widows in headlines; truncation rules (ellipsis plus a tooltip or expand).
 - **Micro-detail:** icon optical alignment, consistent stroke, nested radius math, hover and focus states, divider vs spacing choice, dark-mode surfaces.
-- **Motion:** run `motion-direction` first (personality and language for the whole product), then `motion` for each transition and micro-interaction inside that language.
+- **Motion:** run `motion` Part 1 first (personality and language for the whole product), then the rest of `motion` for each transition and micro-interaction inside that language.
 
 ## Gate 5: validate
 

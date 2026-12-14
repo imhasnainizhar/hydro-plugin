@@ -1,13 +1,12 @@
 # Hydro UI skills
 
-Seven skills that design **with** you, not at you: they ask your goal and taste first, propose a few fitting options, draw them on a canvas you can react to, and iterate on your feedback.
+Six skills that design **with** you, not at you: they ask your goal and taste first, propose a few fitting options, draw them on a canvas you can react to, and iterate on your feedback.
 
 | Skill | Use it for |
 |---|---|
-| [design](SKILL.md) | foundation: stack detection, goal and taste interview, primitives, style directions, themes and color, priority rules and a pre-delivery checklist |
+| [design](SKILL.md) | foundation: stack detection, goal and taste interview, primitives, style directions, themes and color, priority rules and a pre-delivery checklist; studio mode lets you edit the design in a live page and prompt Claude from it |
 | [design-system](../design-system/SKILL.md) | the saved system: `design-system/MASTER.md`, page overrides, three-layer tokens, CSS/DTCG export |
-| [motion-direction](../motion-direction/SKILL.md) | the product's motion personality and language |
-| [motion](../motion/SKILL.md) | each animation: curves, duration bands, stagger, diagnosis, 30 motion styles |
+| [motion](../motion/SKILL.md) | the product's motion personality and language (Part 1), then each animation: curves, duration bands, stagger, diagnosis, 30 motion styles |
 | [hydro-your-ui-my-ux](../hydro-your-ui-my-ux/SKILL.md) | whole flows: five gates from goal to validated screens |
 | [design-to-code](../design-to-code/SKILL.md) | turning a Claude Design / Figma / screenshot design into production code |
 | [artifact](../artifact/SKILL.md) | tryable options panels, prototypes and motion labs for decisions |
@@ -62,7 +61,7 @@ The agent first asks your appetite, then proposes from that level:
 - **Expressive:** stagger, spring bounce, shared-element morph, layout (FLIP), micro-interaction bursts, page transitions, drag with inertia, magnetic hover, text reveal, line drawing, SVG path morph, marquee.
 - **Cinematic** (marketing): parallax, scroll-triggered reveals, scroll-linked scrubbing, pinned scrollytelling, 3D tilt, 3D card flip, 3D carousel, depth zoom, kinetic typography, ambient gradient drift, particles/WebGL, cursor follower.
 
-Every motion has tokens (duration band, named curve, spring) and a reduced-motion fallback. The product's overall personality (Playful, Premium, Corporate, Energetic) comes from `motion-direction` and is saved in `MASTER.md`.
+Every motion has tokens (duration band, named curve, spring) and a reduced-motion fallback. The product's overall personality (Playful, Premium, Corporate, Energetic) comes from `motion` Part 1 and is saved in `MASTER.md`.
 
 ## Discovery: finding what's new
 

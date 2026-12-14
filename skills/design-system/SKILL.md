@@ -36,7 +36,7 @@ Feeling: <3 words>
 ## Primitives      color ramps (OKLCH, 50–950), spacing scale, type scale, radius scale, elevation levels
 ## Semantic        bg, surface, text-*, border-*, accent*, status*; type roles (display, title, body, caption, mono)
 ## Components      button-*, input-*, card-* … (only those that differ from semantic defaults)
-## Motion          personality and language from `motion-direction`; duration, easing and spring tokens from `motion`
+## Motion          personality and language from `motion` Part 1; duration, easing and spring tokens from `motion`
 ## Themes          light / dark / high-contrast: which semantic tokens each one swaps
 ## Rules           project-specific do / don't (e.g. "no shadows; elevation by border")
 ## Decisions       pointer to docs/decisions.md rows
@@ -49,7 +49,7 @@ Values marked `default` came from skill defaults, not from the user, and are the
 1. **Read what exists:** `MASTER.md`, page overrides, and the code's tokens (Tailwind config, CSS variables, theme files). List the conflicts between them.
 2. **Write or update the primitives** from `design`'s chosen direction (`../design/references/primitives.md`).
 3. **Map semantics:** every role points at a primitive. Check contrast for every text/background pair in every theme.
-4. **Add motion:** the personality and language from `motion-direction`, and token values copied by name from `motion` (never invent new durations here).
+4. **Add motion:** the personality and language from `motion` Part 1, and token values copied by name from `motion` (never invent new durations here).
 5. **Component tokens** only where a component needs to differ from the semantic default.
 6. **Show the diff** of `MASTER.md` to the user (new file: show it whole). Write it only after a yes.
 7. **Export** for the stack:

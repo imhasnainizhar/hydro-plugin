@@ -25,6 +25,7 @@ Show, then build. A two-minute prototype saves a two-day misunderstanding.
 | Is the data shape right? | **Data preview**: table or chart of the real structure |
 | Does the animation feel right? | **Motion lab**: preview plus duration, easing, distance and stagger controls |
 | What should the product feel like overall? | **Dials panel** (below) |
+| The whole design, edited by the user over several rounds | **Design studio**: `design` studio mode |
 
 ## Build rules
 
@@ -37,7 +38,7 @@ Show, then build. A two-minute prototype saves a two-day misunderstanding.
 
 ## Standard dials panel
 
-For setting the overall direction (with `design`, `hydro-your-ui-my-ux` or `motion-direction`):
+For setting the overall direction (with `hydro-your-ui-my-ux` or `motion` part 1; inside a `design` studio the inspector already has these dials, so don't build a separate panel):
 
 - One live preview of a representative screen (a card list with a header, a primary button and a modal).
 - Four controls: **variance** 1–10 (calm ↔ bold), **motion** 1–10 (subtle ↔ choreographed), **density** 1–10 (spacious ↔ dashboard), **motion personality** (Playful, Premium, Corporate, Energetic).

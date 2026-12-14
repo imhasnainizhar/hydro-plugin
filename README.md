@@ -2,7 +2,7 @@
   <img src="docs/banner.svg" alt="Hydro: code is done when it passes tests its authors didn't write" width="100%">
 </p>
 
-A Claude plugin that turns a session into a small development team. Business rules come first, an independent agent writes the tests, and code is done when it passes tests its authors didn't write. Plus 44 skills for thinking, building, reviewing, designing and shipping.
+A Claude plugin that turns a session into a small development team. Business rules come first, an independent agent writes the tests, and code is done when it passes tests its authors didn't write. Plus 43 skills for thinking, building, reviewing, designing and shipping.
 
 ## Install
 
@@ -39,7 +39,7 @@ Hydro's hooks need Python 3. Check with `python3 --version` (Windows: `python --
 UI and design work: [skills/design/README.md](skills/design/README.md).
 
 <p align="center">
-  <img src="docs/team.svg" alt="Hydro's 8 agents and 44 skills, grouped by area" width="100%">
+  <img src="docs/team.svg" alt="Hydro's 8 agents and 43 skills, grouped by area" width="100%">
 </p>
 
 ## Agents
@@ -56,6 +56,23 @@ UI and design work: [skills/design/README.md](skills/design/README.md).
 | [gray-hunter](agents/gray-hunter.md) | Comment verdicts (KILL / ENCODE / RESHAPE / HOLD / SPARE). Read-only | [gray-hunter](skills/gray-hunter/SKILL.md) | — |
 
 Preloaded skills are loaded into the agent when it starts (the `skills:` field in its frontmatter). Read-only agents have no Skill tool, so everything they need is preloaded.
+
+### Asking for a skill by name
+
+Say the skill in your request ("use `design` in studio mode", "run `interrogate` on this") and the agent loads it, if it has the Skill tool. Agents with a `tools:` allowlist don't, so they only ever have their preloaded skills.
+
+| Agent | Loads any skill you name | Otherwise limited to |
+|---|---|---|
+| chief (main chat) | yes | — |
+| hydro-agent | yes (no `tools:` list, so it inherits Skill) | — |
+| coder | yes (no `tools:` list, so it inherits Skill) | — |
+| co-chief | no | arena-of-legends, hydro-no-peeking-under-the-hood, tdd, interrogate |
+| hydro-reviewer | no | hydro-review, hydro-secure-context-from-monster |
+| hydro-quality-reviewer | no | hydro-quality-review, typescript-best-practices, rust-best-practices |
+| gray-hunter | no | gray-hunter |
+| explorer | no | none |
+
+To give a subagent a skill it can't load, ask Chief to name it in the brief to hydro-agent or coder, or add it to that agent's `skills:` list.
 
 ## Skills
 
@@ -103,10 +120,9 @@ Preloaded skills are loaded into the agent when it starts (the `skills:` field i
 
 | Skill | What it does |
 |---|---|
-| [design](skills/design/SKILL.md) | Detect the stack, load the saved system, ask goal and taste, then propose from 8px-grid primitives and 16 styles in priority order; pre-delivery checklist |
+| [design](skills/design/SKILL.md) | Detect the stack, load the saved system, ask goal and taste, then propose from 8px-grid primitives and 16 styles in priority order; pre-delivery checklist. Studio mode: a live page with GUI controls for every token and a prompt box, read back and redrawn each round |
 | [design-system](skills/design-system/SKILL.md) | `design-system/MASTER.md` and page overrides: three-layer tokens incl. motion, CSS/DTCG export, component specs |
-| [motion-direction](skills/motion-direction/SKILL.md) | The product's motion personality and language: tone matrix, 4 personalities, restraint rules, consistency check |
-| [motion](skills/motion/SKILL.md) | Each animation: named curves, duration bands, stagger caps, the 1/3 rule, diagnosis table, 30 motion styles |
+| [motion](skills/motion/SKILL.md) | Part 1: the product's motion personality and language (tone matrix, 4 personalities, restraint rules). Part 2: each animation: named curves, duration bands, stagger caps, the 1/3 rule, diagnosis table, 30 motion styles |
 | [hydro-your-ui-my-ux](skills/hydro-your-ui-my-ux/SKILL.md) | Full UX pass: product-type reasoning, dials, flows, every state, RTL, validation; outputs `MASTER.md` |
 | [design-to-code](skills/design-to-code/SKILL.md) | Implement a Claude Design / Figma / screenshot design faithfully, with a token-compliance pass and per-stack notes |
 | [artifact](skills/artifact/SKILL.md) | Tryable options panels, motion labs and a dials panel; notifies when ready |

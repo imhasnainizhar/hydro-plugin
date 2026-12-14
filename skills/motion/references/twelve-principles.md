@@ -15,4 +15,4 @@ The classic animation principles, restated for interfaces, with numbers from the
 | 9 | Timing | duration carries weight and meaning | small = `duration-micro`/`base`; big = `emphasis`; exits 20–30% faster |
 | 10 | Exaggeration | push a change just enough to read | `ease-pop` overshoot ~10%; error shake 3 cycles of ±6px in 300ms |
 | 11 | Solid drawing | depth and perspective stay consistent | one light direction for shadows; 3D tilt ≤ 10° with one perspective value |
-| 12 | Appeal | motion that fits the personality | the personality table in `motion-direction` |
+| 12 | Appeal | motion that fits the personality | the personality table in `direction.md` |

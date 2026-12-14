@@ -1,6 +1,6 @@
 ---
 name: motion
-description: Use whenever an animation or transition is added, tuned or fixed - including when motion feels floaty, slow, stiff, janky, cheap, bouncy or takes too long to settle - and for micro-interactions, springs and easing, page transitions, stagger, parallax, scroll-linked storytelling, 3D and gesture physics. Owns the motion numbers (named easing curves, four duration bands scaled by distance, stagger caps, the 1/3 rule, anticipation and follow-through), a diagnosis table for motion that feels wrong, and a catalog of 30 motion styles. Asks goal and appetite before proposing a few. For the overall motion personality of a product, run motion-direction first.
+description: Use whenever an animation or transition is added, tuned or fixed - including when motion feels floaty, slow, stiff, janky, cheap, bouncy or takes too long to settle - and for micro-interactions, springs and easing, page transitions, stagger, parallax, scroll-linked storytelling, 3D and gesture physics. Owns the motion numbers (named easing curves, four duration bands scaled by distance, stagger caps, the 1/3 rule, anticipation and follow-through), a diagnosis table for motion that feels wrong, and a catalog of 30 motion styles. Asks goal and appetite before proposing a few. Part 1 sets the product's motion personality and language (tone matrix, Playful/Premium/Corporate/Energetic, hero/support/texture ranking, restraint rules, consistency check) and saves it into design-system/MASTER.md; use it on "define the motion style for our app", when animations feel inconsistent across screens, or before a launch page.
 ---
 
 # Motion
@@ -17,6 +17,14 @@ Motion explains change. Every animation must do a job, and the user decides how 
 6. **Transform and opacity.** Animate compositor-friendly properties; everything else needs a reason and a profile.
 7. **Respect `prefers-reduced-motion`.** Every effect has a reduced fallback.
 
+## Part 1: direction (once per product)
+
+Before building individual animations, the product needs one motion language: a personality, one easing family, one base timing, one stagger rhythm and a ranking of its key moments. If `MASTER.md` already has a Motion section, that is the direction: skip to the interview rounds.
+
+Otherwise, or when animations feel inconsistent across screens, read `references/direction.md` and run it: tone matrix → personality → language spec and ranking → motion lab → save into `MASTER.md` through `design-system`. One short round is usually enough. Default when the user has no opinion: Corporate for product UI, Playful for illustration-led products (say it is a default).
+
+Everything below is Part 2: each animation, inside that direction.
+
 ## Interview rounds
 
 **Round 1: goal.** What should motion achieve here (feedback, delight, storytelling, guiding focus, premium feel)? Product type and audience? Where: app UI, marketing site or both?
@@ -31,7 +39,7 @@ Motion explains change. Every animation must do a job, and the user decides how 
 - Translations and transforms: slide directions, scale/zoom, rotation?
 - 3D: tilt on hover, card flips, depth zoom, 3D carousels or WebGL scenes?
 - Gestures: drag, swipe, pull-to-refresh, inertia?
-- Brand feel: snappy, smooth, bouncy, or weighty? (Or point at the personality from `motion-direction`.)
+- Brand feel: snappy, smooth, bouncy, or weighty? (Or point at the personality from Part 1.)
 - Devices: low-end phones in scope? (limits 3D and blur)
 
 **Round 4: proposal.** 2–4 picks from `references/catalog.md`, each as: where it appears, its layer (primary/secondary/ambient), why it serves the goal, duration band and curve by token name, tech, and the reduced-motion fallback. Prototype the riskiest one before building.
@@ -104,7 +112,7 @@ The twelve classic principles, with numeric UI examples, are in `references/twel
 | Heavy 3D or WebGL on mobile | Static or 2D fallback below a capability threshold |
 | Motion hides latency | Pair it with real progress; never fake speed |
 | User wants "like site X" | Name the motion styles X uses from the catalog; `explorer` can find more references |
-| Product has no motion personality yet | Run `motion-direction` first; one short round is enough |
+| Product has no motion personality yet | Run Part 1 first; one short round is enough |
 
 ## Done when
 
