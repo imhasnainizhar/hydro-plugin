@@ -22,7 +22,7 @@
     </g>
     <text x="471" y="92" font-size="13" font-weight="600" letter-spacing="2.4" fill="#ffffff" fill-opacity="0.45" text-anchor="start">CLAUDE CODE PLUGIN</text>
     <text x="466" y="194" font-size="92" font-weight="700" letter-spacing="-3.5">Hydro</text>
-    <text x="471" y="260" font-size="25" fill="#fff" fill-opacity="0.62">Code is done when it passes tests its authors didn't write.</text>
+    <text x="471" y="260" font-size="25" fill="#fff" fill-opacity="0.62">An intelligent team of Agents</text>
     <rect x="471" y="302" width="126" height="34" rx="17" fill="#fff" fill-opacity="0.05" stroke="#fff" stroke-opacity="0.14"/>
     <text x="534" y="324" font-size="14" font-weight="500" text-anchor="middle" fill="#fff" fill-opacity="0.8">Rules first</text>
     <rect x="609.4" y="302" width="177" height="34" rx="17" fill="#fff" fill-opacity="0.05" stroke="#fff" stroke-opacity="0.14"/>
@@ -30,6 +30,6 @@
     <rect x="798.2" y="302" width="101" height="34" rx="17" fill="#fff" fill-opacity="0.05" stroke="#fff" stroke-opacity="0.14"/>
     <text x="849" y="324" font-size="14" font-weight="500" text-anchor="middle" fill="#fff" fill-opacity="0.8">8 agents</text>
     <rect x="911.4000000000001" y="302" width="110" height="34" rx="17" fill="#fff" fill-opacity="0.05" stroke="#fff" stroke-opacity="0.14"/>
-    <text x="966" y="324" font-size="14" font-weight="500" text-anchor="middle" fill="#fff" fill-opacity="0.8">44 skills</text>
+    <text x="966" y="324" font-size="14" font-weight="500" text-anchor="middle" fill="#fff" fill-opacity="0.8">43 skills</text>
   </g>
 </svg>
