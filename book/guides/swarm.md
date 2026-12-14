@@ -1,3 +1,7 @@
+---
+description: Fan work out to parallel workers and merge it safely.
+---
+
 # Parallel work with scico-swarm
 
 `scico-swarm` fans one goal out to several workers, drains them, merges the results and verifies the whole.

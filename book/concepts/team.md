@@ -1,3 +1,7 @@
+---
+description: Chief, Co-Chief, scico-agents, reviewers and who may write what.
+---
+
 # The team
 
 ```

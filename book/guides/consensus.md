@@ -1,8 +1,14 @@
+---
+description: Two independent reviewers must approve before critical work ships.
+---
+
 # Consensus mode
 
 For work where a mistake is expensive: **billing, auth, unsafe Rust**. Consensus extends Scico mode with phase 8: nothing ships until two independent reviewers approve the exact committed diff.
 
-Only **you** start it, by typing `/scico-consensus` (Claude can't load it itself).
+{% hint style="info" %}
+Only **you** start it, by typing `/scico-consensus`. Claude can't load it itself.
+{% endhint %}
 
 ## What it blocks
 
@@ -24,7 +30,9 @@ Until quorum: `gh pr create/merge/ready`, pull-request writes through `gh api` o
 | `BLOCK` | a `path:line \| scenario` that leads to a wrong result, a security hole, broken data or a broken rule; or a `blocker` from the quality rubric |
 | `RESOLVE` | a third fresh reviewer's `UPHOLD` or `OVERTURN` of a disputed BLOCK |
 
+{% hint style="danger" %}
 A ballot is tied to the head commit and diff hash. **Any new commit voids every vote**, even a one-line fix for a finding, because it is code nobody reviewed.
+{% endhint %}
 
 ## Reading the result
 

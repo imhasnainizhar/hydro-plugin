@@ -1,3 +1,7 @@
+---
+description: The eight-phase cycle from rules to final gate and consensus.
+---
+
 # The cycle
 
 ```
@@ -24,7 +28,10 @@
 - No review before the verdict is green.
 - A rule added or changed goes back to phase 2; Co-Chief rewrites its tests, never Chief.
 - **Stuck limit:** a rule still RED after 3 build cycles stops the loop; Chief investigates with `interrogate` and asks you.
-- **Shipping is yours.** Syncing upstream into your branch is local. Pushing, opening or merging a PR happens only when you ask.
+
+{% hint style="success" %}
+**Shipping is yours.** Syncing upstream into your branch is local. Pushing, opening or merging a PR happens only when you ask.
+{% endhint %}
 
 ## Verdict states
 

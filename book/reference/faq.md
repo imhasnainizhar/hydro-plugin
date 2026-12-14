@@ -1,3 +1,7 @@
+---
+description: Common problems and answers.
+---
+
 # FAQ and troubleshooting
 
 **The mode didn't survive compaction.** The hooks aren't running. Check `python3 --version` and that the plugin is enabled. `/scico-mode` should print `Scico mode is ON`.

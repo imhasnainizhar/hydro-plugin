@@ -1,3 +1,7 @@
+---
+description: How the ledger, the scico/ folder and the rules/ folder keep decisions from fading.
+---
+
 # Project memory: ledger, `scico/` and `rules/`
 
 Long design talks are where rules fade and where Co-Chief ends up testing the wrong thing. Scico keeps three layers so nothing lives only in the conversation.

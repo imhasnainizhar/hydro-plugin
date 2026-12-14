@@ -1,3 +1,7 @@
+---
+description: Run /scico-mode and see what happens, step by step.
+---
+
 # Quickstart
 
 ```

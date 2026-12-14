@@ -1,6 +1,12 @@
+---
+description: A landing page designed with the design skills.
+---
+
 # Example: a landing page with the design skills
 
+{% hint style="info" %}
 Illustrative. You can use the design skills with or without Scico mode.
+{% endhint %}
 
 > **You:** Design a landing page for my invoicing app.
 

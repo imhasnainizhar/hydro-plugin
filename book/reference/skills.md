@@ -1,3 +1,7 @@
+---
+description: All 44 skills by group.
+---
+
 # Skills
 
 44 skills. Say a skill's name in a request and an agent that can load skills will use it.

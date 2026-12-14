@@ -1,3 +1,7 @@
+---
+description: All eight agents, their roles and preloaded skills.
+---
+
 # Agents
 
 | Agent | Role | Preloaded skills |

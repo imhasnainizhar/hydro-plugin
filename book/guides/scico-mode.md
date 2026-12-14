@@ -1,3 +1,7 @@
+---
+description: Start, steer and stop Scico mode.
+---
+
 # Scico mode
 
 ## Start and stop

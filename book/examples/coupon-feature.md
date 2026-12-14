@@ -1,6 +1,12 @@
+---
+description: A walkthrough of Scico mode on a small feature.
+---
+
 # Example: a coupon feature with Scico mode
 
+{% hint style="info" %}
 Illustrative transcript, shortened. Names and numbers are made up.
+{% endhint %}
 
 ## 1. Start
 

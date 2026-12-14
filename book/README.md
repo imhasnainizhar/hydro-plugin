@@ -1,3 +1,7 @@
+---
+description: Scico is a Claude Code plugin where an orchestrator, an independent test writer and parallel builders ship code that passes tests its authors did not write.
+---
+
 # Scico
 
 Scico is a Claude Code plugin that runs a team of agents in **Scico mode**. Business rules come first. An independent agent writes the tests. Code counts as done only when it passes tests its authors didn't write.
@@ -10,6 +14,10 @@ Scico is a Claude Code plugin that runs a team of agents in **Scico mode**. Busi
 | Decisions that don't fade | A verbatim ledger, a `scico/` folder of small named files, and a `rules/` folder for coding rules |
 | An extra layer for critical work | **Consensus mode**: two independent reviewers must approve before anything ships |
 | Design that asks before it draws | Six UI skills: goal, taste, a few options, feedback loop, then code |
+
+{% hint style="info" %}
+The core rule: **code is done when it passes tests its authors didn't write.** Everything in Scico exists to make that enforceable.
+{% endhint %}
 
 ## Where to start
 

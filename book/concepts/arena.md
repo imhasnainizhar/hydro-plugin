@@ -1,3 +1,7 @@
+---
+description: The hooks that stop builders from editing, skipping or weakening tests.
+---
+
 # The arena: why tests can't be bent
 
 The only thing that makes "tests pass" meaningful is that the builders can't touch the tests. Scico enforces that with hooks.
@@ -24,6 +28,10 @@ python3 "$(find ~/.claude/plugins -name scico_arena.py | head -n 1)" seal
 ```
 
 Type `SEAL` when asked. The final gate lists every human seal.
+
+{% hint style="warning" %}
+Without a seal, the watchdog puts your edit back on Claude's next tool call.
+{% endhint %}
 
 ## Limits
 

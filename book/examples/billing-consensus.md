@@ -1,6 +1,12 @@
+---
+description: A consensus run where one reviewer blocks and new votes are needed.
+---
+
 # Example: a billing change with consensus
 
+{% hint style="info" %}
 Illustrative. Refund logic is exactly the kind of work consensus is for.
+{% endhint %}
 
 > **You:** `/scico-consensus` then `/scico-mode` Refunds must never exceed what was captured, even with partial captures and retries.
 

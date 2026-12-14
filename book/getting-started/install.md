@@ -1,21 +1,46 @@
+---
+description: Install Scico with two commands and check that its hooks are running.
+---
+
 # Install
 
+{% code title="terminal" %}
 ```bash
 claude plugin marketplace add imhasnainizhar/hydro-plugin && claude plugin install scico@scico
 ```
+{% endcode %}
 
 Scico's hooks need **Python 3**. Check with `python3 --version` (Windows: `python --version`).
 
-| OS | Install Python |
-|---|---|
-| macOS | `xcode-select --install` |
-| Windows | `winget install -e --id Python.Python.3.13` |
-| Ubuntu / Debian | `sudo apt install -y python3` |
-| Fedora | `sudo dnf install -y python3` |
+{% tabs %}
+{% tab title="macOS" %}
+```bash
+xcode-select --install
+```
+{% endtab %}
+{% tab title="Windows" %}
+```bash
+winget install -e --id Python.Python.3.13
+```
+{% endtab %}
+{% tab title="Ubuntu / Debian" %}
+```bash
+sudo apt install -y python3
+```
+{% endtab %}
+{% tab title="Fedora" %}
+```bash
+sudo dnf install -y python3
+```
+{% endtab %}
+{% endtabs %}
 
 ## Check that the hooks run
 
-Start a session and type `/scico-mode`. The hook answers `Scico mode is ON for this session`. If that message never appears, the hooks are not running: Scico still works, but the mode and your rules will **not** survive compaction.
+Start a session and type `/scico-mode`. The hook answers `Scico mode is ON for this session`. 
+{% hint style="warning" %}
+If that message never appears, the hooks are not running. Scico still works, but the mode and your rules will **not** survive compaction.
+{% endhint %}
 
 ## Optional
 

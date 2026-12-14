@@ -1,6 +1,12 @@
+---
+description: Scico mode, consensus, swarm and design skills on one checkout flow.
+---
+
 # Example: everything together, a checkout flow
 
+{% hint style="info" %}
 Illustrative. A payment UI needs design, behavior rules, parallel builders and consensus.
+{% endhint %}
 
 > **You:** `/scico-consensus` then `/scico-mode` Build a checkout: cart summary, coupon field, card payment, confirmation. It has to look calm and trustworthy.
 

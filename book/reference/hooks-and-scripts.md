@@ -1,3 +1,7 @@
+---
+description: Hooks, commands and the limits of the guarantees.
+---
+
 # Hooks and scripts
 
 | Event | Script | Does |
@@ -22,7 +26,10 @@ Human-only, in your own terminal: `scico_arena.py seal`, `scico_consensus.py off
 
 ## Limits
 
-- Scico guards against an agent trying to make tests pass, not an adversary running as the same user.
+{% hint style="warning" %}
+Scico guards against an agent trying to make tests pass, not an adversary running as the same user.
+{% endhint %}
+
 - The guard reads commands, so a program that writes files itself can slip past it; the watchdog checks file contents afterward and is the guarantee.
 - Consensus gates any subagent's PR attempt while any session has it on, and checks local HEAD. Keep the branch you ship checked out.
 - Repo files restored after compaction (ledger, `scico/index.md`) are text anyone with repo write access could edit; review changes to them like code.
