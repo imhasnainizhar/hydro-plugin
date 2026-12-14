@@ -1,7 +1,7 @@
 {
   "name": "scico",
   "displayName": "Scico",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "A full agent team for Claude Code and Claude: Chief orchestrates and decides, Co-Chief prepares the tests and benches, scico-agent delegates build in parallel, then reviewers and a comment hunter check, backed by 44 workflow skills, an opt-in two-reviewer consensus gate for critical work, with the test boundary enforced by hooks.",
   "author": {
     "name": "Hasnain Izhar"
