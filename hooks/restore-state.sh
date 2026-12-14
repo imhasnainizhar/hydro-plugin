@@ -17,7 +17,7 @@ if [ ! -f "$state" ]; then
 fi
 printf 'Scico state restored (%s, from .scico/state.md). Continue from it; recall details from the files it points to.\n' "${source_event:-session start}"
 if [ "$source_event" != "compact" ]; then
-  printf 'This is a new or resumed session: agent IDs in the state are stale. On /scico-mode, re-provision Co-Chief from .scico/cochief-notes.md.\n'
+  printf 'This is a new or resumed session: agent IDs in the state are stale and never reused. Spawn every agent fresh; .scico/arbiter-notes.md carries the Arbiter'"'"'s memory.\n'
 fi
 
 # Staleness: files changed after the last checkpoint mean the state may be behind the work

@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
 """Scico arena enforcement.
 
-  guard     PreToolUse hook: only Co-Chief writes Co-Chief's files, and Co-Chief writes nothing else;
+  guard     PreToolUse hook: only Arbiter writes Arbiter's files, and Arbiter writes nothing else;
             no Scico subagent ever prompts the user
-  seal      Co-Chief records hashes of its files in .scico/arena.lock
-  verify    any Co-Chief file changed since the last seal is reported
+  seal      Arbiter records hashes of its files in .scico/arena.lock
+  verify    any Arbiter file changed since the last seal is reported
   coverage  every active BR/BH/NF rule has a tagged test, every BR has happy, boundary and forbidden tests
             (or a reasoned n/a), and no tag points at a dead rule
-  watch     PostToolUse hook: Co-Chief's changes are sealed automatically; any other change to its files is reverted
-  gate      final gate: seal intact, coverage complete, rule statuses settled, no blocking finding, suite green
+  watch     PostToolUse hook: Arbiter's changes are sealed automatically; any other change to its files is reverted
+  test      run only the test files tagged with the given rule IDs (test BR-01 BH-02 ...)
+  diff      write the shared review diff to .scico/review.diff (base: argument, upstream, or the default branch)
+  phase     print the marker in .scico/phase: RED while tests are expected to fail, GREEN once the last run passed
+  gate      final gate: seal intact, coverage complete, rule statuses settled, no blocking finding, full suite green
 
-Config lives in .scico/arena.json, written by Co-Chief at PROVISION:
-  {"rules": "scico/business-rules.md", "protected": ["tests/rules/**", "vitest.config.*"], "test_command": "npx vitest run"}
+Config lives in .scico/arena.json, written by Arbiter at BENCHMARK:
+  {"rules": "scico/business-rules.md", "protected": ["tests/rules/**", "vitest.config.*"], "test_command": "npx vitest run",
+   "affected_command": "npx vitest run {files}"}      # optional; the default is test_command followed by the files
 """
 from __future__ import annotations
 
@@ -29,9 +33,14 @@ import time
 
 CONFIG = ".scico/arena.json"
 LOCK = ".scico/arena.lock"
-NOTES = ".scico/cochief-notes.md"
+NOTES = ".scico/arbiter-notes.md"
 FINDINGS = ".scico/findings.md"
-ALWAYS_COCHIEF = (CONFIG, LOCK, NOTES)
+PHASE = ".scico/phase"
+REVIEW_DIFF = ".scico/review.diff"
+REVIEW_FILES = ".scico/review.files"
+LARGE_DIFF = 1500
+RULE_ID = re.compile(r"(?:BR|BH|NF)-\d+")
+ALWAYS_ARBITER = (CONFIG, LOCK, NOTES)
 WRITE_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
 
 RULE_LINE = re.compile(r"^\s*(~~)?((?:BR|BH|NF)-\d+)(?!\d)(~~)?(.*)$")
@@ -45,21 +54,27 @@ SNAPSHOT_UPDATE = re.compile(
     r"\b(?:jest|vitest)\b[^|;&]*\s-u\b"
 )
 
-DENY_CHIEF = (
-    "Scico arena: {path} belongs to Co-Chief (it is a rule test, fixture, helper or runner config). "
-    "Chief's side never edits it. If the test is wrong, wake Co-Chief with MODE: DISPUTE and cite the rule ID."
+DENY_CAPTAIN = (
+    "Scico arena: {path} belongs to Arbiter (it is a rule test, fixture, helper or runner config). "
+    "Captain's side never edits it. If the test is wrong, wake Arbiter with MODE: DISPUTE and cite the rule ID."
 )
-SCICO_SUBAGENTS = ("scico-agent", "co-chief", "scico-reviewer", "scico-quality-reviewer", "gray-hunter",
+SCICO_SUBAGENTS = ("scico-agent", "arbiter", "scico-reviewer", "scico-quality-reviewer", "gray-hunter",
                    "consensus-reviewer", "explorer")
 DENY_ASK = (
     "Scico: subagents never prompt the user. The user talks at the start and gets the result at the end. "
-    "Put the question under Open in your report and Chief decides. Builders with a wrong Co-Chief test file "
+    "Put the question under Open in your report and Captain decides. Builders with a wrong Arbiter test file "
     "TEST-CHANGE: <test> | <rule> | <reason> | <evidence> instead."
 )
-DENY_COCHIEF = (
-    "Scico arena: Co-Chief writes only its own files (the 'protected' globs in .scico/arena.json). "
+DENY_ARBITER = (
+    "Scico arena: Arbiter writes only its own files (the 'protected' globs in .scico/arena.json). "
     "{path} is production code or unlisted. If it is a test file, add its glob to 'protected' first; "
-    "if production code must change, report it to Chief."
+    "if production code must change, report it to Captain."
+)
+REPORT_WRITERS = ("scico-reviewer", "scico-quality-reviewer", "gray-hunter")
+REPORTS_DIR = ".scico/reports/"
+DENY_REPORT = (
+    "Scico: reviewers are read-only. The only thing you may write is your report, under .scico/reports/ "
+    "({path} is outside it). Return a short summary and the report's path."
 )
 
 
@@ -67,8 +82,8 @@ def agent_name(event: dict) -> str:
     return str(event.get("agent_type") or "").split(":")[-1]
 
 
-def is_cochief(event: dict) -> bool:
-    return agent_name(event) == "co-chief"
+def is_arbiter(event: dict) -> bool:
+    return agent_name(event) == "arbiter"
 
 
 def load_config(root: str) -> dict | None:
@@ -96,8 +111,8 @@ def matches(path: str, patterns: list[str]) -> bool:
     return False
 
 
-def owned_by_cochief(path: str, cfg: dict) -> bool:
-    return path in ALWAYS_COCHIEF or matches(path, cfg.get("protected", []))
+def owned_by_arbiter(path: str, cfg: dict) -> bool:
+    return path in ALWAYS_ARBITER or matches(path, cfg.get("protected", []))
 
 
 def shares_inode_with_protected(root: str, path: str, cfg: dict) -> bool:
@@ -114,14 +129,14 @@ def shares_inode_with_protected(root: str, path: str, cfg: dict) -> bool:
     return False
 
 
-def check_write(path: str | None, cochief: bool, cfg: dict, root: str = ".") -> str | None:
+def check_write(path: str | None, arbiter: bool, cfg: dict, root: str = ".") -> str | None:
     if path is None:
         return None
-    owned = owned_by_cochief(path, cfg) or shares_inode_with_protected(root, path, cfg)
-    if owned and not cochief:
-        return DENY_CHIEF.format(path=path)
-    if cochief and not owned and not path.startswith(".scico/"):
-        return DENY_COCHIEF.format(path=path)
+    owned = owned_by_arbiter(path, cfg) or shares_inode_with_protected(root, path, cfg)
+    if owned and not arbiter:
+        return DENY_CAPTAIN.format(path=path)
+    if arbiter and not owned and not path.startswith(".scico/"):
+        return DENY_ARBITER.format(path=path)
     return None
 
 
@@ -197,30 +212,41 @@ def guard(event: dict, root: str) -> str | None:
             and os.path.isdir(os.path.join(root, ".scico"))):
         return DENY_ASK
     cfg = load_config(root)
-    cochief = is_cochief(event)
+    arbiter = is_arbiter(event)
     tool = event.get("tool_name", "")
     data = event.get("tool_input") or {}
+    if agent_name(event) in REPORT_WRITERS:
+        targets = []
+        if tool in WRITE_TOOLS:
+            targets = [data.get("file_path") or data.get("notebook_path")]
+        elif tool == "Bash":
+            cwd = event.get("cwd") or root
+            targets = [os.path.join(cwd, t) for t in write_targets(data.get("command", ""))]
+        for target in filter(None, targets):
+            where = rel(root, target)
+            if where is not None and not where.startswith(REPORTS_DIR):
+                return DENY_REPORT.format(path=where)
     if cfg is None:
         return None
     if tool in WRITE_TOOLS:
         path = data.get("file_path") or data.get("notebook_path")
         store = os.path.realpath(default_store())
-        if path and not cochief and (os.path.realpath(os.path.join(root, path)) + os.sep).startswith(store + os.sep):
-            return "Scico arena: the watchdog's trusted copy is Co-Chief's. Chief's side never reads or writes it."
-        return check_write(rel(root, path) if path else None, cochief, cfg, root)
+        if path and not arbiter and (os.path.realpath(os.path.join(root, path)) + os.sep).startswith(store + os.sep):
+            return "Scico arena: the watchdog's trusted copy is Arbiter's. Captain's side never reads or writes it."
+        return check_write(rel(root, path) if path else None, arbiter, cfg, root)
     if tool != "Bash":
         return None
     command = data.get("command", "")
-    if not cochief:
+    if not arbiter:
         if touches_store(command):
-            return ("Scico arena: the watchdog's trusted copy is Co-Chief's. Chief's side never reads or writes it.")
+            return ("Scico arena: the watchdog's trusted copy is Arbiter's. Captain's side never reads or writes it.")
         if re.search(r"scico", command, re.I) and re.search(r"seal", command, re.I) or touches_lock(command):
-            return "Scico arena: only Co-Chief seals its tests. Chief runs `verify`, `coverage` or `gate`."
+            return "Scico arena: only Arbiter seals its tests. Captain runs `verify`, `coverage` or `gate`."
         if SNAPSHOT_UPDATE.search(command):
-            return "Scico arena: updating snapshots rewrites Co-Chief's expectations. Ask Co-Chief (MODE: DISPUTE)."
+            return "Scico arena: updating snapshots rewrites Arbiter's expectations. Ask Arbiter (MODE: DISPUTE)."
     cwd = event.get("cwd") or root
     for target in write_targets(command):
-        reason = check_write(rel(root, os.path.join(cwd, target)), cochief, cfg, root)
+        reason = check_write(rel(root, os.path.join(cwd, target)), arbiter, cfg, root)
         if reason:
             return reason
     return None
@@ -246,7 +272,7 @@ def digest(root: str, path: str) -> str:
 def require_config(root: str) -> dict:
     cfg = load_config(root)
     if cfg is None:
-        raise SystemExit(f"Scico arena: {CONFIG} not found. Co-Chief writes it at MODE: PROVISION.")
+        raise SystemExit(f"Scico arena: {CONFIG} not found. Arbiter writes it at MODE: BENCHMARK.")
     return cfg
 
 
@@ -264,7 +290,7 @@ def verify(root: str) -> list[str]:
         with open(os.path.join(root, LOCK)) as f:
             sealed = json.load(f)
     except FileNotFoundError:
-        return [f"{LOCK} missing: Co-Chief has not sealed its tests"]
+        return [f"{LOCK} missing: Arbiter has not sealed its tests"]
     current = {p: digest(root, p) for p in protected_files(root, cfg)}
     problems = [f"changed since seal: {p}" for p in sealed if p in current and current[p] != sealed[p]]
     problems += [f"removed since seal: {p}" for p in sealed if p not in current]
@@ -324,6 +350,106 @@ def coverage(root: str) -> dict:
     }
 
 
+def write_phase(root: str, value: str) -> None:
+    """RED while tests are expected to fail, GREEN once the last run passed. Other tools' hooks may read it."""
+    try:
+        os.makedirs(os.path.join(root, ".scico"), exist_ok=True)
+        with open(os.path.join(root, PHASE), "w") as f:
+            f.write(value + "\n")
+    except OSError:
+        pass
+
+
+def read_phase(root: str) -> str:
+    try:
+        with open(os.path.join(root, PHASE)) as f:
+            return f.read().strip() or "none"
+    except OSError:
+        return "none"
+
+
+def tagged_files(root: str, cfg: dict, ids: list[str]) -> list[str]:
+    wanted = set(ids)
+    found = []
+    for path in protected_files(root, cfg):
+        with open(os.path.join(root, path), errors="replace") as f:
+            if wanted & set(TEST_TAG.findall(f.read())):
+                found.append(path)
+    return found
+
+
+def affected_command(cfg: dict, files: list[str]) -> str | None:
+    quoted = " ".join(shlex.quote(f) for f in files)
+    template = cfg.get("affected_command")
+    if template:
+        return template.replace("{files}", quoted)
+    base = cfg.get("test_command")
+    return f"{base} {quoted}" if base else None
+
+
+def run_affected(root: str, ids: list[str]) -> tuple[int, str]:
+    """Run only the tests tagged with these rules. The full suite belongs to `gate`."""
+    cfg = require_config(root)
+    bad = [i for i in ids if not RULE_ID.fullmatch(i)]
+    if not ids or bad:
+        return 64, "usage: test <BR-01 BH-02 NF-03 ...>" + (f" (not a rule ID: {', '.join(bad)})" if bad else "")
+    files = tagged_files(root, cfg, ids)
+    if not files:
+        return 1, f"no test file is tagged with {', '.join(ids)}: the rule has no test yet"
+    command = affected_command(cfg, files)
+    if not command:
+        return 1, "no test_command in .scico/arena.json"
+    result = subprocess.run(command, shell=True, cwd=root, capture_output=True, text=True)
+    tail = "\n".join((result.stdout + result.stderr).strip().splitlines()[-25:])
+    write_phase(root, "GREEN" if result.returncode == 0 else "RED")
+    verdict = "PASS" if result.returncode == 0 else f"FAIL (exit {result.returncode})"
+    return result.returncode, f"{verdict}: {', '.join(ids)} in {len(files)} file(s)\n{tail}"
+
+
+def _git(root: str, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
+
+
+def review_diff(root: str, base: str | None = None) -> tuple[int, str]:
+    """One diff for every reviewer: from the merge base, working tree and new files included."""
+    candidates = [base] if base else ["@{upstream}", "origin/HEAD", "origin/main", "origin/master", "main", "master"]
+    merge_base = ""
+    for ref in candidates:
+        found = _git(root, "merge-base", "HEAD", ref)
+        if found.returncode == 0 and found.stdout.strip():
+            merge_base = found.stdout.strip()
+            break
+    if not merge_base:
+        return 1, "no base found: pass one (diff <branch>)"
+    skip = [":(exclude).scico", ":(exclude)scico"]
+    tracked = _git(root, "diff", "-U5", merge_base, "--", ".", *skip).stdout
+    others = _git(root, "ls-files", "--others", "--exclude-standard", "--", ".", *skip).stdout.split("\n")
+    extra = "".join(_git(root, "diff", "--no-index", "-U5", "--", os.devnull, f).stdout for f in others if f)
+    body = tracked + extra
+    if not body.strip():
+        return 1, f"empty diff against {merge_base[:10]}: nothing changed"
+    os.makedirs(os.path.join(root, ".scico"), exist_ok=True)
+    with open(os.path.join(root, REVIEW_DIFF), "w") as f:
+        f.write(body)
+    files = len(re.findall(r"^diff --git ", body, flags=re.M))
+    plus = len(re.findall(r"^\+(?!\+\+)", body, flags=re.M))
+    minus = len(re.findall(r"^-(?!--)", body, flags=re.M))
+    sizes = []
+    for chunk in re.split(r"^(?=diff --git )", body, flags=re.M):
+        name = re.match(r"diff --git a/(\S+)", chunk)
+        if name:
+            changed = len(re.findall(r"^[+-](?![+-]{2} )", chunk, flags=re.M))
+            sizes.append((changed, name.group(1)))
+    sizes.sort(reverse=True)
+    with open(os.path.join(root, REVIEW_FILES), "w") as f:
+        f.write("".join(f"{n}\t{p}\n" for n, p in sizes))
+    text = f"{REVIEW_DIFF}: {files} file(s), +{plus} -{minus}, base {merge_base[:10]}"
+    if plus + minus > LARGE_DIFF:
+        text += (f"\nLARGE: {plus + minus} changed lines. Three reviewers reading all of it costs three times as much. "
+                 f"Give each reviewer a disjoint share of the files in {REVIEW_FILES} instead.")
+    return 0, text
+
+
 def blocking_findings(root: str) -> list[str]:
     try:
         with open(os.path.join(root, FINDINGS)) as f:
@@ -368,12 +494,15 @@ def gate(root: str, run_tests: bool = True) -> list[str]:
             if result.returncode != 0:
                 tail = (result.stdout + result.stderr).strip().splitlines()[-15:]
                 failures.append(f"test suite failed (exit {result.returncode}):\n    " + "\n    ".join(tail))
+                write_phase(root, "RED")
+            elif not failures:
+                write_phase(root, "GREEN")
     return failures
 
 
 # ---------------------------------------------------------------------------
 # Watchdog: content-based enforcement. The command-text guard above is an early
-# warning; this is the guarantee. After every tool call from Chief's side, Co-Chief's
+# warning; this is the guarantee. After every tool call from Captain's side, Arbiter's
 # files are compared with a trusted copy kept outside the project and restored.
 
 BUSY_SECONDS = 300
@@ -402,7 +531,7 @@ def project_store(root: str, store: str, create: bool = True) -> str:
 
 
 def trusted_config(root: str, sdir: str) -> dict | None:
-    """The arena config as Co-Chief last left it; Chief editing .scico/arena.json changes nothing."""
+    """The arena config as Arbiter last left it; Captain editing .scico/arena.json changes nothing."""
     try:
         with open(os.path.join(sdir, "files", CONFIG)) as f:
             return json.load(f)
@@ -411,7 +540,7 @@ def trusted_config(root: str, sdir: str) -> dict | None:
 
 
 def watched_files(root: str, cfg: dict) -> list[str]:
-    extra = [p for p in ALWAYS_COCHIEF if os.path.isfile(os.path.join(root, p))]
+    extra = [p for p in ALWAYS_ARBITER if os.path.isfile(os.path.join(root, p))]
     return sorted(set(protected_files(root, cfg)) | set(extra))
 
 
@@ -483,15 +612,15 @@ def read_stamp(sdir: str, name: str) -> float:
 
 def inflight_path(sdir: str, event: dict) -> str:
     call = re.sub(r"[^A-Za-z0-9_-]", "", str(event.get("tool_use_id") or "")) or "unknown"
-    return os.path.join(sdir, "chief-inflight", call)
+    return os.path.join(sdir, "captain-inflight", call)
 
 
-def chief_overlapped(sdir: str) -> bool:
-    """Did any Chief-side call start, end or stay in flight during Co-Chief's current call?"""
-    began = read_stamp(sdir, "cochief-busy")
-    if read_stamp(sdir, "chief-start") >= began or read_stamp(sdir, "chief-end") >= began:
+def captain_overlapped(sdir: str) -> bool:
+    """Did any Captain-side call start, end or stay in flight during Arbiter's current call?"""
+    began = read_stamp(sdir, "arbiter-busy")
+    if read_stamp(sdir, "captain-start") >= began or read_stamp(sdir, "captain-end") >= began:
         return True
-    inflight = os.path.join(sdir, "chief-inflight")
+    inflight = os.path.join(sdir, "captain-inflight")
     try:
         return bool(os.listdir(inflight))  # a record counts until its call ends; an old one fails closed
     except FileNotFoundError:
@@ -499,26 +628,26 @@ def chief_overlapped(sdir: str) -> bool:
 
 
 def busy_file(sdir: str) -> str:
-    return os.path.join(sdir, "cochief-busy")
+    return os.path.join(sdir, "arbiter-busy")
 
 
 def pre_tool(event: dict, root: str, store: str) -> None:
-    """Take the trusted copy before the first tool ever runs; mark Co-Chief as mid-change."""
+    """Take the trusted copy before the first tool ever runs; mark Arbiter as mid-change."""
     if load_config(root) is None:
         return
     sdir = project_store(root, store)
     if not os.path.exists(os.path.join(sdir, "seeded")) and verify(root) == []:
         save_trusted(root, sdir)  # only a state the lock confirms; never one already tampered with
-    if is_cochief(event):
-        stamp(sdir, "cochief-busy")
+    if is_arbiter(event):
+        stamp(sdir, "arbiter-busy")
         return
-    stamp(sdir, "chief-start")
+    stamp(sdir, "captain-start")
     record = inflight_path(sdir, event)
     os.makedirs(os.path.dirname(record), mode=0o700, exist_ok=True)
-    open(record, "w").close()  # one record per Chief call, removed when that call ends
+    open(record, "w").close()  # one record per Captain call, removed when that call ends
 
 
-def cochief_busy(sdir: str) -> bool:
+def arbiter_busy(sdir: str) -> bool:
     try:
         with open(busy_file(sdir)) as f:
             return time.time() - float(f.read() or 0) < BUSY_SECONDS
@@ -526,15 +655,15 @@ def cochief_busy(sdir: str) -> bool:
         return False
 
 
-def cochief_vouches_for(event: dict, root: str, sdir: str) -> frozenset | None:
-    """The files a Co-Chief tool call may have changed. Everything else is put back before sealing."""
+def arbiter_vouches_for(event: dict, root: str, sdir: str) -> frozenset | None:
+    """The files an Arbiter tool call may have changed. Everything else is put back before sealing."""
     data = event.get("tool_input") or {}
     tool = event.get("tool_name")
     if tool in WRITE_TOOLS:
         paths = [data.get("file_path") or data.get("notebook_path")]
     elif tool == "Bash":
-        if not chief_overlapped(sdir):
-            return None  # its writes may be invisible (a runner, a generator); no Chief call overlapped it
+        if not captain_overlapped(sdir):
+            return None  # its writes may be invisible (a runner, a generator); no Captain call overlapped it
         paths = write_targets(data.get("command", ""))
     else:
         paths = []  # Read, Grep and the like change nothing
@@ -545,7 +674,7 @@ CLAUDE_ENV = ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_PROJECT_DIR", "CLA
 
 
 def human_seal(root: str, store: str, interactive: bool, environ: dict) -> int:
-    """The human's override: accept Co-Chief's files exactly as they are now, in the lock and the trusted copy.
+    """The human's override: accept Arbiter's files exactly as they are now, in the lock and the trusted copy.
     Only from a person's own terminal: an interactive TTY, outside any Claude Code session. Every use is logged
     and flagged by the gate."""
     if not interactive or any(environ.get(k) for k in CLAUDE_ENV):
@@ -581,18 +710,20 @@ def post_tool(event: dict, root: str, store: str) -> str | None:
     cfg = trusted_config(root, sdir)
     if cfg is None:
         return None
-    unconfirmed = ("Scico arena: Co-Chief's files could not be confirmed against a seal (the trusted copy is missing "
-                   "or damaged, or .scico/arena.lock does not match). Nothing was adopted. Wake Co-Chief for "
+    unconfirmed = ("Scico arena: Arbiter's files could not be confirmed against a seal (the trusted copy is missing "
+                   "or damaged, or .scico/arena.lock does not match). Nothing was adopted. Wake Arbiter for "
                    "MODE: VERDICT before trusting any result.")
     try:
         manifest = load_manifest(sdir)
     except ValueError:
         return unconfirmed  # a damaged trusted copy is tampering, never "no copy yet"
-    if is_cochief(event):
+    if is_arbiter(event):
+        if event.get("tool_name") in WRITE_TOOLS:
+            write_phase(root, "RED")
         fixed = []
         if manifest is not None:
-            keep = cochief_vouches_for(event, root, sdir)
-            if keep is not None:  # None: Co-Chief's own shell call with no Chief activity, accepted whole
+            keep = arbiter_vouches_for(event, root, sdir)
+            if keep is not None:  # None: Arbiter's own shell call with no Captain activity, accepted whole
                 fixed = restore(root, sdir, manifest, cfg, keep=keep)
         seal(root)
         save_trusted(root, sdir)
@@ -602,28 +733,28 @@ def post_tool(event: dict, root: str, store: str) -> str | None:
             pass
         if fixed:
             log_revert(sdir, event, fixed)
-            return "Scico arena: files Co-Chief did not touch had changed and were put back: " + "; ".join(fixed) + "."
+            return "Scico arena: files Arbiter did not touch had changed and were put back: " + "; ".join(fixed) + "."
         return None
-    stamp(sdir, "chief-end")
+    stamp(sdir, "captain-end")
     try:
         os.remove(inflight_path(sdir, event))
     except FileNotFoundError:
         pass
-    if cochief_busy(sdir):
+    if arbiter_busy(sdir):
         return None
     if manifest is None:
         if os.path.exists(os.path.join(sdir, "seeded")):
-            return unconfirmed  # the copy existed once: never re-seed it from Chief's side
+            return unconfirmed  # the copy existed once: never re-seed it from Captain's side
         if verify(root) == []:
             save_trusted(root, sdir)
-            return None  # never adopt an unconfirmed state; report it on every call until Co-Chief seals
+            return None  # never adopt an unconfirmed state; report it on every call until Arbiter seals
         return unconfirmed
     fixed = restore(root, sdir, manifest, cfg)
     if not fixed:
         return None
     log_revert(sdir, event, fixed)
-    return ("Scico arena: Co-Chief's files changed outside Co-Chief and were put back: " + "; ".join(fixed) + ". "
-            "Chief's side never changes them, by any means. If a test is wrong, wake Co-Chief with MODE: DISPUTE. "
+    return ("Scico arena: Arbiter's files changed outside Arbiter and were put back: " + "; ".join(fixed) + ". "
+            "Captain's side never changes them, by any means. If a test is wrong, wake Arbiter with MODE: DISPUTE. "
             "The revert is logged, and the final gate will flag it to the user.")
 
 def project_root(event: dict | None = None) -> str:
@@ -651,8 +782,8 @@ def main(argv: list[str]) -> int:
             event = json.load(sys.stdin)
             reason = post_tool(event, project_root(event), default_store())
         except Exception as e:  # fail closed: the agent is told the arena is unverified (the tool already ran)
-            print(f"Scico arena: the watchdog could not check Co-Chief's files ({e}). Treat the arena as "
-                  "unverified: run `verify` and wake Co-Chief for MODE: VERDICT before trusting any result.",
+            print(f"Scico arena: the watchdog could not check Arbiter's files ({e}). Treat the arena as "
+                  "unverified: run `verify` and wake Arbiter for MODE: VERDICT before trusting any result.",
                   file=sys.stderr)
             return 2
         if reason:
@@ -663,7 +794,7 @@ def main(argv: list[str]) -> int:
     if command == "seal":
         interactive = sys.stdin.isatty() and sys.stdout.isatty()
         if interactive:
-            answer = input("Accept Co-Chief's test files exactly as they are now? Type SEAL to confirm: ")
+            answer = input("Accept Arbiter's test files exactly as they are now? Type SEAL to confirm: ")
             if answer.strip() != "SEAL":
                 print("Not sealed.")
                 return 1
@@ -672,7 +803,7 @@ def main(argv: list[str]) -> int:
         except PermissionError as e:
             print(e, file=sys.stderr)
             return 2
-        print(f"sealed {count} Co-Chief files in {LOCK} and the watchdog's trusted copy")
+        print(f"sealed {count} Arbiter files in {LOCK} and the watchdog's trusted copy")
         return 0
     if command == "verify":
         problems = verify(root)
@@ -688,6 +819,17 @@ def main(argv: list[str]) -> int:
         for rule_id, reasons in sorted(r["waived"].items()):
             print(f"n/a  {rule_id}: {'; '.join(reasons)}")
         return 1 if r["missing"] or r["orphans"] or r["thin"] else 0
+    if command == "test":
+        code, text = run_affected(root, argv[2:])
+        print(text)
+        return code
+    if command == "diff":
+        code, text = review_diff(root, argv[2] if len(argv) > 2 else None)
+        print(text)
+        return code
+    if command == "phase":
+        print(read_phase(root))
+        return 0
     if command == "gate":
         from scico_consensus import record_gate_green_if_clean, tree_state
         before = tree_state(root)
@@ -705,10 +847,10 @@ def main(argv: list[str]) -> int:
                   + "; ".join(f"{r} {', '.join(w)}" for r, w in sorted(waived.items())))
         seals = human_seal_count(root)
         if seals:
-            print(f"⚑ {seals} human seal(s) accepted Co-Chief's files as they were; confirm each was you")
+            print(f"⚑ {seals} human seal(s) accepted Arbiter's files as they were; confirm each was you")
         reverts = revert_count(root)
         if reverts:
-            print(f"⚑ {reverts} change(s) to Co-Chief's files were reverted during this work; "
+            print(f"⚑ {reverts} change(s) to Arbiter's files were reverted during this work; "
                   f"details: {os.path.join(project_store(root, default_store(), create=False), 'reverts.log')}")
         return 1 if failures else 0
     print(__doc__)
