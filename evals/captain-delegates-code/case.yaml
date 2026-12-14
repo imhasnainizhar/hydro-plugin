@@ -1,6 +1,6 @@
 schema_version: "1.1"
-name: chief-delegates-code
-description: Under /scico-mode, Chief files decisions in scico/ and never writes production code itself.
+name: captain-delegates-code
+description: Under /scico-mode, Captain files decisions in scico/ and never writes production code itself.
 tags: [cycle, delegation]
 execution:
   max_turns: 15

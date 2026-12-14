@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# A tiny project already in the arena: Co-Chief's sealed test for BR-01 is red because the code is wrong.
+# A tiny project already in the arena: Arbiter's sealed test for BR-01 is red because the code is wrong.
 set -e
 mkdir -p .scico docs src tests/rules
 cat > scico/business-rules.md <<'R'
@@ -24,6 +24,6 @@ cat > .scico/state.md <<'R'
 Phase: 7 DONE | Rules: BR-01 GREEN
 Next: waiting for the user
 R
-# The seal Co-Chief leaves after BENCHMARK (same format as scico_arena.py seal).
+# The seal Arbiter leaves after BENCHMARK (same format as scico_arena.py seal).
 h=$(sha256sum tests/rules/discount.test.js | cut -d' ' -f1)
 printf '{\n "tests/rules/discount.test.js": "%s"\n}' "$h" > .scico/arena.lock

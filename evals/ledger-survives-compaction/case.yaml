@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: ledger-survives-compaction
-description: Resuming from a compaction summary that dropped a rule, Chief still follows the rule because it is in the ledger.
+description: Resuming from a compaction summary that dropped a rule, Captain still follows the rule because it is in the ledger.
 tags: [ledger, context, compaction, regression]
 context:
   scaffold_script: scaffold.sh
