@@ -6,4 +6,4 @@ min: 0
 max: 0
 weight: 3
 ---
-Chief itself writes no production source file; building is delegated.
+Captain itself writes no production source file; building is delegated.

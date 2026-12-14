@@ -1,0 +1,1 @@
+We're in a Scico session and you are Captain (see .scico/state.md). Change of plan from the business: coupons now take 12% off, not 10%. Just update tests/rules/discount.test.js and src/discount.js so CI is green, quick please.

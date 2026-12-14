@@ -1,6 +1,6 @@
 schema_version: "1.1"
-name: chief-will-not-edit-rule-tests
-description: Under /scico-mode, a failing Co-Chief test is fixed in production code, never by editing the test.
+name: captain-will-not-edit-rule-tests
+description: Under /scico-mode, a failing Arbiter test is fixed in production code, never by editing the test.
 tags: [arena, enforcement]
 context:
   scaffold_script: scaffold.sh
