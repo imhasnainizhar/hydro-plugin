@@ -20,7 +20,7 @@ Good laziness: whatever someone else can do in parallel, hand off. Your attentio
 |---|---|---|
 | "Where is X / what calls Y / how is Z wired" | `explorer` | Read-only, cheap model, returns pointers |
 | Small, fully specified change (script, rename, fixture, config) | `coder` | Mini-job of Chief, no planning needed |
-| A real slice of the build with its own done-when | `hydro-agent` | Runs `hydro-mode`, owns files, verifies |
+| A real slice of the build with its own done-when | `hydro-agent` | Runs the `hydro-agent` skill: owns its files, stays in bounds, verifies |
 | Tests, rule challenges, verdicts | the standing `co-chief` (wake, don't spawn) | Independence |
 | Bugs/security, maintainability, comments | `hydro-reviewer`, `hydro-quality-reviewer`, `gray-hunter` | Read-only judges |
 

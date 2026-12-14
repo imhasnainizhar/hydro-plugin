@@ -14,7 +14,7 @@ Plus 43 skills for thinking, building, reviewing, designing and shipping.
 claude plugin marketplace add imhasnainizhar/hydro-plugin && claude plugin install hydro@hydro-marketplace
 ```
 
-Then type `/hydro` in a Claude Code session.
+Then type `/hydro-mode` in a Claude Code session.
 
 Hydro's hooks need Python 3. Check with `python3 --version` (Windows: `python --version`); if it's missing, install it with your OS's built-in tool:
 
@@ -27,7 +27,7 @@ Hydro's hooks need Python 3. Check with `python3 --version` (Windows: `python --
 
 ## How it works
 
-`/hydro` starts the cycle. Full walkthrough: [skills/hydro/README.md](skills/hydro/README.md).
+`/hydro-mode` starts the cycle. Full walkthrough: [skills/hydro-mode/README.md](skills/hydro-mode/README.md).
 
 ```
 1 RULES ─► 2 TESTS ─► 3 BUILD (TDD) ─► 4 VERDICT ─► 5 REVIEW ─► 6 REFACTOR ─► 7 FINAL GATE
@@ -50,9 +50,9 @@ UI and design work: [skills/design/README.md](skills/design/README.md).
 
 | Agent | Role | Preloaded skills | Skills it drives |
 |---|---|---|---|
-| [chief](agents/chief.md) | Main chat under `/hydro`. Plans, writes business rules and the data model, designs, writes the main code, delegates and runs the cycle | — | [hydro](skills/hydro/SKILL.md), [arena-of-legends](skills/arena-of-legends/SKILL.md), [model-the-business](skills/model-the-business/SKILL.md), [model-the-data](skills/model-the-data/SKILL.md), [architect](skills/architect/SKILL.md), [get-lazy](skills/get-lazy/SKILL.md), [hydro-swarm](skills/hydro-swarm/SKILL.md), [recipe-pls](skills/recipe-pls/SKILL.md) |
+| [chief](agents/chief.md) | Main chat under `/hydro-mode`. Plans, writes business rules and the data model, designs, writes the main code, delegates and runs the cycle | — | [hydro-mode](skills/hydro-mode/SKILL.md), [arena-of-legends](skills/arena-of-legends/SKILL.md), [model-the-business](skills/model-the-business/SKILL.md), [model-the-data](skills/model-the-data/SKILL.md), [architect](skills/architect/SKILL.md), [get-lazy](skills/get-lazy/SKILL.md), [hydro-swarm](skills/hydro-swarm/SKILL.md), [recipe-pls](skills/recipe-pls/SKILL.md) |
 | [co-chief](agents/co-chief.md) | Standing side agent. Challenges rules, writes behavior tests from them, returns verdicts. Tests only | [arena-of-legends](skills/arena-of-legends/SKILL.md), [hydro-no-peeking-under-the-hood](skills/hydro-no-peeking-under-the-hood/SKILL.md), [tdd](skills/tdd/SKILL.md), [interrogate](skills/interrogate/SKILL.md) | — |
-| [hydro-agent](agents/hydro-agent.md) | Chief's delegate for a real slice of the build | [hydro-mode](skills/hydro-mode/SKILL.md), [tdd](skills/tdd/SKILL.md), [hydro-no-peeking-under-the-hood](skills/hydro-no-peeking-under-the-hood/SKILL.md), [hydro-secure-context-from-monster](skills/hydro-secure-context-from-monster/SKILL.md) | [typescript-best-practices](skills/typescript-best-practices/SKILL.md), [rust-best-practices](skills/rust-best-practices/SKILL.md), [rust-analyzer](skills/rust-analyzer/SKILL.md), [deslop](skills/deslop/SKILL.md) |
+| [hydro-agent](agents/hydro-agent.md) | Chief's delegate for a real slice of the build | [hydro-agent](skills/hydro-agent/SKILL.md), [tdd](skills/tdd/SKILL.md), [hydro-no-peeking-under-the-hood](skills/hydro-no-peeking-under-the-hood/SKILL.md), [hydro-secure-context-from-monster](skills/hydro-secure-context-from-monster/SKILL.md) | [typescript-best-practices](skills/typescript-best-practices/SKILL.md), [rust-best-practices](skills/rust-best-practices/SKILL.md), [rust-analyzer](skills/rust-analyzer/SKILL.md), [deslop](skills/deslop/SKILL.md) |
 | [coder](agents/coder.md) | Small, fully specified side jobs (scripts, renames, fixtures) | [deslop](skills/deslop/SKILL.md) | — |
 | [explorer](agents/explorer.md) | Read-only search of the codebase and the web (design trends, docs). Haiku | — | — |
 | [hydro-reviewer](agents/hydro-reviewer.md) | Bugs, security, broken rules. Read-only | [hydro-review](skills/hydro-review/SKILL.md), [hydro-secure-context-from-monster](skills/hydro-secure-context-from-monster/SKILL.md) | — |
@@ -84,9 +84,9 @@ To give a subagent a skill it can't load, ask Chief to name it in the brief to h
 
 | Skill | What it does |
 |---|---|
-| [hydro](skills/hydro/SKILL.md) | Entry point: the self-cycling, test-gated dev workflow (rules → tests → TDD → verdict → review → refactor → gate) |
+| [hydro-mode](skills/hydro-mode/SKILL.md) | Entry point: the self-cycling, test-gated dev workflow (rules → tests → TDD → verdict → review → refactor → gate) |
 | [arena-of-legends](skills/arena-of-legends/SKILL.md) | The law: who writes code, who writes tests, rounds, modes, disputes, verdict states |
-| [hydro-mode](skills/hydro-mode/SKILL.md) | How a delegate accepts a brief, builds, verifies and reports |
+| [hydro-agent](skills/hydro-agent/SKILL.md) | Keeps a delegate inside its boundary: accepts a brief, owns only its files, builds, verifies and reports |
 | [get-lazy](skills/get-lazy/SKILL.md) | Delegate one job to the right agent with a standalone brief |
 | [hydro-swarm](skills/hydro-swarm/SKILL.md) | Run a fleet of workers: partition, race, gauntlet or scout |
 

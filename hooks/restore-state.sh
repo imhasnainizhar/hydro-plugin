@@ -17,7 +17,7 @@ if [ ! -f "$state" ]; then
 fi
 printf 'Hydro state restored (%s, from .hydro/state.md). Continue from it; recall details from the files it points to.\n' "${source_event:-session start}"
 if [ "$source_event" != "compact" ]; then
-  printf 'This is a new or resumed session: agent IDs in the state are stale. On /hydro, re-provision Co-Chief from .hydro/cochief-notes.md.\n'
+  printf 'This is a new or resumed session: agent IDs in the state are stale. On /hydro-mode, re-provision Co-Chief from .hydro/cochief-notes.md.\n'
 fi
 
 # Staleness: files changed after the last checkpoint mean the state may be behind the work

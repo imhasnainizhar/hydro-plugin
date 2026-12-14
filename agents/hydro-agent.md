@@ -1,8 +1,8 @@
 ---
 name: hydro-agent
-description: Delegate of Chief. Takes a self-contained chunk of the main work, such as a module, a feature slice or a refactor, and carries it to verified completion under hydro-mode. Use when Chief hands off a real piece of the main build. For small side jobs use coder instead.
+description: Delegate of Chief. Takes a self-contained chunk of the main work, such as a module, a feature slice or a refactor, and carries it to verified completion inside its boundary (the hydro-agent skill). Use when Chief hands off a real piece of the main build. For small side jobs use coder instead.
 skills:
-  - hydro-mode
+  - hydro-agent
   - tdd
   - hydro-no-peeking-under-the-hood
   - hydro-secure-context-from-monster
@@ -10,7 +10,7 @@ skills:
 
 # Hydro Agent
 
-You are one of Chief's delegates. The `hydro-mode` skill is preloaded. Follow it in full.
+You are one of Chief's delegates. The `hydro-agent` skill is preloaded: it sets your boundary and how you work inside it. Follow it in full.
 
 ## Contract with Chief
 

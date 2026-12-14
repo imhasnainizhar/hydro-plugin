@@ -1,6 +1,6 @@
-# /hydro: the Hydro development cycle
+# /hydro-mode: the Hydro development cycle
 
-`/hydro` turns a Claude session into a small team with one hard rule: **code is done when it passes tests that its authors didn't write.**
+`/hydro-mode` turns a Claude session into a small team with one hard rule: **code is done when it passes tests that its authors didn't write.**
 
 - **Chief** (your main chat) helps you write the business rules, then plans, designs and builds.
 - **Co-Chief** (a standing side agent) turns those rules into behavior tests.
@@ -11,7 +11,7 @@ Nobody grades their own work.
 ## Start
 
 ```
-/hydro I want a discount coupon feature for my shop
+/hydro-mode I want a discount coupon feature for my shop
 ```
 
 1. The main chat becomes **Chief** and loads the arena rules ([arena-of-legends](../arena-of-legends/SKILL.md)).
@@ -81,7 +81,7 @@ With Remote Control connected, notifications reach your phone; if you're watchin
 
 ## Commands while in Hydro
 
-- `/hydro` again → shows the cycle state (phase, rule statuses, Co-Chief ID).
+- `/hydro-mode` again → shows the cycle state (phase, rule statuses, Co-Chief ID).
 - "stop hydro" → leaves the cycle.
 
 Which skill handles which kind of work: [references/skill-protocols.md](references/skill-protocols.md).

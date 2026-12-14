@@ -77,7 +77,7 @@ Never mock the unit under test, and never mock types you don't own when a fake o
 
 ## In the Hydro cycle
 
-TDD is how Chief, hydro-agents and coders build in phase 3 of `/hydro`. Two loops run together:
+TDD is how Chief, hydro-agents and coders build in phase 3 of `/hydro-mode`. Two loops run together:
 - **Outer loop:** Co-Chief's behavior tests for a rule are already red against the interface stubs. Pick one and replace its stub's `NotImplemented` with the smallest real code that passes.
 - **Inner loop:** for the internals that need it (parsers, helpers, adapters), write your own red → green → refactor tests.
 
