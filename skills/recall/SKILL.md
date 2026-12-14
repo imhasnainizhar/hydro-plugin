@@ -17,7 +17,7 @@ Before deciding, check whether it was already decided. Re-deriving wastes time; 
 ## Sources, in order
 
 1. **Project instructions:** CLAUDE.md, AGENTS.md, memory files.
-2. **Hydro docs:** `docs/business-rules.md`, `docs/decisions.md` (and superseding rows), `docs/incidents/`.
+2. **Scico docs:** `scico/business-rules.md`, `scico/design-decisions.md` (and superseding rows), `docs/incidents/`.
 3. **Git:**
    - `git log --oneline -20 -- <path>`: recent history of the area
    - `git log -S '<term>' --oneline`: when a symbol appeared or vanished

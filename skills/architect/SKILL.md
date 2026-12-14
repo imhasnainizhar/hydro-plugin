@@ -28,11 +28,11 @@ The shape of the code is decided once, early, and cheaply. Decide it on purpose.
 
 Present it as code stubs plus a diagram, and get agreement before writing bodies.
 
-## In Hydro: the interface contract
+## In Scico: the interface contract
 
 Before each BENCHMARK, publish the part of the sketch that Co-Chief may see:
 
-- `docs/interface.md`: for each entry point a rule is observed through, its signature, inputs, outputs, error types, and the rule IDs it serves. Signatures and errors only, no design reasoning, no plan.
+- `scico/interface-contract.md`: for each entry point a rule is observed through, its signature, inputs, outputs, error types, and the rule IDs it serves. Signatures and errors only, no design reasoning, no plan.
 - Stub code at the real paths, with bodies that only throw `NotImplemented` (`throw new Error('NotImplemented')`, `todo!()`, `raise NotImplementedError`).
 
 The stubs are TDD's first "smallest code": Co-Chief's tests compile against them and fail on assertions. Changing a published signature later is a contract change: log it, and Co-Chief updates the tests that use it.

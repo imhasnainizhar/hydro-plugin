@@ -1,0 +1,594 @@
+import json
+import os
+import sys
+import tempfile
+import time
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import scico_arena as arena  # noqa: E402
+
+RULES = """# Rules
+BR-01  Actor: customer. A coupon applies once per order.
+BR-02  Actor: system. Expired coupons are rejected.
+~~BR-03~~ replaced by BR-04
+BR-04  Actor: system. Discount never exceeds the subtotal.
+BH-01  The user sees "Coupon expired" after an expired code.
+NF-01  Applying a coupon responds in under 300 ms at p95.
+BR-05  ASSUMED 2026-12-13: coupon codes are case-insensitive.
+BR-06  DEFERRED by user 2026-12-13: stacking coupons.
+"""
+
+ALL_TAGGED = """// rule: BR-01 [happy]
+// rule: BR-01 [boundary, forbidden]
+// rule: BR-02 [happy]
+// rule: BR-02 [boundary]
+// rule: BR-02 [forbidden]
+// rule: BR-04 [happy, boundary, forbidden]
+// behavior: BH-01
+// nfr: NF-01
+// rule: BR-05 [happy, forbidden]
+// rule: BR-05 [boundary n/a: case folding has no limit]
+"""
+
+
+def without(text, *needles):
+    return "".join(line for line in text.splitlines(True) if not any(n in line for n in needles))
+
+
+def project(rules=RULES, test=ALL_TAGGED, findings=None, test_command=None):
+    root = tempfile.mkdtemp()
+    os.makedirs(os.path.join(root, ".scico"))
+    os.makedirs(os.path.join(root, "docs"))
+    os.makedirs(os.path.join(root, "tests", "rules"))
+    os.makedirs(os.path.join(root, "src"))
+    cfg = {"rules": "scico/business-rules.md", "protected": ["tests/rules/**", "vitest.config.*"]}
+    if test_command:
+        cfg["test_command"] = test_command
+    write(root, ".scico/arena.json", json.dumps(cfg))
+    write(root, "scico/business-rules.md", rules)
+    write(root, "tests/rules/coupon.test.ts", test)
+    write(root, "src/coupon.ts", "export const x = 1\n")
+    if findings is not None:
+        write(root, ".scico/findings.md", findings)
+    return root
+
+
+def write(root, rel, text):
+    path = os.path.join(root, rel)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
+        f.write(text)
+
+
+def edit(root, rel, agent_type=None, tool="Edit"):
+    event = {"tool_name": tool, "tool_input": {"file_path": os.path.join(root, rel)}, "cwd": root}
+    if agent_type:
+        event["agent_type"] = agent_type
+        event["agent_id"] = "a1"
+    return arena.guard(event, root)
+
+
+def bash(root, command, agent_type=None):
+    event = {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": root}
+    if agent_type:
+        event["agent_type"] = agent_type
+        event["agent_id"] = "a1"
+    return arena.guard(event, root)
+
+
+class Guard(unittest.TestCase):
+    def setUp(self):
+        self.root = project()
+
+    def test_chief_cannot_edit_cochief_test(self):
+        self.assertIsNotNone(edit(self.root, "tests/rules/coupon.test.ts"))
+
+    def test_delegate_cannot_write_cochief_test(self):
+        self.assertIsNotNone(edit(self.root, "tests/rules/new.test.ts", "scico:scico-agent", "Write"))
+
+    def test_chief_cannot_edit_runner_config(self):
+        self.assertIsNotNone(edit(self.root, "vitest.config.ts"))
+
+    def test_chief_cannot_edit_arena_files(self):
+        self.assertIsNotNone(edit(self.root, ".scico/arena.json"))
+        self.assertIsNotNone(edit(self.root, ".scico/arena.lock", tool="Write"))
+
+    def test_chief_may_edit_production_code(self):
+        self.assertIsNone(edit(self.root, "src/coupon.ts"))
+
+    def test_cochief_may_edit_its_tests(self):
+        self.assertIsNone(edit(self.root, "tests/rules/coupon.test.ts", "scico:co-chief"))
+
+    def test_cochief_cannot_edit_production_code(self):
+        self.assertIsNotNone(edit(self.root, "src/coupon.ts", "scico:co-chief"))
+
+    def test_cochief_may_write_its_notes(self):
+        self.assertIsNone(edit(self.root, ".scico/cochief-notes.md", "scico:co-chief", "Write"))
+
+    def test_no_arena_means_no_guard(self):
+        os.remove(os.path.join(self.root, ".scico/arena.json"))
+        self.assertIsNone(edit(self.root, "tests/rules/coupon.test.ts"))
+
+    def test_cochief_may_create_arena_config(self):
+        os.remove(os.path.join(self.root, ".scico/arena.json"))
+        self.assertIsNone(edit(self.root, ".scico/arena.json", "scico:co-chief", "Write"))
+
+    def test_bash_sed_on_cochief_test_blocked_for_chief(self):
+        self.assertIsNotNone(bash(self.root, "sed -i 's/5/6/' tests/rules/coupon.test.ts"))
+
+    def test_bash_redirect_into_cochief_test_blocked_for_chief(self):
+        self.assertIsNotNone(bash(self.root, "echo x > tests/rules/coupon.test.ts"))
+
+    def test_bash_git_restore_of_cochief_test_blocked(self):
+        self.assertIsNotNone(bash(self.root, "git checkout -- tests/rules/coupon.test.ts"))
+
+    def test_bash_snapshot_update_blocked_for_chief(self):
+        self.assertIsNotNone(bash(self.root, "npx vitest run -u"))
+        self.assertIsNotNone(bash(self.root, "npx jest --updateSnapshot"))
+
+    def test_bash_seal_blocked_for_chief(self):
+        self.assertIsNotNone(bash(self.root, "python3 scripts/scico_arena.py seal"))
+
+    def test_bash_reading_and_running_tests_allowed(self):
+        self.assertIsNone(bash(self.root, "cat tests/rules/coupon.test.ts | head"))
+        self.assertIsNone(bash(self.root, "npx vitest run tests/rules"))
+
+    def test_bash_cochief_sed_on_production_blocked(self):
+        self.assertIsNotNone(bash(self.root, "sed -i 's/1/2/' src/coupon.ts", "scico:co-chief"))
+
+    def test_bash_cochief_may_seal(self):
+        self.assertIsNone(bash(self.root, "python3 scripts/scico_arena.py seal", "scico:co-chief"))
+
+    def test_bash_seal_in_any_spelling_blocked_for_chief(self):
+        self.assertIsNotNone(bash(self.root, "python3 -c 'import scico_arena; scico_arena.seal(\".\")'"))
+        self.assertIsNotNone(bash(self.root, "S=seal; python3 scripts/scico_arena.py $S"))
+        self.assertIsNotNone(bash(self.root, "python3 - <<'EOF'\nopen('.scico/arena.lock','w').write('{}')\nEOF"))
+
+    def test_edit_through_symlink_to_cochief_test_blocked(self):
+        link = os.path.join(self.root, "src", "alias.ts")
+        os.symlink(os.path.join(self.root, "tests/rules/coupon.test.ts"), link)
+        self.assertIsNotNone(edit(self.root, "src/alias.ts"))
+
+    def test_dotdot_path_into_cochief_test_blocked(self):
+        self.assertIsNotNone(edit(self.root, "src/../tests/rules/coupon.test.ts"))
+
+    def test_bash_symlink_into_protected_blocked_for_chief(self):
+        self.assertIsNotNone(bash(self.root, "ln -s ../tests/rules/coupon.test.ts src/alias.ts"))
+
+    def test_bash_hard_link_of_protected_blocked_for_chief(self):
+        self.assertIsNotNone(bash(self.root, "ln tests/rules/coupon.test.ts src/alias.ts"))
+        self.assertIsNotNone(bash(self.root, "cp -l tests/rules/coupon.test.ts src/alias.ts"))
+        self.assertIsNotNone(bash(self.root, "ln -t src tests/rules/coupon.test.ts"))
+
+    def test_edit_existing_hard_link_to_protected_blocked(self):
+        os.link(os.path.join(self.root, "tests/rules/coupon.test.ts"), os.path.join(self.root, "src/alias.ts"))
+        self.assertIsNotNone(edit(self.root, "src/alias.ts"))
+
+    def test_lock_mentioned_after_harmless_command_blocked(self):
+        self.assertIsNotNone(bash(self.root, "cat README.md; python3 -c \"open('.scico/arena.lock','w')\""))
+        self.assertIsNotNone(bash(self.root, "git checkout -- .scico/arena.lock"))
+
+    def test_reading_lock_allowed(self):
+        self.assertIsNone(bash(self.root, "cat .scico/arena.lock"))
+        self.assertIsNone(bash(self.root, "jq . .scico/arena.lock"))
+        self.assertIsNone(bash(self.root, "git diff .scico/arena.lock"))
+
+    def test_lock_with_any_shell_metacharacter_blocked(self):
+        for cmd in [
+            "cat .scico/arena.lock & python3 -c 'open(\".scico/arena.lock\",\"w\")'",
+            "diff <(echo x) .scico/arena.lock",
+            "cat .scico/arena.lock >(tee .scico/arena.lock)",
+            "{ cat .scico/arena.lock; }",
+            "cat $LOCK .scico/arena.lock",
+            "cat .scico/arena.lock | jq .",
+        ]:
+            self.assertIsNotNone(bash(self.root, cmd), cmd)
+
+    def test_git_with_options_on_lock_blocked(self):
+        self.assertIsNotNone(bash(self.root, "git diff --output=.scico/arena.lock HEAD"))
+        self.assertIsNotNone(bash(self.root, "git show -o .scico/arena.lock"))
+
+    def test_seal_with_glob_name_blocked(self):
+        self.assertIsNotNone(bash(self.root, "python3 scripts/scico_ar*.py seal"))
+
+    def test_deny_message_teaches(self):
+        msg = edit(self.root, "tests/rules/coupon.test.ts")
+        self.assertIn("DISPUTE", msg)
+
+
+class Seal(unittest.TestCase):
+    def test_clean_after_seal(self):
+        root = project()
+        arena.seal(root)
+        self.assertEqual(arena.verify(root), [])
+
+    def test_detects_tampered_test(self):
+        root = project()
+        arena.seal(root)
+        write(root, "tests/rules/coupon.test.ts", "// rule: BR-01\n")
+        self.assertEqual(len(arena.verify(root)), 1)
+
+    def test_detects_added_and_removed_files(self):
+        root = project()
+        arena.seal(root)
+        write(root, "tests/rules/extra.test.ts", "x")
+        os.remove(os.path.join(root, "tests/rules/coupon.test.ts"))
+        self.assertEqual(len(arena.verify(root)), 2)
+
+    def test_unsealed_arena_is_a_failure(self):
+        self.assertNotEqual(arena.verify(project()), [])
+
+
+class Coverage(unittest.TestCase):
+    def test_all_active_rules_covered(self):
+        report = arena.coverage(project())
+        self.assertEqual(report["missing"], [])
+        self.assertEqual(report["orphans"], [])
+
+    def test_missing_rule(self):
+        report = arena.coverage(project(test=without(ALL_TAGGED, "BR-02")))
+        self.assertEqual(report["missing"], ["BR-02"])
+
+    def test_deferred_and_deprecated_are_not_missing(self):
+        report = arena.coverage(project())
+        self.assertNotIn("BR-06", report["missing"])
+        self.assertNotIn("BR-03", report["missing"])
+
+    def test_tag_to_deprecated_or_unknown_rule_is_orphan(self):
+        report = arena.coverage(project(test=ALL_TAGGED + "// rule: BR-03\n// rule: BR-99\n"))
+        self.assertEqual(sorted(report["orphans"]), ["BR-03", "BR-99"])
+
+    def test_assumed_rules_listed_for_confirmation(self):
+        self.assertEqual(arena.coverage(project())["assumed"], ["BR-05"])
+
+    def test_fully_typed_rules_are_not_thin(self):
+        self.assertEqual(arena.coverage(project())["thin"], {})
+
+    def test_rule_without_boundary_or_forbidden_test_is_thin(self):
+        report = arena.coverage(project(test=without(ALL_TAGGED, "BR-02 [boundary]", "BR-02 [forbidden]")))
+        self.assertEqual(report["thin"], {"BR-02": ["boundary", "forbidden"]})
+        self.assertNotIn("BR-02", report["missing"])
+
+    def test_untyped_tag_proves_the_rule_is_tested_but_not_its_edges(self):
+        report = arena.coverage(project(test=without(ALL_TAGGED, "BR-04") + "// rule: BR-04\n"))
+        self.assertEqual(report["thin"], {"BR-04": ["happy", "boundary", "forbidden"]})
+        self.assertNotIn("BR-04", report["missing"])
+
+    def test_waiver_with_a_reason_counts_and_is_listed(self):
+        report = arena.coverage(project())
+        self.assertEqual(report["waived"], {"BR-05": ["boundary: case folding has no limit"]})
+
+    def test_waiver_without_a_reason_does_not_count(self):
+        test = without(ALL_TAGGED, "BR-05 [boundary") + "// rule: BR-05 [boundary n/a]\n"
+        self.assertEqual(arena.coverage(project(test=test))["thin"], {"BR-05": ["boundary"]})
+
+    def test_behaviors_and_quality_bars_need_no_kinds(self):
+        thin = arena.coverage(project(test=ALL_TAGGED.replace("// behavior: BH-01", "// behavior: BH-01 [happy]")))["thin"]
+        self.assertNotIn("BH-01", thin)
+        self.assertNotIn("NF-01", thin)
+
+
+FINDINGS_HEADER = "| id | source | severity | location | claim | status | decided |\n|---|---|---|---|---|---|---|\n"
+
+
+class Gate(unittest.TestCase):
+    def sealed(self, **kw):
+        root = project(**kw)
+        arena.seal(root)
+        return root
+
+    def test_green_project_passes(self):
+        self.assertEqual(arena.gate(self.sealed(test_command="true")), [])
+
+    def test_failing_suite_fails_gate(self):
+        self.assertTrue(arena.gate(self.sealed(test_command="false")))
+
+    def test_missing_rule_fails_gate(self):
+        root = self.sealed(test=without(ALL_TAGGED, "BR-02"))
+        self.assertTrue(any("BR-02" in f for f in arena.gate(root, run_tests=False)))
+
+    def test_rule_missing_an_edge_kind_fails_gate(self):
+        root = self.sealed(test=without(ALL_TAGGED, "BR-01 [boundary, forbidden]"))
+        failures = arena.gate(root, run_tests=False)
+        self.assertTrue(any("BR-01" in f and "boundary" in f and "forbidden" in f for f in failures))
+
+    def test_open_bug_finding_fails_gate(self):
+        f = FINDINGS_HEADER + "| F-1 | scico-reviewer | bug | src/coupon.ts:1 | x | open | — |\n"
+        self.assertTrue(arena.gate(self.sealed(findings=f), run_tests=False))
+
+    def test_open_blocker_quality_finding_fails_gate(self):
+        f = FINDINGS_HEADER + "| F-2 | scico-quality-reviewer | blocker | src/a.ts:1 | x | open | — |\n"
+        self.assertTrue(arena.gate(self.sealed(findings=f), run_tests=False))
+
+    def test_fixed_or_minor_findings_pass(self):
+        f = FINDINGS_HEADER + (
+            "| F-1 | scico-reviewer | critical | a:1 | x | fixed | chief |\n"
+            "| F-2 | scico-reviewer | nit | a:2 | y | open | — |\n"
+        )
+        self.assertEqual(arena.gate(self.sealed(findings=f), run_tests=False), [])
+
+    def test_observed_or_needs_review_rule_fails_gate(self):
+        rules = RULES + "BR-07  OBSERVED: totals round half-up.\n"
+        root = self.sealed(rules=rules, test=ALL_TAGGED + "// rule: BR-07\n")
+        self.assertTrue(any("BR-07" in f for f in arena.gate(root, run_tests=False)))
+
+    def test_tampered_tests_fail_gate(self):
+        root = self.sealed()
+        write(root, "tests/rules/coupon.test.ts", ALL_TAGGED + "// weakened\n")
+        self.assertTrue(arena.gate(root, run_tests=False))
+
+
+
+def post(root, store, agent_type=None, tool="Bash"):
+    event = {"tool_name": tool, "tool_input": {"command": "x"}, "cwd": root, "session_id": "s1"}
+    if agent_type:
+        event["agent_type"] = agent_type
+        event["agent_id"] = "a1"
+    return arena.post_tool(event, root, store)
+
+
+def read(root, rel_path):
+    with open(os.path.join(root, rel_path)) as f:
+        return f.read()
+
+
+class Watchdog(unittest.TestCase):
+    """Content-based enforcement: whatever command ran, Co-Chief's files end up as Co-Chief left them."""
+
+    def setUp(self):
+        self.root = project()
+        self.store = tempfile.mkdtemp()
+        self.assertIsNone(post(self.root, self.store, "scico:co-chief", "Write"))  # Co-Chief's first write seeds the store
+
+    def test_cochief_change_is_sealed_automatically(self):
+        write(self.root, "tests/rules/coupon.test.ts", ALL_TAGGED + "// rule: BR-02 more\n")
+        event = {"tool_name": "Edit", "agent_type": "scico:co-chief", "agent_id": "a1", "cwd": self.root,
+                 "tool_input": {"file_path": os.path.join(self.root, "tests/rules/coupon.test.ts")}}
+        self.assertIsNone(arena.post_tool(event, self.root, self.store))
+        self.assertEqual(arena.verify(self.root), [])
+
+    def test_chief_tamper_by_any_means_is_reverted(self):
+        write(self.root, "tests/rules/coupon.test.ts", "// weakened\n")
+        reason = post(self.root, self.store)
+        self.assertIn("tests/rules/coupon.test.ts", reason)
+        self.assertEqual(read(self.root, "tests/rules/coupon.test.ts"), ALL_TAGGED)
+        self.assertEqual(arena.revert_count(self.root, self.store), 1)
+
+    def test_chief_added_test_file_is_removed(self):
+        write(self.root, "tests/rules/fake.test.ts", "// rule: BR-02\n")
+        self.assertIsNotNone(post(self.root, self.store, "scico:scico-agent"))
+        self.assertFalse(os.path.exists(os.path.join(self.root, "tests/rules/fake.test.ts")))
+
+    def test_chief_deleted_test_file_is_restored(self):
+        os.remove(os.path.join(self.root, "tests/rules/coupon.test.ts"))
+        self.assertIsNotNone(post(self.root, self.store))
+        self.assertEqual(read(self.root, "tests/rules/coupon.test.ts"), ALL_TAGGED)
+
+    def test_chief_rewriting_lock_and_test_together_is_reverted(self):
+        write(self.root, "tests/rules/coupon.test.ts", "// weakened\n")
+        arena.seal(self.root)  # a consistent forgery of the in-project lock
+        self.assertIsNotNone(post(self.root, self.store))
+        self.assertEqual(read(self.root, "tests/rules/coupon.test.ts"), ALL_TAGGED)
+        self.assertEqual(arena.verify(self.root), [])
+
+    def test_chief_editing_arena_config_is_reverted(self):
+        before = read(self.root, ".scico/arena.json")
+        write(self.root, ".scico/arena.json", json.dumps({"rules": "scico/business-rules.md", "protected": []}))
+        self.assertIsNotNone(post(self.root, self.store))
+        self.assertEqual(read(self.root, ".scico/arena.json"), before)
+
+    def test_untouched_files_pass_quietly(self):
+        write(self.root, "src/coupon.ts", "export const x = 2\n")
+        self.assertIsNone(post(self.root, self.store))
+
+    def test_no_arena_no_watchdog(self):
+        root = tempfile.mkdtemp()
+        self.assertIsNone(arena.post_tool({"tool_name": "Bash", "cwd": root}, root, self.store))
+        self.assertFalse(os.path.exists(arena.project_store(root, self.store, create=False)))
+
+    def test_first_run_trusts_a_matching_lock(self):
+        arena.seal(self.root)
+        fresh_store = tempfile.mkdtemp()
+        self.assertIsNone(post(self.root, fresh_store))
+        write(self.root, "tests/rules/coupon.test.ts", "// weakened\n")
+        self.assertIsNotNone(post(self.root, fresh_store))
+        self.assertEqual(read(self.root, "tests/rules/coupon.test.ts"), ALL_TAGGED)
+
+    def test_first_run_with_tampered_lockless_state_is_reported(self):
+        fresh_store = tempfile.mkdtemp()
+        os.remove(os.path.join(self.root, ".scico/arena.lock")) if os.path.exists(os.path.join(self.root, ".scico/arena.lock")) else None
+        arena.seal(self.root)
+        write(self.root, "tests/rules/coupon.test.ts", "// weakened before the watchdog ever ran\n")
+        self.assertIn("could not be confirmed", post(self.root, fresh_store) or "")
+
+    def test_unconfirmed_state_is_never_adopted(self):
+        fresh_store = tempfile.mkdtemp()
+        arena.seal(self.root)
+        write(self.root, "tests/rules/coupon.test.ts", "// weakened before the watchdog ever ran\n")
+        self.assertIn("could not be confirmed", post(self.root, fresh_store) or "")
+        self.assertIn("could not be confirmed", post(self.root, fresh_store) or "")  # still reported, not trusted
+
+    def test_manifest_entry_outside_project_is_ignored(self):
+        sdir = arena.project_store(self.root, self.store)
+        outside = tempfile.mkdtemp()
+        with open(os.path.join(sdir, "manifest.json")) as f:
+            manifest = json.load(f)
+        manifest["../" + os.path.basename(outside) + "/pwned"] = "0" * 64
+        with open(os.path.join(sdir, "manifest.json"), "w") as f:
+            json.dump(manifest, f)
+        post(self.root, self.store)
+        self.assertFalse(os.path.exists(os.path.join(outside, "pwned")))
+
+    def test_store_is_private(self):
+        store = os.path.join(tempfile.mkdtemp(), "s")
+        sdir = arena.project_store(self.root, store)
+        self.assertEqual(os.stat(store).st_mode & 0o077, 0)
+        self.assertTrue(os.path.isdir(sdir))
+
+    def test_shared_store_is_refused(self):
+        store = tempfile.mkdtemp()
+        os.chmod(store, 0o777)
+        with self.assertRaises(PermissionError):
+            arena.project_store(self.root, store)
+
+    def test_chief_cannot_touch_the_store(self):
+        self.assertIsNotNone(bash(self.root, "rm -rf ~/.cache/scico-arena"))
+        self.assertIsNotNone(bash(self.root, f"echo 1 > {arena.default_store()}/x/cochief-busy"))
+        store_file = os.path.join(arena.default_store(), "x", "manifest.json")
+        event = {"tool_name": "Write", "cwd": self.root, "tool_input": {"file_path": store_file}}
+        self.assertIsNotNone(arena.guard(event, self.root))
+
+    def test_corrupt_manifest_is_tampering(self):
+        sdir = arena.project_store(self.root, self.store)
+        write(sdir, "manifest.json", "not json")
+        for _ in range(2):
+            self.assertIn("could not be confirmed", post(self.root, self.store) or "")
+        self.assertEqual(read(sdir, "manifest.json"), "not json")
+
+    def test_missing_manifest_after_seeding_is_never_reseeded_by_chief(self):
+        arena.seal(self.root)  # lock matches the project
+        os.remove(os.path.join(arena.project_store(self.root, self.store), "manifest.json"))
+        self.assertIn("could not be confirmed", post(self.root, self.store) or "")
+
+    def test_cochief_edit_does_not_launder_chief_tamper(self):
+        arena.pre_tool({"tool_name": "Edit", "agent_type": "scico:co-chief", "agent_id": "a1", "cwd": self.root,
+                        "tool_input": {"file_path": os.path.join(self.root, "tests/rules/coupon.test.ts")}},
+                       self.root, self.store)
+        write(self.root, "tests/rules/fake.test.ts", "// rule: BR-02 slipped in by Chief\n")
+        write(self.root, "tests/rules/coupon.test.ts", ALL_TAGGED + "// co-chief edit\n")
+        event = {"tool_name": "Edit", "agent_type": "scico:co-chief", "agent_id": "a1", "cwd": self.root,
+                 "tool_input": {"file_path": os.path.join(self.root, "tests/rules/coupon.test.ts")}}
+        self.assertIsNotNone(arena.post_tool(event, self.root, self.store))
+        self.assertFalse(os.path.exists(os.path.join(self.root, "tests/rules/fake.test.ts")))
+        self.assertIn("co-chief edit", read(self.root, "tests/rules/coupon.test.ts"))
+        self.assertIsNone(post(self.root, self.store))
+
+    def test_cochief_read_does_not_launder_chief_tamper(self):
+        write(self.root, "tests/rules/coupon.test.ts", "// weakened by Chief\n")
+        event = {"tool_name": "Read", "agent_type": "scico:co-chief", "agent_id": "a1", "cwd": self.root,
+                 "tool_input": {"file_path": os.path.join(self.root, "tests/rules/coupon.test.ts")}}
+        self.assertIsNotNone(arena.post_tool(event, self.root, self.store))
+        self.assertEqual(read(self.root, "tests/rules/coupon.test.ts"), ALL_TAGGED)
+
+    def test_cochief_bash_alone_is_accepted_whole(self):
+        arena.pre_tool({"tool_name": "Bash", "agent_type": "scico:co-chief", "agent_id": "a1", "cwd": self.root}, self.root, self.store)
+        write(self.root, "tests/rules/__snapshots__/a.snap", "generated by the runner\n")
+        event = {"tool_name": "Bash", "agent_type": "scico:co-chief", "agent_id": "a1", "cwd": self.root,
+                 "tool_input": {"command": "npx vitest run -u"}}
+        self.assertIsNone(arena.post_tool(event, self.root, self.store))
+        self.assertTrue(os.path.exists(os.path.join(self.root, "tests/rules/__snapshots__/a.snap")))
+
+    def test_cochief_bash_keeps_only_its_own_targets(self):
+        arena.pre_tool({"tool_name": "Bash", "agent_type": "scico:co-chief", "agent_id": "a1", "cwd": self.root}, self.root, self.store)
+        write(self.root, "tests/rules/fake.test.ts", "// slipped in by Chief\n")
+        post(self.root, self.store)  # a Chief-side call ran inside Co-Chief's window
+        write(self.root, "tests/rules/new.test.ts", "// rule: BR-02 written by Co-Chief\n")
+        event = {"tool_name": "Bash", "agent_type": "scico:co-chief", "agent_id": "a1", "cwd": self.root,
+                 "tool_input": {"command": "cat > tests/rules/new.test.ts <<'T'\n// rule: BR-02\nT"}}
+        self.assertIsNotNone(arena.post_tool(event, self.root, self.store))
+        self.assertFalse(os.path.exists(os.path.join(self.root, "tests/rules/fake.test.ts")))
+        self.assertTrue(os.path.exists(os.path.join(self.root, "tests/rules/new.test.ts")))
+
+    def test_chief_call_still_running_counts_as_activity(self):
+        arena.pre_tool({"tool_name": "Bash", "agent_type": "scico:co-chief", "agent_id": "a1", "cwd": self.root}, self.root, self.store)
+        arena.pre_tool({"tool_name": "Bash", "cwd": self.root}, self.root, self.store)  # Chief starts, not finished
+        write(self.root, "tests/rules/fake.test.ts", "// slipped in by Chief\n")
+        event = {"tool_name": "Bash", "agent_type": "scico:co-chief", "agent_id": "a1", "cwd": self.root,
+                 "tool_input": {"command": "npx vitest run"}}
+        self.assertIsNotNone(arena.post_tool(event, self.root, self.store))
+        self.assertFalse(os.path.exists(os.path.join(self.root, "tests/rules/fake.test.ts")))
+
+    def test_chief_call_spanning_cochief_start_counts(self):
+        arena.pre_tool({"tool_name": "Bash", "cwd": self.root}, self.root, self.store)  # Chief starts first
+        time.sleep(0.01)
+        arena.pre_tool({"tool_name": "Bash", "agent_type": "scico:co-chief", "agent_id": "a1", "cwd": self.root}, self.root, self.store)
+        write(self.root, "tests/rules/fake.test.ts", "// slipped in by Chief's long call\n")
+        event = {"tool_name": "Bash", "agent_type": "scico:co-chief", "agent_id": "a1", "cwd": self.root,
+                 "tool_input": {"command": "npx vitest run"}}
+        self.assertIsNotNone(arena.post_tool(event, self.root, self.store))
+        self.assertFalse(os.path.exists(os.path.join(self.root, "tests/rules/fake.test.ts")))
+
+    def test_parallel_chief_call_still_in_flight_counts(self):
+        chief = lambda i: {"tool_name": "Bash", "cwd": self.root, "tool_use_id": i}
+        arena.pre_tool(chief("A"), self.root, self.store)  # long call, never finishes here
+        arena.pre_tool(chief("B"), self.root, self.store)
+        arena.post_tool(chief("B"), self.root, self.store)  # B ends: last start < last end
+        time.sleep(0.01)
+        arena.pre_tool({"tool_name": "Bash", "agent_type": "scico:co-chief", "agent_id": "a1", "cwd": self.root}, self.root, self.store)
+        write(self.root, "tests/rules/fake.test.ts", "// written by Chief's call A\n")
+        event = {"tool_name": "Bash", "agent_type": "scico:co-chief", "agent_id": "a1", "cwd": self.root,
+                 "tool_input": {"command": "npx vitest run"}}
+        self.assertIsNotNone(arena.post_tool(event, self.root, self.store))
+        self.assertFalse(os.path.exists(os.path.join(self.root, "tests/rules/fake.test.ts")))
+
+    def test_human_seal_from_terminal_is_kept(self):
+        write(self.root, "tests/rules/coupon.test.ts", ALL_TAGGED + "// loosened by the human\n")
+        arena.human_seal(self.root, self.store, interactive=True, environ={})  # the user's own terminal
+        self.assertIsNone(post(self.root, self.store))
+        self.assertIn("loosened by the human", read(self.root, "tests/rules/coupon.test.ts"))
+        self.assertEqual(arena.verify(self.root), [])
+
+    def test_seal_refused_without_a_human_terminal(self):
+        write(self.root, "tests/rules/coupon.test.ts", "// weakened\n")
+        with self.assertRaises(PermissionError):
+            arena.human_seal(self.root, self.store, interactive=False, environ={})
+        with self.assertRaises(PermissionError):
+            arena.human_seal(self.root, self.store, interactive=True, environ={"CLAUDECODE": "1"})
+        self.assertIsNotNone(post(self.root, self.store))
+        self.assertEqual(read(self.root, "tests/rules/coupon.test.ts"), ALL_TAGGED)
+
+    def test_human_seal_is_flagged_at_the_gate(self):
+        arena.human_seal(self.root, self.store, interactive=True, environ={})
+        self.assertEqual(arena.human_seal_count(self.root, self.store), 1)
+
+    def test_old_inflight_record_still_counts(self):
+        arena.pre_tool({"tool_name": "Bash", "cwd": self.root, "tool_use_id": "old"}, self.root, self.store)
+        sdir = arena.project_store(self.root, self.store)
+        record = os.path.join(sdir, "chief-inflight", "old")
+        os.utime(record, (0, 0))
+        for name in ("chief-start", "chief-end"):
+            write(sdir, name, "0")
+        arena.pre_tool({"tool_name": "Bash", "agent_type": "scico:co-chief", "agent_id": "a1", "cwd": self.root}, self.root, self.store)
+        self.assertTrue(arena.chief_overlapped(sdir))
+
+    def test_symlinked_test_is_restored_not_crashed(self):
+        path = os.path.join(self.root, "tests/rules/coupon.test.ts")
+        os.remove(path)
+        os.symlink("/nonexistent/target", path)
+        self.assertIsNotNone(post(self.root, self.store))
+        self.assertFalse(os.path.islink(path))
+        self.assertEqual(read(self.root, "tests/rules/coupon.test.ts"), ALL_TAGGED)
+
+    def test_watchdog_crash_is_reported_to_the_agent(self):
+        import io, contextlib
+        old = arena.post_tool
+        arena.post_tool = lambda *a: (_ for _ in ()).throw(RuntimeError("boom"))
+        try:
+            sys_stdin = io.StringIO(json.dumps({"tool_name": "Bash", "cwd": self.root}))
+            with contextlib.redirect_stderr(io.StringIO()):
+                import sys
+                real, sys.stdin = sys.stdin, sys_stdin
+                try:
+                    self.assertEqual(arena.main(["x", "watch"]), 2)
+                finally:
+                    sys.stdin = real
+        finally:
+            arena.post_tool = old
+
+    def test_first_ever_tool_call_cannot_tamper(self):
+        arena.seal(self.root)
+        fresh_store = tempfile.mkdtemp()
+        arena.pre_tool({"tool_name": "Bash", "cwd": self.root}, self.root, fresh_store)  # before the tool runs
+        write(self.root, "tests/rules/coupon.test.ts", "// gone\n")
+        self.assertIsNotNone(post(self.root, fresh_store))
+        self.assertEqual(read(self.root, "tests/rules/coupon.test.ts"), ALL_TAGGED)
+
+    def test_cochief_busy_defers_revert(self):
+        arena.pre_tool({"tool_name": "Edit", "agent_type": "scico:co-chief", "agent_id": "a1", "cwd": self.root}, self.root, self.store)
+        write(self.root, "tests/rules/coupon.test.ts", ALL_TAGGED + "// co-chief mid-edit\n")
+        self.assertIsNone(post(self.root, self.store))
+        self.assertIn("mid-edit", read(self.root, "tests/rules/coupon.test.ts"))
+
+if __name__ == "__main__":
+    unittest.main()

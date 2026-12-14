@@ -34,7 +34,7 @@ The goal is not a retrospective essay. It is fewer repeated mistakes, enforced b
 ## Where lessons live (highest that fits)
 
 1. **Guard:** type, test, lint, CI check or hook (`make-it-impossible`).
-2. **Skill edit:** a rule or edge case in the Hydro skill that should have prevented it. Quote the exact lines to add.
+2. **Skill edit:** a rule or edge case in the Scico skill that should have prevented it. Quote the exact lines to add.
 3. **Project memory or CLAUDE.md:** a project-specific fact (commands, quirks, conventions).
 4. **Nowhere:** a true one-off. Say so explicitly.
 

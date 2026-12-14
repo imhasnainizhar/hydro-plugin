@@ -1,6 +1,6 @@
 ---
 name: first-principal
-description: First-principles thinking. Strip a problem to the facts that must be true, separate them from inherited conventions, rebuild the minimum solution from the facts alone, and then compare it with the conventional pattern, keeping the convention only where it buys something concrete. Use for new designs, when "how everyone does it" feels wrong, when cost or complexity seems unjustified, and as the base of hydro-learn.
+description: First-principles thinking. Strip a problem to the facts that must be true, separate them from inherited conventions, rebuild the minimum solution from the facts alone, and then compare it with the conventional pattern, keeping the convention only where it buys something concrete. Use for new designs, when "how everyone does it" feels wrong, when cost or complexity seems unjustified, and as the base of scico-learn.
 ---
 
 # First Principal

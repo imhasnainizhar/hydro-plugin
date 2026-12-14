@@ -21,7 +21,7 @@ Tests drive the design: the test is the first caller of the code, so awkward tes
 2. **Red:** pick the simplest one and write the test. Run it and read the failure message. Is it the expected assertion?
 3. **Green:** write the minimum code. Run *all* tests.
 4. **Refactor:** remove duplication and improve names in the code *and* the tests. Run again.
-5. Tick the item off, and add any new behaviors you discovered to the list. Repeat. Under Hydro, a discovered case that changes what a rule promises is not yours to list: see "Edge cases found while building".
+5. Tick the item off, and add any new behaviors you discovered to the list. Repeat. Under Scico, a discovered case that changes what a rule promises is not yours to list: see "Edge cases found while building".
 
 ## Edge-case sweep
 
@@ -45,7 +45,7 @@ Every rule ends with at least three kinds of test:
 - **boundary:** a limit, size or time edge behaves exactly as worded.
 - **forbidden:** what must never happen is rejected.
 
-When a kind truly does not exist for a rule, say so with a reason instead of skipping it silently (the tag format is in "In the Hydro cycle").
+When a kind truly does not exist for a rule, say so with a reason instead of skipping it silently (the tag format is in "In the Scico cycle").
 
 ## Test design rules
 
@@ -75,15 +75,15 @@ Never mock the unit under test, and never mock types you don't own when a fake o
 - **Property-based:** for parsers, serializers and math, add property tests (round-trip, invariants) next to the examples.
 - **Async:** await everything. Test timeouts and cancellation explicitly. Use fake timers instead of sleeping.
 
-## In the Hydro cycle
+## In the Scico cycle
 
-TDD is how Chief, hydro-agents and coders build in phase 3 of `/hydro-mode`. Two loops run together:
+TDD is how Co-Chief prepares the tests and how scico-agents build in phases 2 and 3 of `/scico-mode`. Two loops run together:
 - **Outer loop:** Co-Chief's behavior tests for a rule are already red against the interface stubs. Pick one and replace its stub's `NotImplemented` with the smallest real code that passes.
 - **Inner loop:** for the internals that need it (parsers, helpers, adapters), write your own red → green → refactor tests.
 
-The interface stub is the arena's version of "red for the right reason": Chief writes it so Co-Chief's first failures are assertions, and Co-Chief's recorded red witness is the proof each test bites. Never write competing versions of Co-Chief's tests. All tests, inner and outer, follow `hydro-no-peeking-under-the-hood`.
+The interface stub is the arena's version of "red for the right reason": Chief writes it so Co-Chief's first failures are assertions, and Co-Chief's recorded red witness is the proof each test bites. Never write competing versions of Co-Chief's tests. All tests, inner and outer, follow `scico-no-peeking-under-the-hood`.
 
-Co-Chief tags each rule test with its kind, and `hydro_arena.py coverage` turns the gate RED for any `BR` missing one:
+Co-Chief tags each rule test with its kind, and `scico_arena.py coverage` turns the gate RED for any `BR` missing one:
 
 ```
 // rule: BR-04 [happy]
@@ -95,7 +95,7 @@ An `n/a` needs a reason after the colon, and the gate lists every `n/a` for the 
 
 ### Edge cases found while building
 
-The inner loop is for internals. When Chief, a hydro-agent or a coder finds a case that changes what a rule promises (a partial refund, a second coupon, a deadline at midnight), do not write the test yourself and do not quietly pick a behavior:
+The inner loop is for internals. When Chief or a scico-agent finds a case that changes what a rule promises (a partial refund, a second coupon, a deadline at midnight), do not write the test yourself and do not quietly pick a behavior:
 
 1. Stop that item and write the case as a proposed rule or rule change: the input, what should happen, and which rule it touches.
 2. Delegates report it to Chief under `Open`; Chief takes it to the user (`model-the-business`), then Co-Chief (CHALLENGE, then BENCHMARK).

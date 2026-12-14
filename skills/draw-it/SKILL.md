@@ -1,6 +1,6 @@
 ---
 name: draw-it
-description: Produce architecture, flow, sequence, state, ER or deployment diagrams from code or a description, choosing the right diagram type, sourcing it from reality, keeping it legible, and rendering it in chat as Mermaid, with an available diagram tool, or as eraser.io code for diagrams the user will keep editing. Use for "draw", "diagram", "visualize the architecture", or alongside architect, model-the-data and hydro-learn.
+description: Produce architecture, flow, sequence, state, ER or deployment diagrams from code or a description, choosing the right diagram type, sourcing it from reality, keeping it legible, and rendering it in chat as Mermaid, with an available diagram tool, or as eraser.io code for diagrams the user will keep editing. Use for "draw", "diagram", "visualize the architecture", or alongside architect, model-the-data and scico-learn.
 ---
 
 # Draw It

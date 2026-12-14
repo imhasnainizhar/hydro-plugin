@@ -1,6 +1,6 @@
 ---
 name: gray-hunter
-description: Hydro's only comment skill. Hunts code comments in a scope and gives each a verdict (KILL, ENCODE, RESHAPE, HOLD or SPARE), turning real constraints into types, tests or lint instead of prose. Used by the gray-hunter agent (read-only verdicts) and by Chief when applying them. Use after writing code, before a PR, or on "clean up comments".
+description: Scico's only comment skill. Hunts code comments in a scope and gives each a verdict (KILL, ENCODE, RESHAPE, HOLD or SPARE), turning real constraints into types, tests or lint instead of prose. Used by the gray-hunter agent (read-only verdicts) and by Chief when applying them. Use after writing code, before a PR, or on "clean up comments".
 ---
 
 # Gray Hunter

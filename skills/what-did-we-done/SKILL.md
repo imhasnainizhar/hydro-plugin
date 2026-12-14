@@ -18,7 +18,7 @@ Report outcomes the reader cares about, and be honest about what is not done or 
 
 - `git log --oneline <base>..HEAD`, `git diff --stat <base>...HEAD`, `git status` for uncommitted work.
 - The decision log (`recipe-pls`): decisions, `⚑` items, REVERTED rows.
-- Co-Chief's last verdict (rule → status) in Hydro sessions.
+- Co-Chief's last verdict (rule → status) in Scico sessions.
 - The conversation: what the user asked for versus what was delivered.
 
 ## Format

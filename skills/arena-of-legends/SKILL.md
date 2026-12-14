@@ -1,6 +1,6 @@
 ---
 name: arena-of-legends
-description: The law of a Hydro session. Cross-verification protocol between Chief, who defines business rules, data and design and builds the code, and Co-Chief, who independently turns the rules into tests the code must pass. Defines the roles, rounds, modes, dispute handling and the verdict. Use for any feature with business logic, and whenever Chief and Co-Chief disagree.
+description: The law of a Scico session. Cross-verification protocol between Chief, who defines business rules, data and design and builds the code, and Co-Chief, who independently turns the rules into tests the code must pass. Defines the roles, rounds, modes, dispute handling and the verdict. Use for any feature with business logic, and whenever Chief and Co-Chief disagree.
 ---
 
 # Arena of Legends
@@ -19,18 +19,18 @@ One source of truth: **the business rules**. Chief builds against them, Co-Chief
 
 | | Chief's side | Co-Chief |
 |---|---|---|
-| Members | Chief (main chat), hydro-agent, coder | Co-Chief only (one standing agent per session) |
-| Writes | rules, data model, design, interface contract and stubs, production code | tests, fixtures, test helpers, test-runner config, `.hydro/arena.json`, `.hydro/cochief-notes.md` |
+| Members | Chief (main chat; orchestrates, writes no production code), scico-agent (the builders) | Co-Chief only (one standing agent per session) |
+| Writes | rules, data model, design, interface contract and the `scico/` and `rules/` files (Chief); stubs and all production code (scico-agents) | tests, fixtures, test helpers, test-runner config, `.scico/arena.json`, `.scico/cochief-notes.md` |
 | Reads | everything | rules, data model, interface contract; production code only after its tests exist |
 | May not | edit, skip, weaken, `.only` or snapshot-update any Co-Chief file | edit production code, or read Chief's plan |
 
 ## Rounds and modes
 
-1. **Rules.** Chief writes `docs/business-rules.md` with business rules (`BR-01`…) and desired behaviors (`BH-01`…). Each rule names an actor, condition and outcome, and is testable (`model-the-business`).
+1. **Rules.** Chief writes `scico/business-rules.md` (and files each related decision in its own `scico/` category file) with business rules (`BR-01`…) and desired behaviors (`BH-01`…). Each rule names an actor, condition and outcome, and is testable (`model-the-business`).
 2. **Challenge** (`MODE: CHALLENGE`). Co-Chief returns contradictions, gaps and untestable rules. Chief amends the rules. Loop until no blocking objection is left. At most 3 loops, then ask the user.
-3. **Interface.** Chief writes the interface contract (`architect`): `docs/interface.md` plus stub code for every public entry point a rule is observed through (functions, routes, CLI commands, error types). Stub bodies only throw `NotImplemented` (or `todo!()`). This is TDD's "smallest code": it lets the first red be an assertion instead of an import error. The contract holds signatures and error types only, never the plan.
-4. **Benchmark** (`MODE: BENCHMARK`). Co-Chief writes behavior tests (`hydro-no-peeking-under-the-hood`) against the contract, tagged with the rule ID and, for a `BR`, the kind (`// rule: BR-04 [boundary]`, `// behavior: BH-02`, `// nfr: NF-01`). Each `BR` gets `happy`, `boundary` and `forbidden` tests from `tdd`'s edge-case sweep, or a kind marked `n/a: <reason>`. Each must **fail for the right reason**: an assertion or `NotImplemented`, not an import or compile error. Co-Chief records each test's first failure line in `.hydro/cochief-notes.md` (the red witness), Its files are sealed automatically after each of its tool calls.
-5. **Build.** Chief and the delegates implement until the tests pass.
+3. **Interface.** Chief writes the interface contract (`architect`): `scico/interface-contract.md` plus stub code for every public entry point a rule is observed through (functions, routes, CLI commands, error types). Stub bodies only throw `NotImplemented` (or `todo!()`). This is TDD's "smallest code": it lets the first red be an assertion instead of an import error. The contract holds signatures and error types only, never the plan.
+4. **Benchmark** (`MODE: BENCHMARK`). Co-Chief writes behavior tests (`scico-no-peeking-under-the-hood`) against the contract, tagged with the rule ID and, for a `BR`, the kind (`// rule: BR-04 [boundary]`, `// behavior: BH-02`, `// nfr: NF-01`). Each `BR` gets `happy`, `boundary` and `forbidden` tests from `tdd`'s edge-case sweep, or a kind marked `n/a: <reason>`. Each must **fail for the right reason**: an assertion or `NotImplemented`, not an import or compile error. Co-Chief records each test's first failure line in `.scico/cochief-notes.md` (the red witness), Its files are sealed automatically after each of its tool calls.
+5. **Build.** Chief briefs scico-agents, which implement until the tests pass; independent slices run in parallel (`scico-swarm`).
 6. **Dispute** (`MODE: DISPUTE`). Chief cites the test, the rule and why the test misreads it. Co-Chief changes the test only if the rule supports Chief.
 7. **Verdict** (`MODE: VERDICT`). Co-Chief reruns the tests and returns `rule → tests → status`. Chief does not take the table on trust: it runs `verify` and `coverage` (below) itself.
 
@@ -59,16 +59,16 @@ A feature is **done** only when every rule is GREEN or DEFERRED and no rule is `
 
 ## Enforcement
 
-`scripts/hydro_arena.py` in the plugin (run it as `python3 <plugin>/scripts/hydro_arena.py <command>` from the project root; requires `python3`):
+`scripts/scico_arena.py` in the plugin (run it as `python3 <plugin>/scripts/scico_arena.py <command>` from the project root; requires `python3`):
 
 | Layer | What | Catches |
 |---|---|---|
-| `.hydro/arena.json` | written by Co-Chief at PROVISION: rules file, `protected` globs (its tests, fixtures, helpers, runner config, snapshot dirs), `test_command` | — the ownership map everything else reads |
+| `.scico/arena.json` | written by Co-Chief at PROVISION: rules file, `protected` globs (its tests, fixtures, helpers, runner config, snapshot dirs), `test_command` | — the ownership map everything else reads |
 | PreToolUse hook (`guard`) | before every tool; on Edit/Write/MultiEdit/NotebookEdit/Bash: Chief's side cannot write a protected path, update snapshots or `seal`; Co-Chief cannot write outside its paths | direct edits, `sed -i`, redirects, links, `git checkout --`, `-u`: blocked before they run |
-| PostToolUse hook (`watch`) | after **every** tool call: Co-Chief's changes are sealed automatically into `.hydro/arena.lock` and a trusted copy outside the project; any other change to Co-Chief's files (or to `arena.json` / the lock) is reverted from that copy, reported to the agent and logged | anything the guard could not see: `python -c`, scripts, generators, MCP tools. Content-based, so how the change was made does not matter |
-| `verify` | lists any Co-Chief file that differs from `.hydro/arena.lock` | a broken seal at VERDICT |
+| PostToolUse hook (`watch`) | after **every** tool call: Co-Chief's changes are sealed automatically into `.scico/arena.lock` and a trusted copy outside the project; any other change to Co-Chief's files (or to `arena.json` / the lock) is reverted from that copy, reported to the agent and logged | anything the guard could not see: `python -c`, scripts, generators, MCP tools. Content-based, so how the change was made does not matter |
+| `verify` | lists any Co-Chief file that differs from `.scico/arena.lock` | a broken seal at VERDICT |
 | `coverage` | every active `BR`/`BH`/`NF` has a tagged test; every `BR` has `happy`, `boundary` and `forbidden` kinds (or a reasoned `n/a`); no tag points at a deprecated or unknown rule | MISSING rules, THIN rules (edge kinds missing), dead tags |
-| `gate` | `verify` + `coverage` + rule statuses + blocking findings in `.hydro/findings.md` + `test_command` | the final gate, as a command |
+| `gate` | `verify` + `coverage` + rule statuses + blocking findings in `.scico/findings.md` + `test_command` | the final gate, as a command |
 
 The guard is the early warning; the watchdog is the guarantee. A RED `verify` is a phase-4 failure whatever the tests say, and every revert the watchdog made is flagged by `gate` for the user.
 
@@ -94,7 +94,7 @@ The guard is the early warning; the watchdog is the guarantee. A RED `verify` is
 | Bug found in production | Add a rule (or sharpen one), Co-Chief writes the failing repro test, then fix |
 | Edge case found mid-build or in review | Same path: proposed rule change → user → CHALLENGE → BENCHMARK (red) → code |
 | Test needs a fixture that only Chief understands | Chief describes the data in the rules or data model; Co-Chief builds the fixture |
-| Co-Chief lost (compaction, new session) | Re-provision; it reads `.hydro/arena.json`, `.hydro/cochief-notes.md` and its sealed tests (the watchdog's trusted copy restores them if they were touched). Never let Chief write tests "for now" |
+| Co-Chief lost (compaction, new session) | Re-provision; it reads `.scico/arena.json`, `.scico/cochief-notes.md` and its sealed tests (the watchdog's trusted copy restores them if they were touched). Never let Chief write tests "for now" |
 | Interface needs to change mid-build | Chief updates the contract and logs it; Co-Chief adapts the affected tests (DISPUTE rules apply) |
 
 ## Anti-patterns

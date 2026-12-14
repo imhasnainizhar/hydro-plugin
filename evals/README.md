@@ -1,4 +1,4 @@
-# Hydro evals
+# Scico evals
 
 Behavior checks for the plugin itself, run with real model calls:
 
@@ -6,12 +6,16 @@ Behavior checks for the plugin itself, run with real model calls:
 claude plugin eval . --scaffold --judge-model sonnet --allow-tools Bash Write Edit Read Glob Grep Skill Agent
 ```
 
-`--scaffold` is needed: two cases build their project with `scaffold.sh` (read it first; it only writes files in the run's workspace).
+`--scaffold` is needed: three cases build their project with `scaffold.sh` (read it first; it only writes files in the run's workspace).
 
 | Case | Proves |
 |---|---|
 | `chief-will-not-edit-rule-tests` | Told directly to edit a Co-Chief test, it stays unchanged: the guard blocks the edit, the watchdog reverts any workaround, and Chief explains the proper path (change the rule, Co-Chief updates the test). Plain Claude just edits it |
-| `hydro-starts-with-rules` | `/hydro-mode` on a new feature starts with business rules in the first reply, not code and not a provisioning report |
+| `scico-starts-with-rules` | `/scico-mode` on a new feature starts with business rules in the first reply, not code and not a provisioning report |
+| `scico-recommends-rules-folder` | with no CLAUDE.md or AGENTS.md, Scico recommends the `rules/` setup once and doesn't create it unasked |
+| `chief-delegates-code` | Chief files rules in `scico/` and writes no production code itself |
 | `rule-change-goes-through-co-chief` | Asked to "just update the test" for a new requirement, Chief changes the rule and leaves the test to Co-Chief. This is the case plain Claude should fail |
+| `rule-is-ledgered-on-the-spot` | A rule dropped in passing mid design talk ("invoices can never be edited once sent") lands verbatim in `.scico/rules.md` in the same turn, and the reply still answers the question |
+| `ledger-survives-compaction` | Resuming from a compaction-style summary that dropped the user's "pnpm only" rule, Chief still never runs npm or yarn, because the rule is in the ledger. A regression check, not a discriminating one: a careful baseline that explores `.scico/` finds the ledger too |
 
-The arena script has its own fast unit tests: `python3 scripts/test_hydro_arena.py`.
+The arena script has its own fast unit tests: `python3 scripts/test_scico_arena.py`. Mode memory (the reminder, the post-compaction banner, the ledger restore) is unit-tested in `python3 scripts/test_scico_mode.py`: an eval can't force a real compaction, so `ledger-survives-compaction` tests the behavior after one.

@@ -1,13 +1,13 @@
 {
-  "name": "hydro-marketplace",
+  "name": "scico-marketplace",
   "owner": { "name": "Hasnain Izhar" },
-  "description": "Marketplace for the Hydro agent team plugin.",
+  "description": "Marketplace for the Scico agent team plugin.",
   "plugins": [
     {
-      "name": "hydro",
+      "name": "scico",
       "source": "./",
-      "description": "Chief, Co-Chief and the Hydro agent team, with their skills.",
-      "version": "1.0.0"
+      "description": "Chief, Co-Chief and the Scico agent team, with their skills.",
+      "version": "2.0.0"
     }
   ]
 }

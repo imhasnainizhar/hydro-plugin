@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 1392" width="1280" height="1392">
+<defs><radialGradient id="glow" cx="0.85" cy="0.0" r="0.9"><stop offset="0" stop-color="#1c1c1c"/><stop offset="1" stop-color="#050505"/></radialGradient>
+<pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#ffffff" fill-opacity="0.045"/></pattern>
+<clipPath id="clip"><rect width="1280" height="1392" rx="28"/></clipPath>
+<marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#fff" fill-opacity="0.5"/></marker></defs>
+<g clip-path="url(#clip)"><rect width="1280" height="1392" fill="url(#glow)"/><rect width="1280" height="1392" fill="url(#dots)"/></g>
+<rect x="0.5" y="0.5" width="1279" height="1391" rx="27.5" fill="none" stroke="#ffffff" stroke-opacity="0.09"/>
+<g font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#fff">
+<text x="64" y="78" font-size="13" fill="#fff" fill-opacity="0.45" font-weight="600" letter-spacing="2.4" text-anchor="start">BOUNDARIES</text>
+<text x="64" y="122" font-size="38" fill="#fff" fill-opacity="1" font-weight="700" letter-spacing="-1.2" text-anchor="start">Who may do what</text>
+<text x="64" y="156" font-size="18" fill="#fff" fill-opacity="0.55" text-anchor="start">Under /scico-mode. Hooks enforce the arena wall; skills and briefs hold the rest.</text>
+<rect x="64" y="190" width="1152" height="92" rx="16" fill="#fff" fill-opacity="0.06" stroke="#fff" stroke-opacity="0.2"/>
+<text x="88" y="226" font-size="17" fill="#fff" fill-opacity="1" font-weight="600" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="start">you</text>
+<text x="88" y="256" font-size="14" fill="#fff" fill-opacity="0.6" text-anchor="start">State rules (Chief writes them to the ledger) · accept rules · decide ⚑ items · only you: human seal, consensus off / overrule, /compact</text>
+<path d="M300 282 L300 336" stroke="#fff" stroke-opacity="0.5" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="312" y="316" font-size="13" fill="#fff" fill-opacity="0.45" text-anchor="start">you talk only to Chief</text>
+<rect x="64" y="344" width="740" height="470" rx="22" fill="#fff" fill-opacity="0.02" stroke="#fff" stroke-opacity="0.1"/>
+<text x="88" y="374" font-size="13" fill="#fff" fill-opacity="0.45" font-weight="600" letter-spacing="2.4" text-anchor="start">CHIEF'S SIDE · DECIDES, DELEGATES, BUILDS</text>
+<rect x="88" y="390" width="692" height="132" rx="16" fill="#fff" fill-opacity="0.035" stroke="#fff" stroke-opacity="0.12"/>
+<text x="110" y="424" font-size="17" fill="#fff" fill-opacity="1" font-weight="600" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="start">chief</text>
+<text x="170" y="424" font-size="14" fill="#fff" fill-opacity="0.45" text-anchor="start">(main chat)</text>
+<text x="110" y="452" font-size="14" fill="#ffd27a" fill-opacity="0.9" text-anchor="start">★ Only writer of the ledger, scico/, rules/ and state.md. Never writes production code</text>
+<text x="110" y="476" font-size="14" fill="#fff" fill-opacity="0.55" text-anchor="start">Briefs everyone with pointers into scico/ and rules/. Wakes Co-Chief by mode</text>
+<text x="110" y="500" font-size="14" fill="#ff8a8a" fill-opacity="0.85" text-anchor="start">✗ Co-Chief's tests and fixtures   ✗ shipping without your ask</text>
+<path d="M260 522 L260 562" stroke="#fff" stroke-opacity="0.5" stroke-width="1.5" marker-end="url(#arr)"/>
+<path d="M610 522 L610 562" stroke="#fff" stroke-opacity="0.5" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="272" y="548" font-size="12" fill="#fff" fill-opacity="0.4" text-anchor="start">brief</text>
+<text x="622" y="548" font-size="12" fill="#fff" fill-opacity="0.4" text-anchor="start">brief</text>
+<rect x="88" y="566" width="338" height="224" rx="16" fill="#fff" fill-opacity="0.035" stroke="#fff" stroke-opacity="0.12"/>
+<text x="110" y="600" font-size="17" fill="#fff" fill-opacity="1" font-weight="600" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="start">scico-agent</text>
+<text x="110" y="628" font-size="14" fill="#fff" fill-opacity="0.55" text-anchor="start">The builder: one slice, end to end, in parallel when slices split</text>
+<text x="110" y="652" font-size="14" fill="#7ee2a8" fill-opacity="0.85" text-anchor="start">✓ files its brief names</text>
+<text x="110" y="676" font-size="14" fill="#7ee2a8" fill-opacity="0.85" text-anchor="start">✓ inner unit tests for its slice</text>
+<text x="110" y="700" font-size="14" fill="#ff8a8a" fill-opacity="0.85" text-anchor="start">✗ files outside the brief</text>
+<text x="110" y="724" font-size="14" fill="#ff8a8a" fill-opacity="0.85" text-anchor="start">✗ public signatures, new deps</text>
+<text x="110" y="748" font-size="14" fill="#ff8a8a" fill-opacity="0.85" text-anchor="start">   (ask Chief first)</text>
+<text x="110" y="772" font-size="14" fill="#ff8a8a" fill-opacity="0.85" text-anchor="start">✗ shipping</text>
+<rect x="442" y="566" width="338" height="224" rx="16" fill="#fff" fill-opacity="0.035" stroke="#fff" stroke-opacity="0.12"/>
+<text x="464" y="600" font-size="17" fill="#fff" fill-opacity="1" font-weight="600" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="start">scico-swarm</text>
+<text x="464" y="628" font-size="14" fill="#fff" fill-opacity="0.55" text-anchor="start">Fan-out, automatic when slices are independent</text>
+<text x="464" y="652" font-size="14" fill="#7ee2a8" fill-opacity="0.85" text-anchor="start">✓ disjoint files per scico-agent</text>
+<text x="464" y="676" font-size="14" fill="#7ee2a8" fill-opacity="0.85" text-anchor="start">   merged and verified as a whole</text>
+<text x="464" y="700" font-size="14" fill="#ff8a8a" fill-opacity="0.85" text-anchor="start">✗ two writers on one file</text>
+<text x="464" y="724" font-size="14" fill="#ff8a8a" fill-opacity="0.85" text-anchor="start">✗ merging partial results</text>
+<text x="464" y="748" font-size="14" fill="#ff8a8a" fill-opacity="0.85" text-anchor="start">✗ swarming dependent work</text>
+<line x1="830" y1="344" x2="830" y2="814" stroke="#ff8a8a" stroke-opacity="0.7" stroke-width="2" stroke-dasharray="8 7"/>
+<text x="0" y="0" font-size="12" font-weight="600" letter-spacing="2" fill="#ff8a8a" fill-opacity="0.8" transform="translate(822 760) rotate(-90)">ARENA WALL · HOOKS BLOCK, REVERT, SEAL</text>
+<rect x="856" y="344" width="360" height="470" rx="22" fill="#fff" fill-opacity="0.02" stroke="#fff" stroke-opacity="0.1"/>
+<text x="880" y="374" font-size="13" fill="#fff" fill-opacity="0.45" font-weight="600" letter-spacing="2.4" text-anchor="start">CO-CHIEF'S SIDE · WRITES TESTS</text>
+<rect x="880" y="390" width="312" height="400" rx="16" fill="#fff" fill-opacity="0.035" stroke="#fff" stroke-opacity="0.12"/>
+<text x="902" y="424" font-size="17" fill="#fff" fill-opacity="1" font-weight="600" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="start">co-chief</text>
+<text x="902" y="452" font-size="14" fill="#fff" fill-opacity="0.55" text-anchor="start">One per session, on standby</text>
+<text x="902" y="477" font-size="14" fill="#fff" fill-opacity="0.55" text-anchor="start">Woken by Chief only, by mode:</text>
+<text x="902" y="502" font-size="14" fill="#fff" fill-opacity="0.55" text-anchor="start">PROVISION · CHALLENGE ·</text>
+<text x="902" y="527" font-size="14" fill="#fff" fill-opacity="0.55" text-anchor="start">BENCHMARK · VERDICT · DISPUTE</text>
+<text x="902" y="552" font-size="14" fill="#7ee2a8" fill-opacity="0.85" text-anchor="start">✓ rule tests, fixtures, runner</text>
+<text x="902" y="577" font-size="14" fill="#7ee2a8" fill-opacity="0.85" text-anchor="start">   config, snapshots (protected)</text>
+<text x="902" y="602" font-size="14" fill="#7ee2a8" fill-opacity="0.85" text-anchor="start">✓ .scico/cochief-notes.md</text>
+<text x="902" y="627" font-size="14" fill="#ff8a8a" fill-opacity="0.85" text-anchor="start">✗ production code</text>
+<text x="902" y="652" font-size="14" fill="#ff8a8a" fill-opacity="0.85" text-anchor="start">✗ Chief's plan or code before</text>
+<text x="902" y="677" font-size="14" fill="#ff8a8a" fill-opacity="0.85" text-anchor="start">   its tests exist</text>
+<text x="902" y="702" font-size="14" fill="#ffd27a" fill-opacity="0.9" text-anchor="start">★ Blocks a ledger rule lost or</text>
+<text x="902" y="727" font-size="14" fill="#ffd27a" fill-opacity="0.9" text-anchor="start">   changed in scico/business-rules.md</text>
+<text x="902" y="752" font-size="14" fill="#fff" fill-opacity="0.55" text-anchor="start">Reads: briefing, scico/, rules/</text>
+<rect x="64" y="840" width="1152" height="132" rx="22" fill="#fff" fill-opacity="0.02" stroke="#fff" stroke-opacity="0.1"/>
+<text x="88" y="870" font-size="13" fill="#fff" fill-opacity="0.45" font-weight="600" letter-spacing="2.4" text-anchor="start">READ-ONLY · NEVER EDIT · REPORT TO CHIEF</text>
+<rect x="88" y="886" width="200" height="66" rx="12" fill="#fff" fill-opacity="0.035" stroke="#fff" stroke-opacity="0.12"/>
+<text x="102" y="914" font-size="13" fill="#fff" fill-opacity="1" font-weight="600" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="start">explorer</text>
+<text x="102" y="938" font-size="13" fill="#fff" fill-opacity="0.5" text-anchor="start">finds code, web</text>
+<rect x="312" y="886" width="200" height="66" rx="12" fill="#fff" fill-opacity="0.035" stroke="#fff" stroke-opacity="0.12"/>
+<text x="326" y="914" font-size="13" fill="#fff" fill-opacity="1" font-weight="600" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="start">scico-reviewer</text>
+<text x="326" y="938" font-size="13" fill="#fff" fill-opacity="0.5" text-anchor="start">bugs, security, ledger</text>
+<rect x="536" y="886" width="200" height="66" rx="12" fill="#fff" fill-opacity="0.035" stroke="#fff" stroke-opacity="0.12"/>
+<text x="550" y="914" font-size="13" fill="#fff" fill-opacity="1" font-weight="600" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="start">scico-quality-reviewer</text>
+<text x="550" y="938" font-size="13" fill="#fff" fill-opacity="0.5" text-anchor="start">maintainability</text>
+<rect x="760" y="886" width="200" height="66" rx="12" fill="#fff" fill-opacity="0.035" stroke="#fff" stroke-opacity="0.12"/>
+<text x="774" y="914" font-size="13" fill="#fff" fill-opacity="1" font-weight="600" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="start">gray-hunter</text>
+<text x="774" y="938" font-size="13" fill="#fff" fill-opacity="0.5" text-anchor="start">comments</text>
+<rect x="984" y="886" width="200" height="66" rx="12" fill="#fff" fill-opacity="0.035" stroke="#fff" stroke-opacity="0.12"/>
+<text x="998" y="914" font-size="13" fill="#fff" fill-opacity="1" font-weight="600" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="start">consensus-reviewer</text>
+<text x="998" y="938" font-size="13" fill="#fff" fill-opacity="0.5" text-anchor="start">votes, /scico-consensus</text>
+<text x="64" y="1012" font-size="13" fill="#fff" fill-opacity="0.45" font-weight="600" letter-spacing="2.4" text-anchor="start">WRITE ACCESS</text>
+<rect x="64" y="1030" width="1152" height="252" rx="12" fill="#fff" fill-opacity="0.025" stroke="#fff" stroke-opacity="0.1"/>
+<text x="600.0" y="1054" font-size="13" fill="#fff" fill-opacity="0.6" font-weight="600" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle">chief</text>
+<text x="780.0" y="1054" font-size="13" fill="#fff" fill-opacity="0.6" font-weight="600" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle">scico-agent</text>
+<text x="960.0" y="1054" font-size="13" fill="#fff" fill-opacity="0.6" font-weight="600" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle">co-chief</text>
+<text x="1140.0" y="1054" font-size="13" fill="#fff" fill-opacity="0.6" font-weight="600" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle">read-only</text>
+<line x1="80" y1="1066" x2="1200" y2="1066" stroke="#fff" stroke-opacity="0.07"/>
+<text x="84" y="1090" font-size="14" fill="#fff" fill-opacity="0.8" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="start">.scico/rules.md  (the ledger)</text>
+<text x="600.0" y="1090" font-size="14" fill="#7ee2a8" fill-opacity="0.9" font-weight="600" text-anchor="middle">W</text>
+<text x="780.0" y="1090" font-size="14" fill="#fff" fill-opacity="0.4" text-anchor="middle">R</text>
+<text x="960.0" y="1090" font-size="14" fill="#fff" fill-opacity="0.4" text-anchor="middle">R</text>
+<text x="1140.0" y="1090" font-size="14" fill="#fff" fill-opacity="0.4" text-anchor="middle">R</text>
+<line x1="80" y1="1102" x2="1200" y2="1102" stroke="#fff" stroke-opacity="0.07"/>
+<text x="84" y="1126" font-size="14" fill="#fff" fill-opacity="0.8" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="start">scico/ and rules/ (decided truth)</text>
+<text x="600.0" y="1126" font-size="14" fill="#7ee2a8" fill-opacity="0.9" font-weight="600" text-anchor="middle">W</text>
+<text x="780.0" y="1126" font-size="14" fill="#fff" fill-opacity="0.4" text-anchor="middle">R</text>
+<text x="960.0" y="1126" font-size="14" fill="#fff" fill-opacity="0.4" text-anchor="middle">R</text>
+<text x="1140.0" y="1126" font-size="14" fill="#fff" fill-opacity="0.4" text-anchor="middle">R</text>
+<line x1="80" y1="1138" x2="1200" y2="1138" stroke="#fff" stroke-opacity="0.07"/>
+<text x="84" y="1162" font-size="14" fill="#fff" fill-opacity="0.8" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="start">production code</text>
+<text x="600.0" y="1162" font-size="14" fill="#ff8a8a" fill-opacity="0.9" text-anchor="middle">✗</text>
+<text x="780.0" y="1162" font-size="14" fill="#7ee2a8" fill-opacity="0.9" font-weight="600" text-anchor="middle">W own slice</text>
+<text x="960.0" y="1162" font-size="14" fill="#ff8a8a" fill-opacity="0.9" text-anchor="middle">✗</text>
+<text x="1140.0" y="1162" font-size="14" fill="#fff" fill-opacity="0.4" text-anchor="middle">R</text>
+<line x1="80" y1="1174" x2="1200" y2="1174" stroke="#fff" stroke-opacity="0.07"/>
+<text x="84" y="1198" font-size="14" fill="#fff" fill-opacity="0.8" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="start">rule tests, fixtures (protected)</text>
+<text x="600.0" y="1198" font-size="14" fill="#ff8a8a" fill-opacity="0.9" text-anchor="middle">✗</text>
+<text x="780.0" y="1198" font-size="14" fill="#ff8a8a" fill-opacity="0.9" text-anchor="middle">✗</text>
+<text x="960.0" y="1198" font-size="14" fill="#7ee2a8" fill-opacity="0.9" font-weight="600" text-anchor="middle">W</text>
+<text x="1140.0" y="1198" font-size="14" fill="#fff" fill-opacity="0.4" text-anchor="middle">R</text>
+<line x1="80" y1="1210" x2="1200" y2="1210" stroke="#fff" stroke-opacity="0.07"/>
+<text x="84" y="1234" font-size="14" fill="#fff" fill-opacity="0.8" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="start">.scico/state.md, findings.md</text>
+<text x="600.0" y="1234" font-size="14" fill="#7ee2a8" fill-opacity="0.9" font-weight="600" text-anchor="middle">W</text>
+<text x="780.0" y="1234" font-size="14" fill="#fff" fill-opacity="0.4" text-anchor="middle">–</text>
+<text x="960.0" y="1234" font-size="14" fill="#fff" fill-opacity="0.4" text-anchor="middle">–</text>
+<text x="1140.0" y="1234" font-size="14" fill="#fff" fill-opacity="0.4" text-anchor="middle">–</text>
+<line x1="80" y1="1246" x2="1200" y2="1246" stroke="#fff" stroke-opacity="0.07"/>
+<text x="84" y="1270" font-size="14" fill="#fff" fill-opacity="0.8" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" text-anchor="start">.scico/cochief-notes.md</text>
+<text x="600.0" y="1270" font-size="14" fill="#fff" fill-opacity="0.4" text-anchor="middle">–</text>
+<text x="780.0" y="1270" font-size="14" fill="#fff" fill-opacity="0.4" text-anchor="middle">–</text>
+<text x="960.0" y="1270" font-size="14" fill="#7ee2a8" fill-opacity="0.9" font-weight="600" text-anchor="middle">W</text>
+<text x="1140.0" y="1270" font-size="14" fill="#fff" fill-opacity="0.4" text-anchor="middle">–</text>
+<text x="64" y="1322" font-size="15" fill="#fff" fill-opacity="0.6" text-anchor="start">The scico-agent skill is preloaded in scico-agent and co-chief (never a standing skill): read the ledger first, an active row beats the brief,</text>
+<text x="64" y="1348" font-size="15" fill="#fff" fill-opacity="0.6" text-anchor="start">never write it, re-read it after your own compaction. Hooks remind Chief on every prompt and restore the mode and ledger after compaction.</text>
+</g></svg>

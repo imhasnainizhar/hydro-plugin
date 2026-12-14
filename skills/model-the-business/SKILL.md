@@ -34,7 +34,7 @@ Ask in small batches (3–5 questions), each with a proposed default:
 
 ## Rule format
 
-`docs/business-rules.md`:
+`scico/business-rules.md`:
 
 ```
 ## Orders

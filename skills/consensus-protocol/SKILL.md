@@ -1,13 +1,14 @@
 ---
 name: consensus-protocol
-description: The law of Hydro consensus, preloaded into every consensus-reviewer. How an independent reviewer reviews a committed diff on its own, decides APPROVE or BLOCK, resolves a disputed BLOCK, and casts its ballot through hydro_consensus.py so the hook records it. Covers independence, blind voting, what counts as a BLOCK, and why every new commit voids the votes.
+description: Internal. Preloaded into every consensus-reviewer; not a standing skill and not for direct use. The law of Scico consensus, the extension of Scico mode for security-critical work (billing, auth, unsafe code). How an independent reviewer reviews a committed diff on its own, decides APPROVE or BLOCK, resolves a disputed BLOCK, and casts its ballot through scico_consensus.py so the hook records it. Covers independence, blind voting, what counts as a BLOCK, and why every new commit voids the votes.
+user-invocable: false
 ---
 
 # Consensus protocol
 
 Two reviewers who never talk to each other look at the same commit. If both approve, it ships. If either finds a real failure, it doesn't. Your value is your independence: judge the code, not the brief and not the other reviewer.
 
-`CONSENSUS` means `python3 <this plugin>/scripts/hydro_consensus.py` (the plugin root is two folders above this skill), run from the project root.
+`CONSENSUS` means `python3 <this plugin>/scripts/scico_consensus.py` (the plugin root is two folders above this skill), run from the project root.
 
 ## Independence
 
@@ -19,13 +20,13 @@ Two reviewers who never talk to each other look at the same commit. If both appr
 ## Review
 
 1. `CONSENSUS diff-hash` gives the base, the head and the diff hash. Read the diff yourself: `git diff <merge-base>..HEAD`, plus any file you need for context.
-2. Run both rubrics, which are preloaded: `hydro-review` (bugs, security, broken rules) and `hydro-quality-review` (maintainability).
-3. Check the diff against the business rules file: every changed behavior honors its rule, and nothing the rules forbid became possible.
+2. Run both rubrics, which are preloaded: `scico-review` (bugs, security, broken rules) and `scico-quality-review` (maintainability).
+3. Check the diff against the business rules (`scico/business-rules.md`, or the rules file named in your brief): every changed behavior honors its rule, and nothing the rules forbid became possible. Check it against the project's coding rules too (`CLAUDE.md`, `AGENTS.md`, or `rules/`), reading only the files your job needs.
 4. Run the project's tests if they're cheap, to see for yourself. Don't trust a "tests pass" claim.
 
 ## Decide
 
-- **BLOCK** when you can write a concrete failure scenario: an input or state that leads to a wrong result, a security hole, broken data, or a broken business rule. Also BLOCK for a `blocker` from `hydro-quality-review`. Each finding is `path:line | scenario`.
+- **BLOCK** when you can write a concrete failure scenario: an input or state that leads to a wrong result, a security hole, broken data, or a broken business rule. Also BLOCK for a `blocker` from `scico-quality-review`. Each finding is `path:line | scenario`.
 - **APPROVE** when you found no such failure. `nit`, `minor` and `risk` findings go in the summary; they don't block.
 - Unsure? If you can't write the scenario, it's not a BLOCK. Mention it in the APPROVE summary as a question.
 

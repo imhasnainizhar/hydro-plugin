@@ -1,0 +1,1 @@
+/scico-mode Let's think through billing for my SaaS before any code. Oh and btw, invoices can never be edited once they are sent, corrections go out as credit notes. Anyway, what should the main pieces of the billing module be?

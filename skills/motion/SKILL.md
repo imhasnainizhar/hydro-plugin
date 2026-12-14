@@ -52,7 +52,7 @@ Everything below is Part 2: each animation, inside that direction.
 
 ## Motion tokens (the source of truth)
 
-Every other Hydro skill refers to these names; change values only here.
+Every other Scico skill refers to these names; change values only here.
 
 | Token | Value | Use |
 |---|---|---|

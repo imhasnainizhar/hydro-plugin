@@ -1,18 +1,18 @@
 #!/usr/bin/env sh
-# PreCompact: write a mechanical snapshot (git facts only) to .hydro/snapshot.md, so a
-# compaction that fires before Claude rewrites .hydro/state.md still leaves current facts.
+# PreCompact: write a mechanical snapshot (git facts only) to .scico/snapshot.md, so a
+# compaction that fires before Claude rewrites .scico/state.md still leaves current facts.
 # Never touches state.md: that file is Claude's curated checkpoint (decisions, next steps).
 root="${CLAUDE_PROJECT_DIR:-$PWD}"
-[ -d "$root/.hydro" ] || exit 0          # only in projects that use Hydro
+[ -d "$root/.scico" ] || exit 0          # only in projects that use Scico
 cd "$root" || exit 0
 trigger=$(cat 2>/dev/null | sed -n 's/.*"trigger" *: *"\([a-z]*\)".*/\1/p')
-out=".hydro/snapshot.md"
+out=".scico/snapshot.md"
 tmp="$out.tmp.$$"
 {
-  printf '# Hydro snapshot (%s UTC, before %s compaction)\n' "$(date -u '+%Y-%m-%d %H:%M')" "${trigger:-a}"
+  printf '# Scico snapshot (%s UTC, before %s compaction)\n' "$(date -u '+%Y-%m-%d %H:%M')" "${trigger:-a}"
   printf 'Mechanical facts only, written by the PreCompact hook. Decisions and next steps live in state.md.\n\n'
-  if [ -f .hydro/state.md ]; then
-    printf 'state.md last written: %s UTC\n' "$(date -u -r .hydro/state.md '+%Y-%m-%d %H:%M' 2>/dev/null || echo unknown)"
+  if [ -f .scico/state.md ]; then
+    printf 'state.md last written: %s UTC\n' "$(date -u -r .scico/state.md '+%Y-%m-%d %H:%M' 2>/dev/null || echo unknown)"
   else
     printf 'state.md: missing (no checkpoint was written)\n'
   fi

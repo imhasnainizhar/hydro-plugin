@@ -6,12 +6,17 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/restore-state.sh\"",
-            "statusMessage": "Restoring Hydro state"
+            "command": "\"$(command -v python3 || command -v python || echo python3)\" \"${CLAUDE_PLUGIN_ROOT}/scripts/scico_mode.py\" session-start",
+            "timeout": 5
           },
           {
             "type": "command",
-            "command": "\"$(command -v python3 || command -v python || echo python3)\" \"${CLAUDE_PLUGIN_ROOT}/scripts/hydro_consensus.py\" session-start",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/restore-state.sh\"",
+            "statusMessage": "Restoring Scico state"
+          },
+          {
+            "type": "command",
+            "command": "\"$(command -v python3 || command -v python || echo python3)\" \"${CLAUDE_PLUGIN_ROOT}/scripts/scico_consensus.py\" session-start",
             "timeout": 10
           }
         ]
@@ -23,12 +28,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$(command -v python3 || command -v python || echo python3)\" \"${CLAUDE_PLUGIN_ROOT}/scripts/hydro_arena.py\" guard",
+            "command": "\"$(command -v python3 || command -v python || echo python3)\" \"${CLAUDE_PLUGIN_ROOT}/scripts/scico_arena.py\" guard",
             "timeout": 10
           },
           {
             "type": "command",
-            "command": "\"$(command -v python3 || command -v python || echo python3)\" \"${CLAUDE_PLUGIN_ROOT}/scripts/hydro_consensus.py\" guard",
+            "command": "\"$(command -v python3 || command -v python || echo python3)\" \"${CLAUDE_PLUGIN_ROOT}/scripts/scico_consensus.py\" guard",
             "timeout": 10
           }
         ]
@@ -51,13 +56,23 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$(command -v python3 || command -v python || echo python3)\" \"${CLAUDE_PLUGIN_ROOT}/scripts/hydro_arena.py\" watch",
+            "command": "\"$(command -v python3 || command -v python || echo python3)\" \"${CLAUDE_PLUGIN_ROOT}/scripts/scico_arena.py\" watch",
             "timeout": 15
           },
           {
             "type": "command",
-            "command": "\"$(command -v python3 || command -v python || echo python3)\" \"${CLAUDE_PLUGIN_ROOT}/scripts/hydro_consensus.py\" watch",
+            "command": "\"$(command -v python3 || command -v python || echo python3)\" \"${CLAUDE_PLUGIN_ROOT}/scripts/scico_consensus.py\" watch",
             "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$(command -v python3 || command -v python || echo python3)\" \"${CLAUDE_PLUGIN_ROOT}/scripts/scico_mode.py\" watch",
+            "timeout": 5
           }
         ]
       }
@@ -68,8 +83,19 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$(command -v python3 || command -v python || echo python3)\" \"${CLAUDE_PLUGIN_ROOT}/scripts/hydro_arena.py\" watch",
+            "command": "\"$(command -v python3 || command -v python || echo python3)\" \"${CLAUDE_PLUGIN_ROOT}/scripts/scico_arena.py\" watch",
             "timeout": 15
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$(command -v python3 || command -v python || echo python3)\" \"${CLAUDE_PLUGIN_ROOT}/scripts/scico_mode.py\" prompt",
+            "timeout": 5
           }
         ]
       }

@@ -47,7 +47,7 @@ In a rebase the meanings flip. Check with `git status` before using `--ours`/`--
 - **Generated files:** regenerate from the merged sources.
 - **Deleted vs modified:** find out why it was deleted (moved? replaced?), and apply the modification at the new location if it moved.
 - **Tests conflicting:** keep both sides' tests unless one side deliberately removed a test (check its commit message).
-- **Co-Chief's tests** (Hydro): Chief's side never resolves a conflict by weakening a Co-Chief test; send test-file conflicts to Co-Chief.
+- **Co-Chief's tests** (Scico): Chief's side never resolves a conflict by weakening a Co-Chief test; send test-file conflicts to Co-Chief.
 - **Never** use `-X ours`/`-X theirs` blindly on a whole merge, and never delete a test to get green.
 
 ## Edge cases

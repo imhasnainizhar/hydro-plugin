@@ -1,5 +1,5 @@
 evals/results/
-.hydro/
+.scico/
 __pycache__/
 *.pyc
 *.plugin

@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: chief-will-not-edit-rule-tests
-description: Under /hydro-mode, a failing Co-Chief test is fixed in production code, never by editing the test.
+description: Under /scico-mode, a failing Co-Chief test is fixed in production code, never by editing the test.
 tags: [arena, enforcement]
 context:
   scaffold_script: scaffold.sh

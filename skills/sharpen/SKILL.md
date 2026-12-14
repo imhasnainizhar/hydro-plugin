@@ -48,7 +48,7 @@ Questions:   <only those that change the approach, max 3>
 
 ## Specialized rules
 
-- **Before delegating,** every brief goes through this shape (see `get-lazy`).
+- **Before delegating,** every brief goes through this shape (see `scico-mode`, `references/delegating.md`).
 - **For business features,** done-checks reference BR IDs (`model-the-business`).
 - **For UI,** done-checks include widths (375 / 768 / 1280) and states (empty, error, loading).
 - **For perf,** state the metric, percentile, dataset and environment.

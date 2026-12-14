@@ -59,7 +59,7 @@ Skip any question the profile already answers. Stop as soon as you know enough. 
 
 **Round 2: feeling.** Pick 3 words for the feeling (e.g. calm, bold, playful, premium, technical, warm). Sites or apps you love the look of? Light, dark or both [both, light first]?
 
-**Round 3: dials and primitives.** Three dials from 1 to 10, with a recommendation from the product type (`../hydro-your-ui-my-ux/references/product-reasoning.md`):
+**Round 3: dials and primitives.** Three dials from 1 to 10, with a recommendation from the product type (`../scico-your-ui-my-ux/references/product-reasoning.md`):
 - **variance** (1 calm and conventional ↔ 10 bold and unexpected) [4]
 - **motion** (1 subtle ↔ 10 choreographed) [3 for apps, 6 for marketing]
 - **density** (1 spacious ↔ 10 dashboard) [4; 7+ for data tools]
@@ -116,7 +116,7 @@ Discovery is proactive, not only on request. Besides the profile research above,
 | `MASTER.md` and the code disagree | Show both values; the user picks; `design-system` records the winner |
 | Conflicting wishes ("minimal but lots of info") | Show both readings side by side and let them choose |
 | Dark mode requested | Design it properly (see primitives), never an inverted light theme |
-| RTL language in scope | Set the RTL level with `hydro-your-ui-my-ux` before drawing; mirror the layout from the start |
+| RTL language in scope | Set the RTL level with `scico-your-ui-my-ux` before drawing; mirror the layout from the start |
 
 ## Done when
 

@@ -1,0 +1,236 @@
+#!/usr/bin/env python3
+"""Scico mode memory: the session stays in Scico mode, with the user's rules, across compaction.
+
+  on             Chief runs it when Scico mode starts from a chat request (the hook records it)
+  off            Chief runs it on "stop scico" (the hook records it)
+  watch          PostToolUse hook: records `on` / `off` for the calling session (main chat only)
+  prompt         UserPromptSubmit hook: `/scico-mode` turns it on, "stop scico" turns it off, and while it
+                 is on every prompt gets a one-line reminder: you are Chief, record any rule first
+  session-start  SessionStart hook: after compaction or resume, says the mode is on and prints the rules ledger
+
+State lives in the project: `.scico/mode.json` (which sessions are on) and `.scico/rules.md` (the ledger). After
+compaction the banner also prints `scico/index.md`, the map of the project's decided truth, when it exists.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import shlex
+import sys
+import time
+
+MODE_FILE = os.path.join(".scico", "mode.json")
+LEDGER_FILE = os.path.join(".scico", "rules.md")
+LEDGER_LINES = 200
+INDEX_FILE = os.path.join("scico", "index.md")
+INDEX_LINES = 40
+STALE_SECONDS = 30 * 24 * 3600
+SCRIPT_WORD = re.compile(r"scico_mode(\.py)?$")
+START_PROMPT = re.compile(r"^\s*/(scico:)?scico-mode\b", re.I)
+STOP_PROMPT = re.compile(r"^\s*(stop|exit|quit)\s+scico\b", re.I)
+RULE_ROW = re.compile(r"^\|\s*U-\d+", re.M)
+
+LEDGER_HEADER = """# Scico rules ledger
+
+Every rule, preference, constraint and decision the user stated, verbatim, in the order they said it.
+Append-only: a changed rule gets a new row, and the old row's status becomes `superseded by U-xx`.
+Kinds: business (promote to BR/BH/NF in scico/business-rules.md), working (how we work; coding rules go to rules/ when the
+project uses it), constraint (scope, limits: scico/scope-and-constraints.md).
+
+| id | said (verbatim) | kind | status | lives in |
+|---|---|---|---|---|
+"""
+
+
+def project_root(event: dict | None = None) -> str:
+    return os.environ.get("CLAUDE_PROJECT_DIR") or (event or {}).get("cwd") or os.getcwd()
+
+
+def session_key(event: dict) -> str:
+    return re.sub(r"[^A-Za-z0-9_.-]", "_", str(event.get("session_id") or ""))
+
+
+def load(root: str) -> dict:
+    try:
+        with open(os.path.join(root, MODE_FILE)) as f:
+            data = json.load(f)
+        return data if isinstance(data.get("sessions"), dict) else {"sessions": {}}
+    except (OSError, ValueError, AttributeError):
+        return {"sessions": {}}
+
+
+def save(root: str, data: dict) -> None:
+    path = os.path.join(root, MODE_FILE)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = f"{path}.tmp.{os.getpid()}"
+    with open(tmp, "w") as f:
+        json.dump(data, f, indent=2)
+    os.replace(tmp, path)
+
+
+def is_on(root: str, session: str) -> bool:
+    return bool(session) and bool(load(root)["sessions"].get(session, {}).get("on"))
+
+
+def others_on(root: str, session: str) -> bool:
+    return any(v.get("on") for k, v in load(root)["sessions"].items() if k != session)
+
+
+def set_mode(root: str, session: str, on: bool, now: float | None = None) -> bool:
+    """Record the mode for one session. Returns False when it was already in that state."""
+    now = time.time() if now is None else now
+    data = load(root)
+    sessions = {k: v for k, v in data["sessions"].items() if now - v.get("since", now) < STALE_SECONDS}
+    was = bool(sessions.get(session, {}).get("on"))
+    if was == on:
+        return False
+    sessions[session] = {"on": on, "since": now}
+    save(root, {"sessions": sessions})
+    if on:
+        ensure_ledger(root)
+    return True
+
+
+def ensure_ledger(root: str) -> None:
+    path = os.path.join(root, LEDGER_FILE)
+    if not os.path.exists(path):
+        with open(path, "w") as f:
+            f.write(LEDGER_HEADER)
+
+
+def ledger(root: str) -> str:
+    try:
+        with open(os.path.join(root, LEDGER_FILE)) as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def project_index(root: str) -> str:
+    """The map of the project's decided truth (scico/index.md), capped, or "" when the folder is not in use."""
+    try:
+        with open(os.path.join(root, INDEX_FILE)) as f:
+            lines = f.read().splitlines()
+    except OSError:
+        return ""
+    cut = len(lines) > INDEX_LINES
+    return "\n".join(lines[:INDEX_LINES] + ([f"...truncated at {INDEX_LINES} lines: read {INDEX_FILE}."] if cut else []))
+
+
+def rule_count(root: str) -> int:
+    return len(RULE_ROW.findall(ledger(root)))
+
+
+# ---------- what the model is told ----------
+
+def reminder(root: str) -> str:
+    return (f"[Scico mode is ON in this session. You are Chief (skill scico-mode). If this message states a rule, "
+            f"preference, constraint or decision, append it verbatim to {LEDGER_FILE} as the next U-xx row before you "
+            f"reply, then file it in its scico/ category file. Chief orchestrates: delegate all code to scico-agents. "
+            f"Ledger: {rule_count(root)} rules.]")
+
+
+def restore_banner(root: str, source: str) -> str:
+    text = ledger(root)
+    lines = text.splitlines()
+    cut = len(lines) > LEDGER_LINES
+    shown = "\n".join(lines[:LEDGER_LINES]) or "(the ledger is empty)"
+    index = project_index(root)
+    memory = ([
+        "",
+        f"## The project's decided truth ({INDEX_FILE}). Read the files it points to before you act on any rule; "
+        "never rebuild a rule from the summary",
+        index,
+    ] if index else [])
+    return "\n".join([
+        f"SCICO MODE IS ON for this session (restored after {source or 'a restart'}). You are Chief.",
+        "Invoke the scico-mode skill again now to reload the cycle; it resumes from .scico/state.md and does not "
+        "restart the rules interview. Then keep recording every rule the user states in the ledger below.",
+        "",
+        f"## The user's rules ({LEDGER_FILE}, {rule_count(root)} rules; these override anything the summary says)",
+        shown,
+        f"...truncated at {LEDGER_LINES} lines: read {LEDGER_FILE} for the rest." if cut else "",
+        *memory,
+    ]).rstrip() + "\n"
+
+
+# ---------- hooks ----------
+
+def script_args(command: str) -> tuple[str, list[str]] | None:
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        return None
+    for i, w in enumerate(words):
+        if SCRIPT_WORD.search(w) and i + 1 < len(words):
+            return words[i + 1], words[i + 2:]
+    return None
+
+
+def watch(event: dict, root: str) -> str | None:
+    if event.get("tool_name") != "Bash" or event.get("agent_id"):
+        return None  # only the main chat (Chief) turns the mode on or off
+    call = script_args(str((event.get("tool_input") or {}).get("command") or ""))
+    session = session_key(event)
+    if not call or call[0] not in ("on", "off") or not session:
+        return None
+    on = call[0] == "on"
+    changed = set_mode(root, session, on)
+    if on:
+        return ("Scico mode is ON for this session and will survive compaction. "
+                f"Record every rule the user states in {LEDGER_FILE}." if changed else "Scico mode was already ON.")
+    return "Scico mode is OFF for this session." if changed else "Scico mode was already OFF."
+
+
+def prompt(event: dict, root: str) -> str:
+    session = session_key(event)
+    if not session:
+        return ""
+    text = str(event.get("prompt") or "")
+    if STOP_PROMPT.search(text):
+        set_mode(root, session, False)
+        return "[Scico mode is now OFF for this session. Drop the Chief role and say so.]"
+    if START_PROMPT.search(text):
+        set_mode(root, session, True)
+    return reminder(root) if is_on(root, session) else ""
+
+
+def session_start(event: dict, root: str) -> str:
+    session = session_key(event)
+    source = str(event.get("source") or "")
+    if is_on(root, session):
+        return restore_banner(root, source)
+    if source in ("startup", "resume") and others_on(root, session):
+        return (f"Scico mode was on in an earlier session of this project. It is off here until the user asks; "
+                f"`/scico-mode` resumes it with the rules in {LEDGER_FILE}.")
+    return ""
+
+
+def main(argv: list[str]) -> int:
+    command = argv[1] if len(argv) > 1 else ""
+    if command in ("watch", "prompt", "session-start"):
+        try:
+            event = json.load(sys.stdin)
+            root = project_root(event)
+            if command == "watch":
+                message = watch(event, root)
+                if message:
+                    print(message, file=sys.stderr)
+                    return 2
+                return 0
+            print(prompt(event, root) if command == "prompt" else session_start(event, root))
+            return 0
+        except Exception as e:  # a broken memory hook must never block the user's prompt
+            print(f"Scico mode {command} error (not blocking): {e}", file=sys.stderr)
+            return 1
+    if command in ("on", "off"):
+        print(f"Requested. The Scico hook confirms mode {command.upper()} in its next message; if none comes, the "
+              "plugin's hooks are not running and the mode will NOT survive compaction. Tell the user.")
+        return 0
+    print(__doc__)
+    return 64
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -38,7 +38,7 @@ Show, then build. A two-minute prototype saves a two-day misunderstanding.
 
 ## Standard dials panel
 
-For setting the overall direction (with `hydro-your-ui-my-ux` or `motion` part 1; inside a `design` studio the inspector already has these dials, so don't build a separate panel):
+For setting the overall direction (with `scico-your-ui-my-ux` or `motion` part 1; inside a `design` studio the inspector already has these dials, so don't build a separate panel):
 
 - One live preview of a representative screen (a card list with a header, a primary button and a modal).
 - Four controls: **variance** 1–10 (calm ↔ bold), **motion** 1–10 (subtle ↔ choreographed), **density** 1–10 (spacious ↔ dashboard), **motion personality** (Playful, Premium, Corporate, Energetic).

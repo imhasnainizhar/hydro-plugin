@@ -1,4 +1,4 @@
-# Hydro UI skills
+# Scico UI skills
 
 Six skills that design **with** you, not at you: they ask your goal and taste first, propose a few fitting options, draw them on a canvas you can react to, and iterate on your feedback.
 
@@ -7,7 +7,7 @@ Six skills that design **with** you, not at you: they ask your goal and taste fi
 | [design](SKILL.md) | foundation: stack detection, goal and taste interview, primitives, style directions, themes and color, priority rules and a pre-delivery checklist; studio mode lets you edit the design in a live page and prompt Claude from it |
 | [design-system](../design-system/SKILL.md) | the saved system: `design-system/MASTER.md`, page overrides, three-layer tokens, CSS/DTCG export |
 | [motion](../motion/SKILL.md) | the product's motion personality and language (Part 1), then each animation: curves, duration bands, stagger, diagnosis, 30 motion styles |
-| [hydro-your-ui-my-ux](../hydro-your-ui-my-ux/SKILL.md) | whole flows: five gates from goal to validated screens |
+| [scico-your-ui-my-ux](../scico-your-ui-my-ux/SKILL.md) | whole flows: five gates from goal to validated screens |
 | [design-to-code](../design-to-code/SKILL.md) | turning a Claude Design / Figma / screenshot design into production code |
 | [artifact](../artifact/SKILL.md) | tryable options panels, prototypes and motion labs for decisions |
 

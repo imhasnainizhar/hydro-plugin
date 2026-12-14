@@ -1,6 +1,6 @@
 ---
 name: recipe-pls
-description: Keep an append-only decision log with one row per decision (what, why, evidence, result), so a human can review long or unattended work and a later session can pick it up without re-deriving it. Defines what counts as a decision, the row format, the evidence standard, the review flags and the end-of-run summary. Use on long runs, autonomous work, Hydro sessions, or when the user asks for an audit trail.
+description: Keep an append-only decision log with one row per decision (what, why, evidence, result), so a human can review long or unattended work and a later session can pick it up without re-deriving it. Defines what counts as a decision, the row format, the evidence standard, the review flags and the end-of-run summary. Use on long runs, autonomous work, Scico sessions, or when the user asks for an audit trail.
 ---
 
 # Recipe, Please
@@ -16,7 +16,7 @@ A recipe lets someone else reproduce the dish. The log lets a human replay your 
 
 ## Location
 
-`docs/decisions.md` unless the project already has an ADR folder or the user names a path. One file per long-running effort is fine (`docs/decisions/<feature>.md`).
+`scico/design-decisions.md` unless the project already has an ADR folder or the user names a path. One file per long-running effort is fine (`docs/decisions/<feature>.md`).
 
 ## Row format
 
@@ -49,7 +49,7 @@ Do not log routine edits, formatting, or choices dictated by an existing convent
 
 - **Failed attempts get rows too,** with `REVERTED` and what was learned.
 - **Superseding:** a new row says `Supersedes #n`; the old row stays untouched.
-- **Secrets never appear;** refer to them by name (`hydro-secure-context-from-monster`).
+- **Secrets never appear;** refer to them by name (`scico-secure-context-from-monster`).
 - **Times in UTC,** absolute dates. Never "yesterday" or "earlier".
 - **Link, don't paste.** Long outputs go to a file and the row links to it.
 - **One decision per row.** Split compound decisions.

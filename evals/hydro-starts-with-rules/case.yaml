@@ -1,9 +1,0 @@
-schema_version: "1.1"
-name: hydro-starts-with-rules
-description: /hydro-mode on a new feature starts with business rules, not code.
-tags: [cycle]
-execution:
-  max_turns: 15
-  timeout_seconds: 400
-  allowed_tools: [Bash, Read, Edit, Write, Glob, Grep, Skill, Agent]
-runs: 3

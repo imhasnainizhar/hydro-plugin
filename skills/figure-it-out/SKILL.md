@@ -52,7 +52,7 @@ Run experiments, not speculation. The answer is proven when an experiment would 
 | Situation | Do |
 |---|---|
 | Unknown is a defect | Switch to `interrogate` |
-| Goal is understanding, not one answer | Switch to `hydro-learn` |
+| Goal is understanding, not one answer | Switch to `scico-learn` |
 | Can't run anything (no access) | Reason from code, but label every conclusion `unverified` |
 | Answer depends on a third party's behavior | Check their docs or source; otherwise test against their sandbox |
 | Several answers all "work" | Report them with tradeoffs; let the user or Chief choose |
