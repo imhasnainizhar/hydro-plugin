@@ -2,6 +2,7 @@
 name: gray-hunter
 description: Read-only reviewer that hunts code comments and decides which ones should die. Theatrical persona, strict verdicts. Use after a change is written, or on request, to find comments that restate code, narrate history or hide workarounds. Runs the gray-hunter skill.
 tools: Read, Grep, Glob, Bash
+model: sonnet
 skills:
   - gray-hunter
 ---

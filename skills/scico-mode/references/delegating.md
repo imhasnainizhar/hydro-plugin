@@ -60,10 +60,23 @@ Return: <shape and size, e.g. "Goal / Changed / Verified / Rules / Open, at most
 
 - **Disjoint writes.** Two writers never own the same file. If they must touch one, run them in sequence.
 - **No delegation of delegation.** Workers don't spawn workers. Fan-out belongs to Chief (`scico-swarm`).
-- **Model fit.** Searches go to cheap models (`explorer`). Design and review use the strong model.
-- **One retry, then rethink.** A failed worker is replaced by a fresh one with the original brief plus the failure. If that fails too, the brief is the problem: `sharpen` it.
+- **Model fit.** `scico-agent`, `scico-quality-reviewer` and `gray-hunter` run on `sonnet` by default. Leave `model` off to keep that. Upgrade one only when you judge the task really needs it. See the table below.
+- **One retry, then escalate.** A failed worker is replaced by a fresh one with the original brief plus the failure, on the next tier up. If that fails too, the brief is the problem: `sharpen` it.
 - **Background anything over a couple of minutes.** Don't poll; you are notified.
 - **Stop what you abandon.** Stop an agent before replacing it.
+
+## Model fit
+
+| Job | `model` |
+|---|---|
+| Search, "where is X", web lookups (`explorer`) | `haiku` (pinned in its frontmatter) |
+| Mechanical edits: rename, fixture, config change, branch sync | `haiku`, or `sonnet` if it touches many files |
+| A normal feature slice, refactor or review-finding fix (`scico-agent`) | `sonnet` (its pinned default) |
+| Upgrade case for `scico-agent`: security-critical, concurrency, migrations, unsafe code, or a retry after a failed worker | `opus`: pass `model: opus` on the call, for that spawn only |
+| `scico-quality-reviewer`, `gray-hunter` | `sonnet` (pinned default); pass `opus` only for a large or subtle diff |
+| `scico-reviewer`, `consensus-reviewer` | your session model (no pin); pass `model` only to change it |
+
+Upgrading is the exception, not the routine. Judge by risk and ambiguity, not size alone, and never upgrade just in case. An upgrade applies to that one spawn; the next worker starts back on `sonnet`. When you do upgrade, name the tier and why in the brief's `Constraints` line. `CLAUDE_CODE_SUBAGENT_MODEL`, if set, overrides all of this; say so if you see it.
 
 ## Don't delegate when
 

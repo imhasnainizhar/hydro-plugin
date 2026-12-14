@@ -1,6 +1,7 @@
 ---
 name: scico-agent
 description: The builder. Chief's delegate for every piece of code in Scico mode: a feature slice, a module, a refactor, interface stubs, a script, a rename, a migration, a fixture, a config change, a branch sync or a fix for a review finding. Takes a brief, carries it to verified completion inside the files it owns (the scico-agent skill), and reports. Many run in parallel when Chief runs scico-swarm.
+model: sonnet
 skills:
   - scico-agent
   - tdd

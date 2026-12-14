@@ -2,6 +2,7 @@
 name: scico-quality-reviewer
 description: Strict maintainability auditor. Checks coding rules and code quality, including abstraction quality, files over 1,000 lines, spaghetti conditionals, duplication and naming. Read-only. Use after a feature lands or before a large merge. Runs the scico-quality-review skill.
 tools: Read, Grep, Glob, Bash
+model: sonnet
 skills:
   - scico-quality-review
   - typescript-best-practices
