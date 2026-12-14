@@ -2,13 +2,18 @@
   <img src="docs/banner.svg" alt="Scico: an intelligent team of agents in Scico Mode" width="100%">
 </p>
 
-Scico is a Claude Code plugin that runs a team of agents in Scico Mode. Business rules come first. An independent agent writes the tests, and code counts as done only when it passes tests its authors didn't write.
+Scico is a Claude Code plugin that runs a team of agents. A Captain talks to you and plans. A neutral Arbiter writes the tests. Builders write the code. Code counts as done only when it passes tests its authors did not write.
 
-The team can't cheat: hooks stop the builders from editing, skipping or weakening those tests. Once you've agreed on the rules, it builds whole apps and features without a human in the loop, and comes back to you only for the decisions that are yours to make.
+## Where it comes from
 
-Plus 44 skills for thinking, building, reviewing, designing and shipping.
+Scico starts from [pstack](THIRD-PARTY-NOTICES.md), Lauren Tan's (poteto) skill collection for coding agents. pstack gets a lot right: small, sharp skills, fresh subagents, proof over claims. Scico keeps that taste and takes aim at two gaps in agent workflows built from skills alone:
 
-Long-form docs: [book/](book/README.md) (GitBook-ready).
+- **No TDD by default.** A test-first skill is advice. It is used when the user asks or the test path looks cheap, so most agent work ships on tests the agent wrote after the code, to match the code. Scico: Business rules come first. An independent **Arbiter** writes tests from the rules before any builder starts, and each test is seen failing for the right reason
+- **No enforcement.** A skill an agent can ignore is not a guarantee. Under pressure to go green, an agent edits the test, skips it or loosens it. Scico: **Hooks**: builders cannot write the tests, a watchdog reverts any change to them, a gate checks the seal, coverage and the suite, and nothing ships past a red gate
+
+The rest is what reliable automation needs: every agent spawned fresh for one job, decisions saved in files so compaction cannot lose them, only the affected tests while working and the full suite once at the gate, and one conversation at the start and one result at the end.
+
+Credit for the skills Scico adapted is in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Long-form docs: [book/](book/README.md).
 
 ## Install
 
@@ -16,225 +21,120 @@ Long-form docs: [book/](book/README.md) (GitBook-ready).
 npx @thehasnainizhar/scico-plugin
 ```
 
-Then type `/scico-mode` in a Claude Code session.
+Then type `/scico-mode` in a Claude Code session. The installer installs Python 3 if it is missing (Scico's hooks need it); by hand, check `python3 --version` or install with `xcode-select --install` (macOS), `winget install -e --id Python.Python.3.13` (Windows), `sudo apt install -y python3` (Debian, Ubuntu) or `sudo dnf install -y python3` (Fedora).
 
-The `npx` installer installs the latest Python 3 for you if it's missing (on macOS it installs Homebrew first if needed). If that is not possible it stops with an error telling you to install Python first. Scico's hooks need Python 3. Doing it by hand: check with `python3 --version` (Windows: `python --version`); if it's missing, install it with your OS's built-in tool:
+To compact the context at about 300k tokens instead of the default, run `npx @thehasnainizhar/scico-plugin compact` (it writes one `env` entry to your user settings and prints it).
 
-| OS | Command |
-|---|---|
-| macOS | `xcode-select --install` |
-| Windows | `winget install -e --id Python.Python.3.13` |
-| Ubuntu / Debian | `sudo apt install -y python3` |
-| Fedora | `sudo dnf install -y python3` |
+## The team
+
+- **Captain** (your main chat): talks to you, plans, writes the business rules, keeps every decision in `scico/`, orchestrates. Writes no production code. Model: your session.
+- **Arbiter**: neutral tests and benches from the rules, rule challenges, verdicts, test-change rulings. Model: sonnet 5.5, high.
+- **scico-agent**: the builders. Take a brief and one **scicobook** task (18: `feature-slice`, `feature`, `bug-fix`, `refactor`, `hit-the-target`, `review-fix`, `stub-contract`, `merge-sync`, `migration`, `ci-cd`, `build-artifact`, `incident`, `forensics`, `prototype`, `planning`, `evaluation`, `triage`, `report`). Big tooling and git jobs, merging reviews and drafting the result go here. Model: sonnet 5.5, high.
+- **explorer**: every search and every finding. Model: haiku 5.5, high.
+- **scico-reviewer**, **gray-hunter**, **scico-quality-reviewer**: bugs and security, comments, maintainability. All three read one shared diff, have no shell, write their full report to `.scico/reports/` and return ≤10 lines. Model: sonnet 5.5, high.
+- **consensus-reviewer** ×2: only under `/scico-consensus`. Model: sonnet 5.5, high.
+
+Every agent is spawned fresh for one job and ends with it. Every agent starts at high effort on sonnet 5.5, except explorer, which starts on haiku 5.5. Captain may promote one spawn (haiku to sonnet to at most **opus 5.5 at medium effort**) for risky, stuck or thin-result work, and runs mechanical jobs (`triage`, `report`, `stub-contract`, a conflict-free `merge-sync`) on haiku 5.5. The table of signals is in [delegating.md](skills/scico-mode/references/delegating.md).
 
 ## How it works
 
-`/scico-mode` starts the cycle. Full walkthrough: [skills/scico-mode/README.md](skills/scico-mode/README.md).
-
 ```
-you ──► /scico-mode ──► Chief (orchestrates, writes no code)
+you ──► /scico-mode ──► Captain
 
- 1 RULES     Chief + you agree the business rules, filed in scico/
- 2 TESTS     Co-Chief writes sealed tests from the rules
- 3 BUILD     scico-agents write the code (in parallel when slices are independent)
- 4 VERDICT   tests rerun: RED goes back to 3, GREEN moves on
- 5 REVIEW    sync with upstream, then reviewers check the diff
- 6 REFACTOR  fixes go through 4 again
- 7 GATE      final tests, verify and CI: RED goes back to 3, GREEN is DONE
- 8 CONSENSUS only with /scico-consensus, before DONE: 2 blind reviewers must both approve
+ 1 RULES     Captain + you agree the rules, filed in scico/; Arbiter challenges them; you say go
+ 2 TESTS     Arbiter writes sealed, failing tests from the rules
+ 3 BUILD     scico-agents write the code (parallel when slices are independent)
+ 4 VERDICT   affected tests rerun: RED goes back to 3
+ 5 REVIEW    one agent syncs with upstream and writes the diff; three reviewers read that one diff
+ 6 REFACTOR  all fixes batched, then ONE new verdict
+ 7 GATE      the only full-suite run, plus seal, coverage, findings, CI: RED goes back to 3, GREEN is done
+ 8 CONSENSUS only with /scico-consensus: two blind reviewers must both approve
 
 A new or changed rule, at any time, goes back to 2.
 ```
 
-Chief is the orchestrator: it decides, keeps every decision in `scico/`, briefs Co-Chief with pointers, and hands **all** code to `scico-agent` delegates (in parallel via `scico-swarm` when slices are independent). Co-Chief prepares the tests and benches (TDD). After the build the branch is synced with its upstream, then `scico-reviewer` and `gray-hunter` run, then `scico-quality-reviewer` (optional: say so and it is skipped).
+**Tests that matter.** The test budget (in [tdd](skills/tdd/SKILL.md)) gives each rule a happy, a boundary and a forbidden test, 1–2 for a behavior, one check for a performance bar, and one regression test or none for a small task. A test earns its place by naming the bug only it would catch.
 
-### Two folders keep decisions from fading
+**Decisions that survive.** `.scico/rules.md` holds every rule you state, verbatim, written before Captain replies. `scico/` holds the precise version, one small file per category. Hooks put the mode, the ledger and the index back after compaction.
 
-| Folder | Holds |
-|---|---|
-| `scico/` | the decided truth, one small file per category: `business-rules.md`, `glossary.md`, `data-model.md`, `interface-contract.md`, `design-decisions.md`, `scope-and-constraints.md`, `benchmarks.md`, `open-questions.md`, plus `index.md`. Chief writes each the moment something is decided; briefs are pointers into them |
-| `rules/` | how code is written (style, architecture, CI checks, testing, security), in small category files so agents read only what they need. Used only when the project has no `CLAUDE.md` or `AGENTS.md`; if either exists Scico follows it, and if neither does Scico recommends this setup once |
+**Phase marker.** `scico_arena.py` writes `.scico/phase` (`RED` while tests are expected to fail, `GREEN` once they pass), so a project's own Stop or lint hook can stand down during red ([hooks/README.md](hooks/README.md#the-phase-marker-other-hooks-stand-down-while-tests-are-red)).
 
-Details: [scico-folder](skills/scico-mode/references/scico-folder.md), [rules-folder](skills/scico-mode/references/rules-folder.md), [delegating](skills/scico-mode/references/delegating.md).
+**Critical work: `/scico-consensus`.** Adds phase 8: no PR is opened or merged and nothing is pushed to a protected branch until two fresh, blind reviewers approve the same committed diff and the gate is green at that commit. Hooks enforce it for every agent. Only you start it, and only you turn it off.
 
-### Rules you say once stay said
+## ScicoBook
 
-Long business, design and planning talks are where rules get lost: compaction summarizes, and a rule mentioned once forty turns ago is what a summary drops. In Scico mode, Chief appends every rule, preference, constraint and decision you state to `.scico/rules.md`, in your own words, before it replies. Delegates and Co-Chief read that ledger at the start of every job, and Co-Chief blocks a business rule that was lost or changed on its way into `scico/business-rules.md`. The verbatim ledger is filed into its `scico/` category file in the same turn.
-
-Scico mode itself also survives compaction. The mode is recorded per session in `.scico/mode.json`. Every prompt you send gets a one-line reminder ("you are Chief, record any rule first"), and after a compaction a banner puts back the mode and the whole ledger, ahead of the summary. `stop scico` turns it off.
-
-### Critical work: `/scico-consensus`
-
-Type `/scico-consensus` to add phase 8 for this session, an extension of Scico mode for security-critical work (billing, auth, unsafe Rust). No pull request is opened, merged or marked ready, and nothing is pushed to a protected branch, until two independent `consensus-reviewer` agents approve the same committed diff and the gate is green at that commit. Hooks enforce it for the main chat and every subagent. Only you can start it (Claude can't load it on its own), and only you can turn it off, by running `scico_consensus.py off` in your own terminal. Otherwise it ends with the session.
-
-| Reviewers | Rule |
-|---|---|
-| fresh | each vote comes from a new agent; one that edited files can't vote |
-| blind | reviewers can't see the tally or each other's ballots |
-| bound to the diff | a ballot names the head commit and diff hash; any new commit voids every vote |
-| BLOCK wins | a BLOCK needs a `path:line \| failure scenario`; a disputed one goes to a third fresh reviewer, then to you (`scico_consensus.py overrule`) |
-
-UI and design work: [skills/design/README.md](skills/design/README.md).
-
-## Agents
-
-| Agent | Role | Preloaded skills | Skills it drives |
-|---|---|---|---|
-| [chief](agents/chief.md) | Main chat under `/scico-mode`. Orchestrator: writes business rules and the data model into `scico/`, designs, briefs, delegates all code and runs the cycle. Writes no production code | — | [scico-mode](skills/scico-mode/SKILL.md), [arena-of-legends](skills/arena-of-legends/SKILL.md), [model-the-business](skills/model-the-business/SKILL.md), [model-the-data](skills/model-the-data/SKILL.md), [architect](skills/architect/SKILL.md), [scico-swarm](skills/scico-swarm/SKILL.md), [recipe-pls](skills/recipe-pls/SKILL.md) |
-| [co-chief](agents/co-chief.md) | Standing side agent. Takes Chief's briefing, reads `scico/` and the coding rules, then prepares TDD: challenges rules, writes behavior tests and benches, returns verdicts, judges test-change requests from builders, never stops. Tests only | [arena-of-legends](skills/arena-of-legends/SKILL.md), [scico-no-peeking-under-the-hood](skills/scico-no-peeking-under-the-hood/SKILL.md), [tdd](skills/tdd/SKILL.md), [interrogate](skills/interrogate/SKILL.md) | — |
-| [scico-agent](agents/scico-agent.md) | The builder: every slice, stub, script, fix and branch sync Chief delegates | [scico-agent](skills/scico-agent/SKILL.md), [tdd](skills/tdd/SKILL.md), [scico-no-peeking-under-the-hood](skills/scico-no-peeking-under-the-hood/SKILL.md), [scico-secure-context-from-monster](skills/scico-secure-context-from-monster/SKILL.md) | [typescript-best-practices](skills/typescript-best-practices/SKILL.md), [rust-best-practices](skills/rust-best-practices/SKILL.md), [rust-analyzer](skills/rust-analyzer/SKILL.md), [deslop](skills/deslop/SKILL.md) |
-| [explorer](agents/explorer.md) | Read-only search of the codebase and the web (design trends, docs). Haiku | — | — |
-| [scico-reviewer](agents/scico-reviewer.md) | Bugs, security, broken rules. Read-only | [scico-review](skills/scico-review/SKILL.md), [scico-secure-context-from-monster](skills/scico-secure-context-from-monster/SKILL.md) | — |
-| [scico-quality-reviewer](agents/scico-quality-reviewer.md) | Maintainability audit. Read-only | [scico-quality-review](skills/scico-quality-review/SKILL.md), [typescript-best-practices](skills/typescript-best-practices/SKILL.md), [rust-best-practices](skills/rust-best-practices/SKILL.md) | — |
-| [gray-hunter](agents/gray-hunter.md) | Comment verdicts (KILL / ENCODE / RESHAPE / HOLD / SPARE). Read-only | [gray-hunter](skills/gray-hunter/SKILL.md) | — |
-| [consensus-reviewer](agents/consensus-reviewer.md) | Independent voter under `/scico-consensus`: reviews the committed diff on its own, votes APPROVE or BLOCK blind. Read-only | [consensus-protocol](skills/consensus-protocol/SKILL.md), [scico-review](skills/scico-review/SKILL.md), [scico-quality-review](skills/scico-quality-review/SKILL.md) | — |
-
-Preloaded skills are loaded into the agent when it starts (the `skills:` field in its frontmatter). Read-only agents have no Skill tool, so everything they need is preloaded.
-
-### Asking for a skill by name
-
-Say the skill in your request ("use `design` in studio mode", "run `interrogate` on this") and the agent loads it, if it has the Skill tool. Agents with a `tools:` allowlist don't, so they only ever have their preloaded skills.
-
-| Agent | Loads any skill you name | Otherwise limited to |
-|---|---|---|
-| chief (main chat) | yes | — |
-| scico-agent | yes (no `tools:` list, so it inherits Skill) | — |
-| co-chief | no | arena-of-legends, scico-no-peeking-under-the-hood, tdd, interrogate |
-| scico-reviewer | no | scico-review, scico-secure-context-from-monster |
-| scico-quality-reviewer | no | scico-quality-review, typescript-best-practices, rust-best-practices |
-| gray-hunter | no | gray-hunter |
-| consensus-reviewer | no | consensus-protocol, scico-review, scico-quality-review |
-| explorer | no | none |
-
-To give a subagent a skill it can't load, ask Chief to name it in the brief to scico-agent, or add it to that agent's `skills:` list.
+ScicoBook is a fixed list of 18 written-down jobs for the builders: `feature-slice`, `feature`, `bug-fix`, `refactor`, `hit-the-target`, `review-fix`, `stub-contract`, `merge-sync`, `migration`, `ci-cd`, `build-artifact`, `incident`, `forensics`, `prototype`, `planning`, `evaluation`, `triage` and `report`. Captain names one in the brief (`Scicobook: bug-fix`) and a scico-agent follows its steps. You never call them. They keep Captain's own load small, because all the real work (including big tooling and git jobs) happens in builders, and a job that needs a human ends with `SKIPPED` and a reason instead of a guess. Each job is one short file in [skills/scicobook/](skills/scicobook/SKILL.md); the full page is [book/reference/scicobook.md](book/reference/scicobook.md).
 
 ## Skills
 
-### Workflow
+Sorted by importance, most important first (also printed at session start from [skills/INDEX.md](skills/INDEX.md)). Descriptions are short so they cost little on every prompt; the body loads only when the skill is used. **\*** marks internal skills, preloaded into agents and never called.
 
-| Skill | What it does |
-|---|---|
-| [scico-mode](skills/scico-mode/SKILL.md) | Entry point: the self-cycling, test-gated dev workflow (rules → tests → build by delegates → verdict → sync and review → refactor → gate) |
-| [arena-of-legends](skills/arena-of-legends/SKILL.md) | The law: who writes code, who writes tests, rounds, modes, disputes, verdict states |
-| [scico-agent](skills/scico-agent/SKILL.md) | Internal, preloaded into scico-agent and co-chief (not user-invocable). Keeps a delegate inside its boundary: accepts a brief, owns only its files, builds, verifies and reports |
-| [scico-swarm](skills/scico-swarm/SKILL.md) | Fan out: runs automatically in Scico mode when a batch splits into independent slices; you can call it by name. Partition, race, gauntlet or scout |
-| [scico-consensus](skills/scico-consensus/SKILL.md) | `/scico-consensus` only: phase 8 for this session. No PR or protected push until two independent reviewers approve the committed diff |
-| [consensus-protocol](skills/consensus-protocol/SKILL.md) | Internal, preloaded into consensus-reviewer. The reviewers' law: independence, blind ballots, APPROVE vs BLOCK, resolving a disputed BLOCK |
-
-### Business and data
-
-| Skill | What it does |
-|---|---|
-| [model-the-business](skills/model-the-business/SKILL.md) | Interview the user and write testable business rules (BR) and behaviors (BH) |
-| [model-the-data](skills/model-the-data/SKILL.md) | Entities, constraints, indexes and safe migrations from the rules |
-
-### Testing and verification
-
-| Skill | What it does |
-|---|---|
-| [tdd](skills/tdd/SKILL.md) | Red → green → refactor, for Chief and delegates |
-| [scico-no-peeking-under-the-hood](skills/scico-no-peeking-under-the-hood/SKILL.md) | Test behavior, not implementation (the two-edit test) |
-| [create-verification-skill](skills/create-verification-skill/SKILL.md) | Generate a project skill that drives the app like a user |
-| [maintain-verification-skill](skills/maintain-verification-skill/SKILL.md) | Re-run and correct the verify skill; never mask app bugs |
-
-### Thinking
-
-| Skill | What it does |
-|---|---|
-| [sharpen](skills/sharpen/SKILL.md) | Turn a vague ask into goal, done-checks, constraints and non-goals |
-| [reframe](skills/reframe/SKILL.md) | Restate a problem through 9 lenses to find the simpler solution |
-| [first-principal](skills/first-principal/SKILL.md) | Rebuild from fundamentals; keep conventions only for named reasons |
-| [figure-it-out](skills/figure-it-out/SKILL.md) | Hypotheses and cheap discriminating experiments for unknowns |
-| [interrogate](skills/interrogate/SKILL.md) | Root-cause bugs: repro, verified vs assumed links, prove the fix |
-| [architect](skills/architect/SKILL.md) | Types, module map, signatures and seams before code |
-| [make-it-impossible](skills/make-it-impossible/SKILL.md) | Guard a mistake class at the highest rung: types → compiler → CI → hooks |
-| [scico-learn](skills/scico-learn/SKILL.md) | Learn code, tools or domains deeply from first principles |
-| [draw-it](skills/draw-it/SKILL.md) | Architecture, sequence, state and ER diagrams (Mermaid, eraser.io) |
-
-### UI and design
-
-| Skill | What it does |
-|---|---|
-| [design](skills/design/SKILL.md) | Detect the stack, load the saved system, ask goal and taste, then propose from 8px-grid primitives and 16 styles in priority order; pre-delivery checklist. Studio mode: a live page with GUI controls for every token and a prompt box, read back and redrawn each round |
-| [design-system](skills/design-system/SKILL.md) | `design-system/MASTER.md` and page overrides: three-layer tokens incl. motion, CSS/DTCG export, component specs |
-| [motion](skills/motion/SKILL.md) | Part 1: the product's motion personality and language (tone matrix, 4 personalities, restraint rules). Part 2: each animation: named curves, duration bands, stagger caps, the 1/3 rule, diagnosis table, 30 motion styles |
-| [scico-your-ui-my-ux](skills/scico-your-ui-my-ux/SKILL.md) | Full UX pass: product-type reasoning, dials, flows, every state, RTL, validation; outputs `MASTER.md` |
-| [design-to-code](skills/design-to-code/SKILL.md) | Implement a Claude Design / Figma / screenshot design faithfully, with a token-compliance pass and per-stack notes |
-| [artifact](skills/artifact/SKILL.md) | Tryable options panels, motion labs and a dials panel; notifies when ready |
-
-### Review and code quality
-
-| Skill | What it does |
-|---|---|
-| [scico-review](skills/scico-review/SKILL.md) | Bugs and security rubric with failure scenarios |
-| [scico-quality-review](skills/scico-quality-review/SKILL.md) | Maintainability rubric: 1,000-line files, spaghetti, abstractions |
-| [gray-hunter](skills/gray-hunter/SKILL.md) | The only comment skill: verdicts, and encoding constraints as structure |
-| [deslop](skills/deslop/SKILL.md) | Remove AI code slop without changing behavior |
-| [unslop](skills/unslop/SKILL.md) | Remove AI tells from prose |
-
-### Process and memory
-
-| Skill | What it does |
-|---|---|
-| [recipe-pls](skills/recipe-pls/SKILL.md) | Append-only decision log with evidence and review flags |
-| [write-it](skills/write-it/SKILL.md) | Docs, specs and RFCs written for a specific reader |
-| [recall](skills/recall/SKILL.md) | Find what was already decided before deciding again |
-| [reflect](skills/reflect/SKILL.md) | Turn misses into guards, skill edits or memory |
-| [what-did-we-done](skills/what-did-we-done/SKILL.md) | Summarize outcomes, verification and open items |
-| [make-pr-baby-like](skills/make-pr-baby-like/SKILL.md) | Small, why-first, easy-to-review pull requests |
-| [fix-merge-conflicts](skills/fix-merge-conflicts/SKILL.md) | Resolve by intent, hunt semantic conflicts, prove with tests |
-| [scico-fix-devops-in-midnight](skills/scico-fix-devops-in-midnight/SKILL.md) | CI/deploy triage by severity, safe fixes, mobile notifications |
-| [scico-secure-context-from-monster](skills/scico-secure-context-from-monster/SKILL.md) | Context management, loaded by `/scico-mode`: the rules ledger, checkpoint state, compact, keep secrets out |
-
-### Languages
-
-| Skill | What it does |
-|---|---|
-| [typescript-best-practices](skills/typescript-best-practices/SKILL.md) | Strict types, unions, boundary validation, async correctness |
-| [rust-best-practices](skills/rust-best-practices/SKILL.md) | Ownership, lifetimes, errors, unsafe, async, performance |
-| [rust-analyzer](skills/rust-analyzer/SKILL.md) | LSP-first navigation and reading compiler diagnostics |
+| # | Skill | What it does |
+|---|---|---|
+| 1 | `scico-mode` | The cycle itself and Captain's role: rules, tests, build, verdict, review, refactor, final gate |
+| 2 | `scico-swarm` | Parallel scico-agents on independent slices; automatic in Scico mode |
+| 3 | `scico-consensus` | `/scico-consensus` only: two blind reviewers must approve before any PR or protected push |
+| 4 | `rules-of-the-game` | The rulebook with you: testable business rules (BR), behaviors (BH) and quality bars (NF) |
+| 5 | `data-of-the-game` | Entities, constraints, indexes and safe migrations from the rulebook |
+| 6 | `architect` | Two shapes, one pick, signatures before code |
+| 7 | `tdd` | Red, green, refactor, with a test budget and an edge-case sweep |
+| 8 | `scico-no-peeking-under-the-hood` | Test behavior, not implementation |
+| 9 | `fix-merge-conflicts` | Resolve by intent, hunt semantic conflicts, prove with tests |
+| 10 | `sharpen` | Make a task deeper, then rewrite the prompt |
+| 11 | `figure-it-out` | Make something work when no hint or documentation exists |
+| 12 | `interrogate` | Reproduce a bug, then debug it through the review agents |
+| 13 | `make-it-impossible` | Guard a mistake class with types, compiler, lint or hooks |
+| 14 | `reframe` | Teach the expert words for what you are building |
+| 15 | `first-principal` | Rebuild from fundamentals; keep a convention only where it pays |
+| 16 | `recall` | Find what was already decided before deciding again |
+| 17 | `scico-design` | One UI skill: method (goal, taste, directions), flows, saved tokens, studio mode |
+| 18 | `scico-motion` | Motion personality, then each animation |
+| 19 | `design-to-code` | Build a finished design faithfully, with proof |
+| 20 | `artifact` | Tryable options and prototypes, built by a scico-agent |
+| 21 | `scrub-the-diff` | Strip AI clutter from a code diff without changing behavior |
+| 22 | `say-it-plain` | Rewrite machine-sounding prose into plain, specific text |
+| 23 | `technical-writing` | Docs, READMEs, RFCs, PR text and commit messages |
+| 24 | `recipe-pls` | Append-only decision log with evidence and review flags |
+| 25 | `make-pr-baby-like` | Easy-to-review pull requests |
+| 26 | `what-did-we-done` | A short status update of what shipped |
+| 27 | `reflect` | Turn misses into guards or skill edits |
+| 28 | `scico-fix-devops-in-midnight` | CI and deploy triage by severity, safe fixes, incident report |
+| 29 | `create-verification-skill` | Generate a project skill that proves the app runs |
+| 30 | `maintain-verification-skill` | Keep that skill true without hiding app bugs |
+| 31 | `typescript-best-practices` | Strict types, unions, boundary validation (loads only for `.ts`/`.tsx`) |
+| 32 | `rust-bestie` | Rust standards plus rust-analyzer navigation and diagnostics (loads only for `.rs`) |
+| 33 | `arena-of-legends` | \* The law between Captain's side and Arbiter |
+| 34 | `scicobook` | \* The 18 fixed jobs scico-agents run: `feature-slice`, `feature`, `bug-fix`, `refactor`, `hit-the-target`, `review-fix`, `stub-contract`, `merge-sync`, `migration`, `ci-cd`, `build-artifact`, `incident`, `forensics`, `prototype`, `planning`, `evaluation`, `triage`, `report` |
+| 35 | `scico-agent` | \* A builder's boundary |
+| 36 | `scico-secure-context-from-monster` | \* The rules ledger and keeping the context lean |
+| 37 | `scico-review` | \* Rubric for the bug and security reviewer |
+| 38 | `scico-quality-review` | \* Rubric for the maintainability reviewer |
+| 39 | `gray-hunter` | \* Rubric for the comment hunter |
+| 40 | `consensus-protocol` | \* The blind voters' law |
 
 ## Hooks
 
-| Event | Script | Does |
-|---|---|---|
-| `SessionStart` (startup, resume, compaction) | [hooks/restore-state.sh](hooks/restore-state.sh) | puts `.scico/state.md` back into context, so the saved state survives `/compact` and new sessions; warns when files changed after the checkpoint (stale state) |
-| `SessionStart`, `UserPromptSubmit`, `PostToolUse` (Bash) | [scripts/scico_mode.py](scripts/scico_mode.py) | remembers that the session is in Scico mode: `/scico-mode` or `MODE on` turns it on, `stop scico` turns it off; every prompt gets a one-line reminder, and after compaction the mode and the whole rules ledger (`.scico/rules.md`) are put back |
-| `PreCompact` | [hooks/snapshot-state.sh](hooks/snapshot-state.sh) | writes `.scico/snapshot.md` (branch, git status, recent commits) just before compaction, as a backup when no fresh checkpoint was written |
-| `PreToolUse` (every tool; checks Edit, Write, MultiEdit, NotebookEdit, Bash) | [scripts/scico_arena.py](scripts/scico_arena.py) `guard` | blocks Chief's side from writing Co-Chief's tests, fixtures, runner config and snapshots, and Co-Chief from writing production code. Inactive until Co-Chief writes `.scico/arena.json`. Also stops builders, Co-Chief and reviewers from prompting you (`AskUserQuestion`) at any time |
-| `PostToolUse` (every tool) | [scripts/scico_arena.py](scripts/scico_arena.py) `watch` | seals Co-Chief's changes automatically; reverts any other change to its files from a trusted copy outside the project, however it was made, and logs it |
+- **`SessionStart`** (`skill-index.sh`, `restore-state.sh`, `scico_mode.py`): prints the skill priority index; puts `.scico/state.md`, the mode and the ledger back after compaction
+- **`UserPromptSubmit`, `PostToolUse` (Bash)** (`scico_mode.py`): remembers Scico mode per session and reminds Captain to ledger every rule
+- **`PreCompact`** (`snapshot-state.sh`): writes `.scico/snapshot.md` with mechanical facts as a backup
+- **`PreToolUse` (every tool)** (`scico_arena.py guard`): blocks Captain's side from writing Arbiter's tests, Arbiter from writing production code, reviewers from writing anywhere but `.scico/reports/`, and any subagent from prompting you
+- **`PostToolUse` (every tool)** (`scico_arena.py watch`): seals Arbiter's changes; reverts any other change to its files from a trusted copy and logs it
 
-The final gate is one command (`scico_arena.py gate`) and flags every revert. The watchdog also runs after a tool call that fails (`PostToolUseFailure`).
+`scico_arena.py` commands: `seal`, `verify`, `coverage`, `test <IDs>` (only the tests of those rules), `diff` (the shared review diff), `phase`, `gate` (the full suite). More: [hooks/README.md](hooks/README.md).
 
 ### Changing a test yourself
 
-The hooks only stop Claude. You, the human, can always change or loosen a test:
-
-1. The usual way: tell Claude the new rule. Chief updates the rule, and Co-Chief rewrites the test.
-2. Directly: edit the test in your own editor, then run this **in your own terminal** (Claude's side is blocked from running it):
-
-```bash
-npx @thehasnainizhar/scico-plugin seal
-```
-
-It runs the `seal` command of the installed `scico@scico` plugin, found through `~/.claude/plugins/installed_plugins.json`.
-
-Type `SEAL` when asked. That accepts Co-Chief's files exactly as they are now. It runs only from a person's terminal (an interactive TTY, outside Claude Code), and the final gate lists every use so you can confirm each was you. Without it, the watchdog puts your edit back on Claude's next tool call.
- See [arena-of-legends](skills/arena-of-legends/SKILL.md#enforcement).
-
-More: [hooks/README.md](hooks/README.md).
+The hooks only stop Claude. Edit the test in your editor, then run `npx @thehasnainizhar/scico-plugin seal` in your own terminal and type `SEAL`. It is refused outside a person's terminal, and the final gate lists every use.
 
 ## Layout
 
 ```
 .claude-plugin/   plugin.json, marketplace.json
-agents/           8 agents
-skills/<name>/    SKILL.md (+ references/ for catalogs and protocols)
+agents/           7 agents
+skills/<name>/    SKILL.md (+ references/; scicobook holds its task files beside SKILL.md)
 hooks/            hooks.json and scripts
-scripts/          scico_arena.py (guard, watch, seal, verify, coverage, gate), scico_consensus.py (on, vote, PR gate, off) and their tests
-evals/            behavior evals for the plugin itself (claude plugin eval)
+scripts/          scico_arena.py, scico_consensus.py, scico_mode.py and their tests
+evals/            behavior evals (claude plugin eval)
 ```
 
-## Testing Scico itself
-
-See [evals/README.md](evals/README.md).
+Testing Scico itself: [evals/README.md](evals/README.md).
