@@ -113,7 +113,7 @@ Same shape, smaller: the slice, its owned files, the `BR`/`IF`/`P` IDs it must s
 |---|---|
 | Project already has `docs/business-rules.md` | Leave it where it is: set `rules` in `.scico/arena.json` to that path and name it in `index.md`. Do not duplicate |
 | User gives a rule that spans two files | Split it into two ledger rows and two file rows |
-| Two files disagree | Stop. Ask the user which stands; record the answer as a new row in both |
+| Two files disagree | Stop. Before the user's go, ask them; after it, take the stricter reading, log ⚑ and report it in the result; record the outcome as a new row in both |
 | A file grows past about 300 lines | Split by area (`business-rules-billing.md`), list both in `index.md`, keep IDs unchanged |
 | The user edits a file by hand | Their edit stands. Bump `rev`, and if a rule changed, brief Co-Chief |
 | Rules and tests exist, no `scico/` yet (mid-project adoption) | Create `index.md` and move rules in, keeping their IDs; do not renumber |

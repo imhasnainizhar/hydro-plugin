@@ -9,7 +9,7 @@ Code says *what*. A comment earns its place only by saying what the code cannot.
 
 ## Roles and scope
 
-- **Hunter** (the `gray-hunter` agent) gives verdicts and never edits. **Executioner** (Chief or the caller) applies the accepted verdicts, then runs the build and tests.
+- **Hunter** (the `gray-hunter` agent) gives verdicts and never edits. **Executioner** (the caller; under Scico a `scico-agent` briefed by Chief, never Chief itself) applies the accepted verdicts, then runs the build and tests.
 - Scope: the files or diff the caller gave; otherwise the diff against the base branch, including uncommitted work. Judge only comments **added or changed** in that scope, unless the caller says "whole file".
 - Skip generated, vendored and lockfile content, and list it as skipped.
 - A comment left behind after its code was deleted is in scope and dies.

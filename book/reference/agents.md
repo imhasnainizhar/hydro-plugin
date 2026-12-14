@@ -9,8 +9,8 @@ Agents are the team members. Each has one job. The playbooks they follow are [sk
 | Agent | What it does | Writes files? |
 |---|---|---|
 | [`chief`](https://github.com/imhasnainizhar/scico-plugin/blob/main/agents/chief.md) | The main chat in Scico mode. Decides, asks you about the rules, keeps the `scico/` and `rules/` notes, hands all code to builders and runs the cycle. | Notes only |
-| [`co-chief`](https://github.com/imhasnainizhar/scico-plugin/blob/main/agents/co-chief.md) | The independent tester. Takes Chief's briefing, challenges the rules, writes the tests, and gives the verdicts. Stays on standby between jobs. | Tests only |
-| [`scico-agent`](https://github.com/imhasnainizhar/scico-plugin/blob/main/agents/scico-agent.md) | The builder. Writes a slice of the code, a stub, a script or a fix. Many can run at once. | Production code |
+| [`co-chief`](https://github.com/imhasnainizhar/scico-plugin/blob/main/agents/co-chief.md) | The independent tester. Takes Chief's briefing, challenges the rules, writes the tests, and gives the verdicts, and judges test-change requests. Stays on standby for the whole session. | Tests only |
+| [`scico-agent`](https://github.com/imhasnainizhar/scico-plugin/blob/main/agents/scico-agent.md) | The builder. Writes a slice of the code, a stub, a script or a fix. Many can run at once. Never prompts you: questions and test-change requests go to Chief. | Production code |
 | [`scico-reviewer`](https://github.com/imhasnainizhar/scico-plugin/blob/main/agents/scico-reviewer.md) | Reads a change for bugs, security problems and broken rules. | No |
 | [`scico-quality-reviewer`](https://github.com/imhasnainizhar/scico-plugin/blob/main/agents/scico-quality-reviewer.md) | Judges how clean and maintainable the code is. Optional. | No |
 | [`gray-hunter`](https://github.com/imhasnainizhar/scico-plugin/blob/main/agents/gray-hunter.md) | Reads code comments and decides which should go: `KILL`, `ENCODE`, `RESHAPE`, `HOLD` or `SPARE`. | No |

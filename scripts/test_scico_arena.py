@@ -77,9 +77,33 @@ def bash(root, command, agent_type=None):
     return arena.guard(event, root)
 
 
+def ask(root, agent_type=None):
+    event = {"tool_name": "AskUserQuestion", "tool_input": {"questions": []}, "cwd": root}
+    if agent_type:
+        event["agent_type"] = agent_type
+        event["agent_id"] = "a1"
+    return arena.guard(event, root)
+
+
 class Guard(unittest.TestCase):
     def setUp(self):
         self.root = project()
+
+    def test_scico_subagents_never_prompt_the_user(self):
+        for agent in ("scico:scico-agent", "scico-agent", "scico:co-chief", "scico:scico-reviewer", "gray-hunter"):
+            self.assertIn("TEST-CHANGE", ask(self.root, agent), agent)
+
+    def test_chief_and_foreign_agents_may_prompt_the_user(self):
+        self.assertIsNone(ask(self.root))
+        self.assertIsNone(ask(self.root, "general-purpose"))
+
+    def test_the_prompt_ban_holds_before_the_arena_exists(self):
+        bare = tempfile.mkdtemp()
+        os.makedirs(os.path.join(bare, ".scico"))
+        self.assertIsNotNone(ask(bare, "scico:scico-agent"))
+
+    def test_outside_a_scico_project_nothing_is_banned(self):
+        self.assertIsNone(ask(tempfile.mkdtemp(), "scico:scico-reviewer"))
 
     def test_chief_cannot_edit_cochief_test(self):
         self.assertIsNotNone(edit(self.root, "tests/rules/coupon.test.ts"))
