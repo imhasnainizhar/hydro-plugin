@@ -27,9 +27,9 @@ To compact the context at about 300k tokens instead of the default, run `npx @th
 
 ## The agents
 
-Scico has 8 agents, Captain included.
+Scico has 8 agents
 
-| Agent | Role | Model |
+| Agent | Role |  Default Model |
 |---|---|---|
 | **Captain** | Your main chat: talks to you, plans, writes the business rules into `scico/`, orchestrates. Writes no production code. | your session |
 | **Arbiter** | Neutral tests and benches from the rules, rule challenges, verdicts, test-change rulings. Writes only tests. | sonnet 5.5, high |
