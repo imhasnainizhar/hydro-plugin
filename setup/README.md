@@ -8,7 +8,8 @@ Runs the two commands that install the Scico plugin for Claude Code, after check
 
 | Option | Does |
 |---|---|
-| `seal` | after you edit Co-Chief's tests yourself, accept them (finds the plugin's `scico_arena.py` and runs `seal`; works only in your own terminal) |
+| `seal` | after you edit Arbiter's tests yourself, accept them (finds the plugin's `scico_arena.py` and runs `seal`; works only in your own terminal) |
+| `compact [N]` | auto-compact the context at about N tokens (default 300000): sets `env.CLAUDE_CODE_AUTO_COMPACT_WINDOW` in `~/.claude/settings.json` and prints the change; restart Claude Code to apply it |
 | `--dry-run` | print the commands without running them |
 | `--uninstall` | remove the plugin and its marketplace |
 | `--help` | usage |
