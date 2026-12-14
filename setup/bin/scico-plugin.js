@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 "use strict";
 const { spawnSync } = require("node:child_process");
-const { existsSync, readFileSync, realpathSync } = require("node:fs");
+const { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } = require("node:fs");
 const { homedir } = require("node:os");
-const { join, sep } = require("node:path");
+const { dirname, join, sep } = require("node:path");
 
 const MARKETPLACE_REPO = "imhasnainizhar/hydro-plugin";
 const MARKETPLACE = "scico";
@@ -18,7 +18,9 @@ Installs the Scico plugin for Claude Code:
   claude plugin install ${PLUGIN}@${MARKETPLACE}
 
 Commands:
-  seal          after you edit Co-Chief's tests yourself, accept them (run in your own terminal)
+  seal          after you edit Arbiter's tests yourself, accept them (run in your own terminal)
+  compact [N]   auto-compact at about N tokens (default 300000): sets env.CLAUDE_CODE_AUTO_COMPACT_WINDOW in
+                ~/.claude/settings.json and prints the change
 
 Options:
   --uninstall   remove the plugin and its marketplace
@@ -152,9 +154,31 @@ function seal() {
   process.exit(spawnSync(py, [script, "seal"], { stdio: "inherit", shell: process.platform === "win32" }).status ?? 1);
 }
 
+function compact() {
+  const tokens = Number(args[1] || 300000);
+  if (!Number.isInteger(tokens) || tokens < 100000) {
+    console.error("compact: give a whole number of tokens, at least 100000 (for example 300000).");
+    process.exit(1);
+  }
+  const file = join(homedir(), ".claude", "settings.json");
+  let settings = {};
+  if (existsSync(file)) {
+    try { settings = JSON.parse(readFileSync(file, "utf8")); } catch {
+      console.error(`compact: ${file} is not valid JSON, so I left it alone. Fix it, or add this yourself:\n  "env": { "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "${tokens}" }`);
+      process.exit(1);
+    }
+  }
+  const before = (settings.env || {}).CLAUDE_CODE_AUTO_COMPACT_WINDOW;
+  settings.env = { ...(settings.env || {}), CLAUDE_CODE_AUTO_COMPACT_WINDOW: String(tokens) };
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, JSON.stringify(settings, null, 2) + "\n");
+  console.log(`${file}: env.CLAUDE_CODE_AUTO_COMPACT_WINDOW ${before === undefined ? "added as" : `${before} ->`} ${tokens}. Restart Claude Code to apply it.`);
+}
+
 function main() {
   if (has("--help") || has("-h")) return console.log(HELP);
   if (args[0] === "seal") return seal();
+  if (args[0] === "compact") return compact();
   const dry = has("--dry-run");
 
   if (!dry && !has_cmd("claude", ["--version"])) {
