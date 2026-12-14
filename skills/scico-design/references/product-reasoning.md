@@ -1,6 +1,6 @@
 # Product reasoning
 
-Start from the product type, not from taste. Each row is a starting point to propose from; the user's answers override it. Styles are numbered from `../../design/references/styles.md`. Dials are variance / motion / density (1–10).
+Start from the product type, not from taste. Each row is a starting point to propose from; the user's answers override it. Styles are numbered from `../references/styles.md`. Dials are variance / motion / density (1–10).
 
 | Product type | Layout pattern | Styles | Color mood | Type mood | Dials | Motion personality | Avoid |
 |---|---|---|---|---|---|---|---|
@@ -26,4 +26,4 @@ Start from the product type, not from taste. Each row is a starting point to pro
 | Crypto / web3 | wallet, balances, charts | 9, 16 | dark, neon accent | sans + mono | 6 / 5 / 6 | Energetic | ambiguous confirmations on transfers |
 | Launch / event page | single scroll story | 16, 3, 5 | campaign palette | big display | 8 / 8 / 2 | Energetic | motion without a reduced path |
 
-If the product mixes types (a marketplace with an admin side), pick per area and record each area as a page override in `design-system`.
+If the product mixes types (a marketplace with an admin side), pick per area and record each area as a page override in `scico-design` (tokens).

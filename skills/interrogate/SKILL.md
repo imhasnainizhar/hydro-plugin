@@ -1,59 +1,47 @@
 ---
 name: interrogate
-description: Interrogate a bug, failure, claim or system by reproducing it, pinning facts, marking each link of the cause chain as verified or assumed, attacking assumptions cheapest-first, and confirming the root cause by toggling the fix. Includes techniques for flaky, environment-specific and heisenbugs. Use for unexplained bugs, "why is this happening", flaky behavior, regressions, or claims that need checking.
+description: Reproduce a bug or failing claim, then debug it through the Scico review agents until a run proves the cause.
 ---
 
 # Interrogate
 
-Every claim is a suspect until evidence clears it, including your own and the error message's.
+A bug is a suspect until a run clears or convicts it. This skill **finds the reproduction first, then debugs through our own review rubrics and agents**, and only keeps what a run proves.
 
-## Principles
+## 1. Reproduce (no repro, no debugging)
 
-1. **No repro, no debugging.** Without a reliable reproduction, collect evidence; don't guess fixes.
-2. **Verified or assumed.** Every link from input to wrong output is one or the other. Bugs hide in the assumed links.
-3. **Cause, not symptom.** Keep asking why until the answer is a decision or defect you can change.
-4. **Prove it both ways.** The fix makes the repro pass; reverting the fix brings the failure back.
+Smallest steps, script or test that shows it; note the rate (10/10, 3/10). Pin the facts: exact error text, versions, input, environment, config, data, and when it started (`git log`, `git bisect run <test>`).
 
-## Procedure
-
-1. **Reproduce:** smallest steps, script or test that shows it. Note the reproduction rate (10/10, 3/10).
-2. **Pin facts:** exact error text, versions, inputs, environment, config, data. When did it start? `git log`, deploy history, `git bisect`.
-3. **Draw the chain:** input → each step → wrong output. Mark each link **verified** (seen with your own eyes) or **assumed**.
-4. **Attack assumed links, cheapest first:** a log line, an assertion, a debugger breakpoint, printing the actual value, a unit test of that step.
-5. **Narrow:** bisect commits, inputs, config or code paths until one change flips the behavior.
-6. **Explain:** state the root cause in one sentence, and check that it explains *every* symptom, not just the main one.
-7. **Fix and confirm:** a regression test that fails before and passes after; revert to watch it fail again.
-8. **Prevent:** if the mistake class can recur, hand it to `make-it-impossible`.
-
-## Techniques by bug type
-
-| Type | Technique |
+| Kind | Reproduce by |
 |---|---|
-| Regression | `git bisect run <test-cmd>` |
-| Flaky | loop it 50× (`for i in $(seq 50)`), log seed/time/order; suspect time, order, shared state, races, network |
-| Works locally, fails in CI/prod | diff env: versions, env vars, locale/timezone, file system case sensitivity, CPU count, memory |
-| Heisenbug (disappears when observed) | timing or race; use non-blocking logging, record-replay, or stress with more parallelism |
-| Data-dependent | capture the failing input; shrink it to a minimal case |
-| Performance | profile first (flamegraph, devtools); never optimize a guess |
-| "Impossible" state | find every writer of that state; add an assertion at each write |
+| Regression | `git bisect run` on the repro |
+| Flaky | loop it 50×, log seed, time, order; suspect time, order, shared state, races |
+| Works here, fails in CI or prod | diff versions, env vars, locale, time zone, filesystem case, CPU count |
+| Heisenbug | non-blocking logging, record-replay, more parallelism |
+| Data-dependent | capture the input and shrink it |
+| Cannot reproduce | add targeted logging at the assumed links; report `not reproducible` with the evidence. Do not guess a fix |
 
-## Questioning claims
+## 2. Draw the chain
 
-- Error messages lie by omission: find where they're raised and read the condition.
-- "It worked before": prove it, by checking out the old version and running it.
-- "Nothing changed": check deps, data, config, infra and time (certificates, DST, year boundaries).
-- Agent reports: check the diff and output, not the summary.
+Input → each step → wrong output. Mark every link **verified** (you saw it) or **assumed**. Bugs live in the assumed links.
 
-## Edge cases
+## 3. Debug through the review agents
 
-| Situation | Do |
-|---|---|
-| Can't reproduce at all | Add targeted logging or metrics at the assumed links, ship them safely, and wait for the next occurrence |
-| Two bugs tangled | Separate them; fix and verify one at a time |
-| Root cause in a dependency | Minimal repro, upstream issue link, local workaround with a link (see `gray-hunter` SPARE rules) |
-| Fix works but cause is unexplained | Not done: keep interrogating, or report it as a mitigation, not a fix |
-| Business rule ambiguity causes it | It's a rules bug; go to `model-the-business` |
+Give the repro and the chain to the agents that already know how to read code critically. They find; **you** keep only what a run proves.
 
-## Output
+| Agent | Brief it with | Returns |
+|---|---|---|
+| `explorer` | "Where is X written, who calls Y, every writer of this state" | `path:line` map of the assumed links |
+| `scico-reviewer` | the repro, the suspect files, the output | candidate causes with failure scenarios (`scico-review` rubric) |
+| `scico-quality-reviewer` | the suspect module | structure that invites the bug: duplicated logic, hidden state, spaghetti branches |
 
-Root cause (one sentence), evidence chain (verified links with sources), fix, regression test, and prevention proposal.
+Outside a Scico session, spawn them as ordinary subagents with the same briefs. Run them in parallel on one shared diff or file list. A candidate is **dropped** unless you can show its command and output.
+
+## 4. Prove it both ways
+
+State the root cause in one sentence; it must explain **every** symptom. Fix it; the repro now passes. Revert the fix; the repro fails again. Fix works but the cause is unexplained → report a mitigation, not a fix.
+
+## 5. Prevent
+
+A regression test (one, behavioral), then `make-it-impossible` if the mistake class can recur. A business-rule ambiguity behind it is a rules bug: `rules-of-the-game`.
+
+Output: root cause (one sentence), the evidence chain (verified links with sources), the fix, the regression test, the prevention proposal, and what the agents suggested that a run disproved.

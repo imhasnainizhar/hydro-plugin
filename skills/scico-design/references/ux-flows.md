@@ -1,11 +1,6 @@
----
-name: scico-your-ui-my-ux
-description: End-to-end UI/UX for whole products, flows or areas. Runs the full pass (goal and preference interview with product-type reasoning and the three design dials, flows and information architecture, interaction detail for every state including RTL, typography and visual detailing, motion direction, content, accessibility, validation), using design, design-system and motion for the visual and animation layers, asking the user at each gate before proposing, and saving the result as the project's design-system/MASTER.md. Use for designing a product area, a complex flow, a redesign, or "make it really good".
----
+# Flows: your UI, my UX
 
-# Scico: Your UI, My UX
-
-The full pass. The user owns the taste; you own the rigor. For a single screen or a restyle, `design` alone is enough.
+The full pass. The user owns the taste; you own the rigor. For a single screen or a restyle, `scico-design` alone is enough.
 
 ## Principles
 
@@ -18,10 +13,10 @@ The full pass. The user owns the taste; you own the rigor. For a single screen o
 
 ## Gate 1: goal and preferences (look first, then ask)
 
-Build the preference profile from `design` (Step 0 and "Look first") before asking; ask only what it leaves unknown.
+Build the preference profile from `scico-design` (Step 0 and "Look first") before asking; ask only what it leaves unknown.
 
 - **Product type first:** find the closest row in `references/product-reasoning.md` and propose its layout pattern, styles, color and type mood, dials and motion personality as defaults.
-- **Dials:** variance, motion and density from 1 to 10 (see `design`, round 3). An `artifact` dials panel settles them fastest.
+- **Dials:** variance, motion and density from 1 to 10 (see `scico-design`, round 3). An `artifact` dials panel settles them fastest.
 - **RTL level** when any right-to-left language is in scope:
 
   | Level | Means |
@@ -34,16 +29,16 @@ Build the preference profile from `design` (Step 0 and "Look first") before aski
 
 - Product, audience, context of use (device, environment, frequency, expertise).
 - Jobs to be done, and the success metric for this flow.
-- Preferences: design style (show 2–3 fitting names from `../design/references/styles.md`, e.g. modern, minimal, organic, editorial), feeling words, references they love or hate, light/dark, density.
+- Preferences: design style (show 2–3 fitting names from `references/styles.md`, e.g. modern, minimal, organic, editorial), feeling words, references they love or hate, light/dark, density.
 - Typography appetite: neutral and invisible, characterful, or editorial? Any brand fonts?
-- Motion appetite (subtle, expressive or cinematic; see `motion`).
+- Motion appetite (subtle, expressive or cinematic; see `scico-motion`).
 - Constraints: brand, design system, platform conventions (Apple HIG, Material, web), accessibility target (WCAG 2.2 AA default).
-- Canvas: Claude Design by default, or code (see `design`). Figma only if the user asks.
+- Canvas: Claude Design by default, or code (see `scico-design`). Figma only if the user asks.
 
 ## Gate 2: structure (propose, then confirm)
 
 - **Flows:** happy path plus branches: first run, error, cancel, back, resume, returning user, permission denied, offline.
-- **Information architecture:** what lives where, naming, navigation depth (≤ 3 levels). Draw it with `draw-it`.
+- **Information architecture:** what lives where, naming, navigation depth (≤ 3 levels). Draw it as Mermaid.
 - **Content:** real copy, not lorem ipsum. Errors say what happened and what to do next.
 
 ## Gate 3: interaction detail (every screen)
@@ -62,10 +57,10 @@ Usability heuristics check: system status visible, real-world language, user con
 
 ## Gate 4: visual and typographic detail
 
-- Apply `design` primitives: grid, auto layout, color roles, radius, elevation.
+- Apply `scico-design` primitives: grid, auto layout, color roles, radius, elevation.
 - **Type detailing:** a scale chosen for density; line length 45–75ch; headings with tight leading; tabular numbers in data; real quotes and dashes (“ ” – —); no widows in headlines; truncation rules (ellipsis plus a tooltip or expand).
 - **Micro-detail:** icon optical alignment, consistent stroke, nested radius math, hover and focus states, divider vs spacing choice, dark-mode surfaces.
-- **Motion:** run `motion` Part 1 first (personality and language for the whole product), then the rest of `motion` for each transition and micro-interaction inside that language.
+- **Motion:** run `scico-motion` Part 1 first (personality and language for the whole product), then the rest of `scico-motion` for each transition and micro-interaction inside that language.
 
 ## Gate 5: validate
 
@@ -86,4 +81,4 @@ Usability heuristics check: system status visible, real-world language, user con
 
 ## Deliverable
 
-Flow diagram, a state spec per screen, drawn screens on the chosen canvas, open questions, and the project's `design-system/MASTER.md` (written through `design-system`, after the user approves it) holding the profile, dials, RTL level, tokens and motion language. The next design task starts from that file instead of a new interview.
+Flow diagram, a state spec per screen, drawn screens on the chosen canvas, open questions, and the project's `design-system/MASTER.md` (written through `scico-design` (tokens), after the user approves it) holding the profile, dials, RTL level, tokens and motion language. The next design task starts from that file instead of a new interview.

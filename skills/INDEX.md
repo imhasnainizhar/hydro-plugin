@@ -1,37 +1,33 @@
 # Scico skills, most important first
 
-Claude Code lists plugin skills alphabetically, so the SessionStart hook prints this index instead. Read it top to bottom: earlier tiers win when two skills could fit.
+Earlier tiers win when two skills fit. Descriptions are short on purpose: read a skill only when its job is the work at hand.
 
 ## 1. Start here
-- `scico-mode`: runs the whole Chief/Co-Chief cycle. Use on /scico-mode or any new feature or build from scratch.
-- `arena-of-legends`: who may write code and who may write tests.
-- `scico-swarm`: parallel workers when a batch splits into independent slices.
+- `scico-mode`: Captain's cycle. Use on /scico-mode or any new feature from scratch.
+- `scico-swarm`: parallel scico-agents on independent slices.
 - `scico-consensus`: two-reviewer gate for billing, auth, unsafe code. Only the user starts it.
 
 ## 2. The cycle
-- `model-the-business`: wishes into numbered, testable rules.
-- `model-the-data`: entities and migrations from those rules.
-- `architect`: structure before code.
-- `tdd`, `scico-no-peeking-under-the-hood`: tests first, and tests of behavior only.
-- `scico-review`, `gray-hunter`, `scico-quality-review`: bugs and security, comments, maintainability.
-- `deslop`: strip AI clutter before review.
+- `rules-of-the-game`, `data-of-the-game`, `architect`: rules, data, structure.
+- `tdd`, `scico-no-peeking-under-the-hood`: few tests that matter, behavior only.
 - `fix-merge-conflicts`: sync with upstream.
 
-## 3. When stuck or unclear
-- `sharpen`: vague request into a precise one.
-- `interrogate`: root cause of a bug. Then `make-it-impossible`.
-- `reframe`, `first-principal`, `figure-it-out`, `scico-learn`, `recall`.
+## 3. Stuck or unclear
+- `sharpen`, `reframe`, `first-principal`, `recall`.
+- `figure-it-out`: make something work with no hint. `interrogate`: reproduce a bug, debug through the reviewers. Then `make-it-impossible`.
 
-## 4. UI and design
-- `design` first, then `design-system`, `motion`, `scico-your-ui-my-ux`, `design-to-code`, `artifact`.
+## 4. UI
+- `scico-design`, `scico-motion`, `design-to-code`, `artifact`.
 
 ## 5. Process and shipping
-- `recipe-pls`, `write-it`, `draw-it`, `make-pr-baby-like`, `unslop`, `what-did-we-done`, `reflect`.
+- `scrub-the-diff`: strip AI clutter from a code diff. `say-it-plain`: the same for prose.
+- `recipe-pls`, `technical-writing`, `make-pr-baby-like`, `what-did-we-done`, `reflect`.
 - `scico-fix-devops-in-midnight`: failing CI or broken deploy.
 - `create-verification-skill`, `maintain-verification-skill`: prove the app runs.
 
-## 6. Languages
-- `typescript-best-practices`, `rust-best-practices`, `rust-analyzer`.
+## 6. Languages (load only when those files are in play)
+- `typescript-best-practices`, `rust-bestie`.
 
-## 7. Internal (preloaded into agents, do not call)
-- `scico-agent`, `consensus-protocol`, `scico-secure-context-from-monster`.
+## 7. Internal (preloaded into agents, never called)
+- `arena-of-legends`, `scicobook`, `scico-agent`, `scico-secure-context-from-monster`.
+- `scico-review`, `scico-quality-review`, `gray-hunter`, `consensus-protocol`.

@@ -1,69 +1,52 @@
 ---
 name: reflect
-description: Look back on finished or failed work, reconstruct what happened, find the root causes of misses and the reasons for wins, and propose lessons encoded where they will actually stick (guards, skills, memory or nowhere). Proposes; never applies without approval. Use after a task, a failure, a long session, or on "what did we learn".
+description: Look back on finished or failed work, find root causes and propose lessons encoded where they stick. Never applies without approval.
 ---
 
 # Reflect
 
-The goal is not a retrospective essay. It is fewer repeated mistakes, enforced by structure.
+The goal is fewer repeated mistakes, enforced by structure, not an essay. Reconstruct from the transcript, the decision log, git history and test runs, never from memory. Three solid lessons beat ten generic ones.
 
-## Principles
+## 1. Rebuild the run
 
-1. **Facts first.** Reconstruct from the transcript, decision log, git history and test runs, not from memory.
-2. **Root causes, not symptoms.** "Tests failed" is a symptom. "The brief didn't name the test command" is a cause.
-3. **Encode, don't exhort.** "Be more careful" is not a lesson. A guard, a rule or a skill edit is.
-4. **Blameless and specific.** Name the decision point, not the agent's character.
-5. **Few and real.** Three solid lessons beat ten generic ones.
+Timeline: goal, major decisions (`recipe-pls` rows), pivots, failures, the finish, time per phase. Did the user get the goal, and what was verified?
 
-## Procedure
+## 2. Wins and misses
 
-1. **Timeline.** List the key events: goal, major decisions (`recipe-pls` rows), pivots, failures, the finish. Note the time or turn count spent per phase.
-2. **Outcome check.** Was the goal met? What did the user actually get, and what was verified?
-3. **Wins.** What worked that should become a default? Why did it work?
-4. **Misses.** For each one: what happened, its cost (time, rework, risk), its root cause (ask "why" until you hit a decision or a missing guard), and the moment it could have been caught.
-5. **Classify the cause:**
-   - missing information (brief, rules, docs)
-   - wrong assumption, never verified
-   - missing guard (no test, type, lint or hook)
-   - skill gap or a skill that is wrong
-   - process skipped (review, verify, arena)
-   - environment (tooling, flakiness)
-6. **Choose where each lesson lives** (ladder below).
-7. **Propose** concrete edits and wait for approval.
-
-## Where lessons live (highest that fits)
-
-1. **Guard:** type, test, lint, CI check or hook (`make-it-impossible`).
-2. **Skill edit:** a rule or edge case in the Scico skill that should have prevented it. Quote the exact lines to add.
-3. **Project memory or CLAUDE.md:** a project-specific fact (commands, quirks, conventions).
-4. **Nowhere:** a true one-off. Say so explicitly.
-
-## Proposal format
+Wins worth making a default, and why they worked. For every miss, one card:
 
 ```
-Lesson: <one line>
-Evidence: <log row / commit / transcript moment>
-Cause class: <from the list>
-Encode as: <guard | skill edit | memory | none>
-Change: <file — exact addition or diff>
+Miss: <what happened>   Cost: <time, rework, risk>
+Why (ask until you hit a decision or a missing guard): <root cause>
+Caught earlier at: <the moment>      Cause class: <below>
 ```
 
-## Edge cases
-
-| Situation | Do |
+| Cause class | Example |
 |---|---|
-| Everything went fine | Still name 1–2 wins worth making default; don't invent misses |
-| The cause was the user's unclear request | Lesson goes to `sharpen` usage, not blame |
-| Lesson conflicts with an existing skill rule | Propose changing the rule, and show both texts |
-| Same lesson as a previous reflect | Escalate it one rung up the ladder; repeating means the last encoding was too weak |
-| Failure from flaky tooling | Propose a stability fix or quarantine, logged |
+| missing information | the brief did not name the test command |
+| unverified assumption | assumed the field was nullable |
+| missing guard | no test, type, lint or hook |
+| skill gap or wrong skill | a rule in a skill misled the agent |
+| process skipped | review, verify or the arena |
+| environment | flaky tooling |
 
-## Anti-patterns
+"Tests failed" is a symptom, not a cause. Blameless and specific: name the decision point, not anyone's character.
 
-- Lessons like "pay more attention" or "test more".
-- Editing skills or memory without approval.
-- Reflecting from memory without opening the log and the history.
+## 3. Choose where the lesson lives (highest that fits)
 
-## Done when
+| Home | When |
+|---|---|
+| Guard: type, test, lint, CI, hook | the mistake can be made mechanically impossible (`make-it-impossible`) |
+| Skill edit | a rule or case that should have prevented it; quote the exact lines |
+| `CLAUDE.md` or project memory | a project fact: commands, quirks, conventions |
+| Nowhere | a true one-off; say so |
 
-Each miss has a root cause and a proposed home, each proposal is a concrete edit, and the user has approved or rejected each one.
+## 4. Propose, then wait
+
+```
+Lesson: <one line>   Evidence: <log row, commit or transcript moment>
+Cause class: <…>     Encode as: <guard | skill edit | memory | none>
+Change: <file: exact addition or diff>
+```
+
+Edit nothing until the user approves each proposal. "Be more careful" is not a lesson. The same lesson twice means the last encoding was too weak: move it one rung up. If everything went fine, name one or two wins and invent no misses. A failure caused by an unclear request is a `sharpen` lesson, not blame.

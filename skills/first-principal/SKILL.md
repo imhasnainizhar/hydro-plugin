@@ -1,68 +1,29 @@
 ---
 name: first-principal
-description: First-principles thinking. Strip a problem to the facts that must be true, separate them from inherited conventions, rebuild the minimum solution from the facts alone, and then compare it with the conventional pattern, keeping the convention only where it buys something concrete. Use for new designs, when "how everyone does it" feels wrong, when cost or complexity seems unjustified, and as the base of scico-learn.
+description: First-principles thinking: strip a problem to its facts, rebuild the minimum solution, keep a convention only where it pays.
 ---
 
-# First Principal
+# First principal
 
-Know *why* you do something. Then you can follow convention on purpose, or break it on purpose.
+Know *why* you do it, then follow convention on purpose or break it on purpose. If the rebuild equals the convention, that is a success: you now know why.
 
-## Principles
+**1. State the problem with no solution in it.** "Users must see order status within seconds of a change", not "we need WebSockets".
 
-1. **Facts are physics, law, data and business rules.** Conventions are other people's past decisions.
-2. **Every assumption has an owner and a reason.** If you can't find the reason, it is a candidate to drop.
-3. **Rebuild minimal.** From the facts alone, what is the least that solves the problem?
-4. **Convention is often right.** The goal is understanding, not novelty. Keep conventions that buy ecosystem, familiarity, tooling or safety, and name what they buy.
-5. **Name the flip point.** Which single assumption, if wrong, would change the decision?
+**2. List the facts.** Business rules that apply (BR IDs), hard limits (latency, volume, money, law, hardware, team, budget), data facts (size, shape, rate of change, owner). Get the **numbers**; without them this is opinion. No numbers → estimate with ranges and mark the decision sensitive to them.
 
-## Procedure
+**3. Audit the assumptions of the usual approach.**
 
-1. **State the problem** without naming any solution: "users need to see their order status within seconds of a change", not "we need WebSockets".
-2. **List the fundamentals:**
-   - business rules that apply (BR IDs)
-   - hard constraints: latency, volume, money, law, hardware, team size, budget
-   - data facts: size, shape, rate of change, who owns it
-3. **List the assumptions** in the usual approach. For each: who decided it, why, and does that reason hold here?
-
-| Assumption | Origin | Reason holds here? | Keep / drop / test |
+| Assumption | Who decided it, and why | Does the reason hold here? | Keep / drop / test |
 |---|---|---|---|
 
-4. **Rebuild** the minimum solution from the fundamentals and the surviving assumptions only.
-5. **Compare** with the conventional solution on: complexity, cost, risk, familiarity, tooling, reversibility.
-6. **Decide.** Write the decision, what convention you kept and why, and the **flip point**.
-7. Log it in `recipe-pls`.
+A mandated convention (company standard, compliance) is a fact, not an assumption.
 
-## Question bank
+**4. Rebuild** the smallest solution from the facts and the surviving assumptions alone.
 
-- What would this look like if it were easy?
-- What would we build if this were the only feature?
-- What does the data actually require (size, freshness, consistency)?
-- Which costs are real (compute, money, people) and which are habit?
-- Is this complexity serving a requirement or a fear?
-- What do the numbers say: how many users, requests, rows, bytes?
+**5. Compare** with the conventional one on complexity, cost, risk, familiarity, tooling and reversibility. An unfamiliar design carries a real team cost: count it.
 
-## Specialized rules
+**6. Decide, and write the flip point:** the single assumption that, if wrong, changes the decision. Log it in `recipe-pls`.
 
-- Get the numbers. First-principles reasoning without numbers is just opinion.
-- Don't reinvent infrastructure (crypto, auth protocols, databases, consensus): there the convention encodes hard-won safety. Understand it; don't rebuild it.
-- A first-principles design that's unfamiliar to the team carries a real cost; count it.
-- If the rebuilt solution equals the convention, that is a success. You now know why.
+Ask along the way: what would this look like if it were easy? Is this complexity serving a requirement or a fear? Which costs are real and which are habit?
 
-## Edge cases
-
-| Situation | Do |
-|---|---|
-| No numbers available | Estimate them with stated ranges; mark the decision as sensitive to them |
-| Convention is mandated (company standard, compliance) | Record it as a fact, not an assumption |
-| Rebuild suggests a big rewrite | Present it as an option with a staged path; `reframe` for a smaller cut |
-| Time pressure | Do steps 1–3 only, and flag the riskiest assumption to test later |
-
-## Anti-patterns
-
-- Rejecting convention to look clever.
-- Reasoning from analogies ("Netflix does it") instead of fundamentals.
-- Skipping the compare step.
-
-## Done when
-
-The decision rests on named facts, every kept convention has a stated reason, and the flip point is written down.
+Never rebuild infrastructure where the convention encodes hard-won safety (crypto, auth protocols, databases, consensus). A big rewrite suggested by the rebuild is an option with a staged path, or a job for `reframe`. Under time pressure do steps 1–3 and flag the riskiest assumption to test later. Never reject convention to look clever, reason from "Netflix does it", or skip the compare step.
