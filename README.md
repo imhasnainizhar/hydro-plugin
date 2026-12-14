@@ -16,12 +16,6 @@ Long-form docs, workflows and examples: [book/](book/README.md) (GitBook-ready).
 npx @thehasnainizhar/scico-plugin
 ```
 
-Or run the two commands yourself:
-
-```bash
-claude plugin marketplace add imhasnainizhar/hydro-plugin && claude plugin install scico@scico
-```
-
 Then type `/scico-mode` in a Claude Code session.
 
 Scico's hooks need Python 3. Check with `python3 --version` (Windows: `python --version`); if it's missing, install it with your OS's built-in tool:
