@@ -8,6 +8,8 @@ The team can't cheat: hooks stop the builders from editing, skipping or weakenin
 
 Plus 44 skills for thinking, building, reviewing, designing and shipping.
 
+Long-form docs, workflows and examples: [book/](book/README.md) (GitBook-ready).
+
 ## Install
 
 ```bash
