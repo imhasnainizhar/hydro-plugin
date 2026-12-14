@@ -1,13 +1,13 @@
 # Motion direction
 
-Part 1 of `motion`. The rest of `motion` makes one animation feel right; this part makes all of them feel like the same product.
+Part 1 of `scico-motion`. The rest of `scico-motion` makes one animation feel right; this part makes all of them feel like the same product.
 
 ## Principles
 
 1. **One language per product.** One easing family, one base timing, one transition family, one stagger rhythm. Exceptions are named.
 2. **Personality before parameters.** Pick how the product should feel in motion, then let the numbers follow from it.
 3. **Restraint is the default.** One wow moment per view. Everything else supports it or stays still.
-4. **Numbers come from the token table in `motion`'s SKILL.md.** This part picks among those tokens; it never invents new durations or curves.
+4. **Numbers come from the token table in `scico-motion`'s SKILL.md.** This part picks among those tokens; it never invents new durations or curves.
 
 ## Procedure
 
@@ -22,7 +22,7 @@ Part 1 of `motion`. The rest of `motion` makes one animation feel right; this pa
 3. **Take the personality's defaults** from the table below; adjust only with a reason.
 4. **Write the motion language** (spec below) and the **ranking** of the product's key moments.
 5. **Prove it:** a motion-lab `artifact` with the same three moments (enter a modal, add a list item, confirm an action) in the chosen personality, next to one neighbor personality for contrast. The user picks.
-6. **Save** the spec into the Motion section of `MASTER.md` through `design-system` (ask before writing).
+6. **Save** the spec into the Motion section of `MASTER.md` through `scico-design` (tokens) (ask before writing).
 
 Default when the user has no opinion: **Corporate** for product UI and tools, **Playful** for illustration-led, lifestyle and kids products. Say it is a default.
 

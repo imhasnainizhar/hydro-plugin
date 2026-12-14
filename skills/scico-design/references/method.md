@@ -1,9 +1,4 @@
----
-name: design
-description: Use first for any visual design or UI request - a page, screen, landing or pricing page, dashboard, component, restyle, theme, colors or layout - on Claude Design, Figma or in code, before design-to-code or motion. Detects the stack, loads the saved design-system/MASTER.md and page overrides, builds a preference profile (codebase tokens, saved preferences, Claude Design systems, explorer research), asks only about the gaps, then proposes 2–3 directions from real primitives (8px grid, auto layout, type scale, color roles, radius, elevation) and a catalog of 16 styles, works in priority order (accessibility and touch first) and runs a pre-delivery checklist. Never dumps every option at once. Has a studio mode for when the user asks to design with an artifact, a GUI or a visual editor, or wants to tweak the design themselves, it asks through a live studio page with controls for every token and a prompt box, reads both back and redraws until the user approves.
----
-
-# Design
+# Design method: goal, taste, primitives, directions
 
 Ask, then propose, then refine. A design that matches the user's goal beats a design that shows off options.
 
@@ -20,7 +15,7 @@ Ask, then propose, then refine. A design that matches the user's goal beats a de
 ## Step 0: stack and saved system
 
 1. **Detect the stack** from project files, never assume it: `package.json` (React, Next, Vue, Nuxt, Svelte, React Native, Tailwind, shadcn), `pubspec.yaml` (Flutter), `*.xcodeproj` / `Package.swift` (SwiftUI), `build.gradle` with Compose. No project yet → say "no stack yet" and design stack-neutral tokens.
-2. **Load the saved design system:** `design-system/MASTER.md`, then `design-system/pages/<page>.md` for the page at hand. A page override wins over Master for that page only. If they exist, they **are** the profile: confirm in one line and skip the interview rounds they answer. Never overwrite Master without asking (`design-system`).
+2. **Load the saved design system:** `design-system/MASTER.md`, then `design-system/pages/<page>.md` for the page at hand. A page override wins over Master for that page only. If they exist, they **are** the profile: confirm in one line and skip the interview rounds they answer. Never overwrite Master without asking (`scico-design` (tokens)).
 
 ## Look first: the preference profile
 
@@ -59,7 +54,7 @@ Skip any question the profile already answers. Stop as soon as you know enough. 
 
 **Round 2: feeling.** Pick 3 words for the feeling (e.g. calm, bold, playful, premium, technical, warm). Sites or apps you love the look of? Light, dark or both [both, light first]?
 
-**Round 3: dials and primitives.** Three dials from 1 to 10, with a recommendation from the product type (`../scico-your-ui-my-ux/references/product-reasoning.md`):
+**Round 3: dials and primitives.** Three dials from 1 to 10, with a recommendation from the product type (`references/product-reasoning.md`):
 - **variance** (1 calm and conventional ↔ 10 bold and unexpected) [4]
 - **motion** (1 subtle ↔ 10 choreographed) [3 for apps, 6 for marketing]
 - **density** (1 spacious ↔ 10 dashboard) [4; 7+ for data tools]
@@ -74,7 +69,7 @@ An `artifact` dials panel is the fastest way to settle these when the user is un
 
 **Round 4: direction.** Propose 2–3 directions from `references/styles.md`, each as: name, why it fits their answers, a mini token set (font, accent, radius, spacing feel), and a quick visual (canvas frame or `artifact` panel). The user picks or mixes.
 
-When the direction is chosen, hand it to `design-system` to write `MASTER.md`.
+When the direction is chosen, hand it to `scico-design` (tokens) to write `MASTER.md`.
 
 ## Studio mode
 
@@ -113,11 +108,11 @@ Discovery is proactive, not only on request. Besides the profile research above,
 | User gives a reference site | Extract its primitives (grid, type, color roles, radius), don't copy its brand assets |
 | Brand colors fail contrast | Keep the brand color for accents and surfaces; derive an accessible text shade and show both |
 | Existing design system | Use it; propose only within its tokens, and flag the gaps |
-| `MASTER.md` and the code disagree | Show both values; the user picks; `design-system` records the winner |
+| `MASTER.md` and the code disagree | Show both values; the user picks; `scico-design` (tokens) records the winner |
 | Conflicting wishes ("minimal but lots of info") | Show both readings side by side and let them choose |
 | Dark mode requested | Design it properly (see primitives), never an inverted light theme |
-| RTL language in scope | Set the RTL level with `scico-your-ui-my-ux` before drawing; mirror the layout from the start |
+| RTL language in scope | Set the RTL level with `scico-design` (flows) before drawing; mirror the layout from the start |
 
 ## Done when
 
-The user picked a direction, tokens are defined (grid, type, color roles, radius, elevation) and saved by `design-system`, key screens and states are drawn on the chosen canvas, and the pre-delivery checklist passes.
+The user picked a direction, tokens are defined (grid, type, color roles, radius, elevation) and saved by `scico-design` (tokens), key screens and states are drawn on the chosen canvas, and the pre-delivery checklist passes.

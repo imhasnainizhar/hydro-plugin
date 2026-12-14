@@ -1,68 +1,41 @@
 ---
 name: figure-it-out
-description: Work out something unknown with no documented path (how to do a task, what a tool or system actually does, why something behaves oddly) by separating facts from guesses, ranking hypotheses and running the cheapest discriminating experiments until the answer is proven. Use for "figure out how to...", open-ended puzzles, undocumented systems, or when stuck.
+description: Make something work when no documentation, hint or known path exists. Probe, experiment, prove it works.
 ---
 
-# Figure It Out
+# Figure it out
 
-Run experiments, not speculation. The answer is proven when an experiment would have shown you wrong and didn't.
+Nobody has written down how. You find a way, make it work, and prove it. Not for bugs (`interrogate`) and not for learning a subsystem (`recall`, then `explorer`).
 
-## Principles
+```
+GOAL ─► what would "works" look like, checkable by a command or an observation?
+  │
+PROBE ─► what exists: --help, source, env, error text, a minimal run, a sibling that already works
+  │
+TRY  ─► smallest attempt that could succeed ──► result?
+  │          ├─ works ─► prove it (below) ─► STOP
+  │          └─ fails ─► read the failure as data ─► next smallest attempt
+  │
+STUCK? ─► after 3 failed attempts: change the angle (another tool, another layer, bisect a working example), not the same attempt harder
+```
 
-1. **Define done first.** What would a good answer look like, and how would you check it?
-2. **Facts and guesses live in separate lists.** Never let a guess drift into the facts list without a test.
-3. **Discriminate.** The best experiment is the one whose result splits your hypotheses, not the one easiest to run.
-4. **Cheap first.** Reading one function or running one command beats a long chain of reasoning.
-5. **Time-box.** When the budget runs out, report what you know and stop guessing.
+## Method
 
-## Procedure
+1. **Define done** as an observable: the command prints X, the file contains Y, the request returns 200 with Z.
+2. **Facts and guesses live in two lists.** A guess moves to facts only after a run.
+3. **Probe before you build.** Run it, `--help` it, read the one function that matters, find the nearest thing that already works and copy its shape. Cheap reads beat long reasoning.
+4. **One variable per attempt**, reversible, original value noted. Prefer primary sources (code, official docs) over memory and blog posts.
+5. **A surprise stops you.** Explain it before the next attempt.
+6. **Prove it** by running the result from a clean state, not by trusting the last attempt's log.
 
-1. **Frame:** the unknown in one sentence, plus the done-check. ("How does auth refresh? Done = I can name the file and trigger, and show a refresh happening.")
-2. **Recall:** existing docs, code, logs, earlier decisions (`recall`).
-3. **Facts list:** only things you saw directly (output, code, docs), each with its source.
-4. **Hypotheses:** at least 3 when it isn't obvious. Include one that seems unlikely; surprises live there.
-5. **Experiment table:**
-
-| Hypothesis | Experiment | If true I'd see | If false I'd see | Cost |
-|---|---|---|---|---|
-
-6. **Run** the cheapest experiment that discriminates. Record the actual result.
-7. **Update:** cross out disproven hypotheses and add new facts. If every hypothesis died, a "fact" is wrong, so recheck its source.
-8. **Stop** when one hypothesis survives a test that could have killed it.
-9. **Write it down:** the answer in 3 lines, the evidence, and what remains unknown.
-
-## Experiment toolbox
-
-- Read: one function, its callers, its tests (`explorer` for sweeps).
-- Probe: a REPL, a minimal script, `--help`, `--verbose`/`DEBUG=*`, `strace`/network tab.
-- Perturb: change one input and watch the output, or flip one config value.
-- Bisect: `git bisect` for "when did this start"; binary-search inputs or config for "which part matters".
-- Compare: a working versus a broken environment, diffing versions, env and config.
-
-## Specialized rules
-
-- One variable per experiment. Changing two at once teaches nothing.
-- Keep every experiment reversible. Note the original value before you perturb it.
-- Prefer primary sources: code and official docs over blog posts and memory.
-- When an experiment surprises you, stop and explain the surprise before going on.
-- Don't fix things mid-investigation unless the fix is itself the experiment.
-
-## Edge cases
+## Budget and ending
 
 | Situation | Do |
 |---|---|
-| Unknown is a defect | Switch to `interrogate` |
-| Goal is understanding, not one answer | Switch to `scico-learn` |
-| Can't run anything (no access) | Reason from code, but label every conclusion `unverified` |
-| Answer depends on a third party's behavior | Check their docs or source; otherwise test against their sandbox |
-| Several answers all "work" | Report them with tradeoffs; let the user or Chief choose |
+| Works and proven | Report the working steps as a recipe someone can rerun, the evidence, and what stays unknown |
+| 8 attempts or the time-box spent without success | Report what you ruled out, what you know, and the next angle; do not keep guessing |
+| The only way forward needs a credential, a purchase or a decision | Stop and say exactly what is needed |
+| It turns out to be a defect | Hand over to `interrogate` |
+| Several ways all work | Report them with trade-offs; Captain or the user picks |
 
-## Anti-patterns
-
-- Reasoning for 20 turns when a 5-second command would settle it.
-- Reporting the first plausible hypothesis as the answer.
-- Changing several things, seeing it work, and not knowing why.
-
-## Done when
-
-The answer survived a real test, the evidence is written down, and the remaining unknowns are named.
+Never reason for 20 turns when a five-second command settles it. Never report the first plausible success without running it.

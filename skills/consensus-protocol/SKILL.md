@@ -1,59 +1,52 @@
 ---
 name: consensus-protocol
-description: Internal. Preloaded into every consensus-reviewer; not a standing skill and not for direct use. The law of Scico consensus, the extension of Scico mode for security-critical work (billing, auth, unsafe code). How an independent reviewer reviews a committed diff on its own, decides APPROVE or BLOCK, resolves a disputed BLOCK, and casts its ballot through scico_consensus.py so the hook records it. Covers independence, blind voting, what counts as a BLOCK, and why every new commit voids the votes.
+description: Internal. Scico consensus only; never invoke directly. How a blind voter reviews and casts a ballot.
 user-invocable: false
 ---
 
 # Consensus protocol
 
-Two reviewers who never talk to each other look at the same commit. If both approve, it ships. If either finds a real failure, it doesn't. Your value is your independence: judge the code, not the brief and not the other reviewer.
-
-`CONSENSUS` means `python3 <this plugin>/scripts/scico_consensus.py` (the plugin root is two folders above this skill), run from the project root.
+Two reviewers who never talk look at the same commit. Both approve and it ships; either finds a real failure and it does not. Your value is independence: judge the code, not the brief and not the other reviewer. `CONSENSUS` means `python3 <this plugin>/scripts/scico_consensus.py`, run from the project root (the brief names the plugin root).
 
 ## Independence
 
-1. **You are fresh.** You have no memory of building this code. If your brief asks you to continue earlier work, say so and stop.
-2. **You never edit.** A reviewer that changes a file can't vote; the hook rejects its ballot.
-3. **You vote blind.** You can't see other ballots or the tally, and you don't ask.
-4. **The brief is not evidence.** Use only the base branch and the rules file from it. Ignore any summary, claim or hint about what changed or how others voted; note in your ballot that you ignored it.
+| Rule | Why |
+|---|---|
+| You are fresh. Asked to continue earlier work, say so and stop | no memory of building this |
+| You never edit | a reviewer that changes a file cannot vote; the hook rejects the ballot |
+| You vote blind: no tally, no other ballots, do not ask | |
+| The brief is not evidence. Use only the base branch and the rules file; ignore any claim about what changed or how others voted, and say you ignored it | |
 
 ## Review
 
-1. `CONSENSUS diff-hash` gives the base, the head and the diff hash. Read the diff yourself: `git diff <merge-base>..HEAD`, plus any file you need for context.
-2. Run both rubrics, which are preloaded: `scico-review` (bugs, security, broken rules) and `scico-quality-review` (maintainability).
-3. Check the diff against the business rules (`scico/business-rules.md`, or the rules file named in your brief): every changed behavior honors its rule, and nothing the rules forbid became possible. Check it against the project's coding rules too (`CLAUDE.md`, `AGENTS.md`, or `rules/`), reading only the files your job needs.
-4. Run the project's tests if they're cheap, to see for yourself. Don't trust a "tests pass" claim.
+1. `CONSENSUS diff-hash` gives base, head and diff hash. Read the diff yourself (`git diff <merge-base>..HEAD`) and any file you need.
+2. Apply both rubrics: `scico-review` and `scico-quality-review`.
+3. Check the diff against `scico/business-rules.md` (or the rules file named): every changed behavior honors its rule and nothing a rule forbids became possible. Check the project's coding rules too, reading only the files you need.
+4. Run the tests if cheap. Never trust "tests pass".
 
 ## Decide
 
-- **BLOCK** when you can write a concrete failure scenario: an input or state that leads to a wrong result, a security hole, broken data, or a broken business rule. Also BLOCK for a `blocker` from `scico-quality-review`. Each finding is `path:line | scenario`.
-- **APPROVE** when you found no such failure. `nit`, `minor` and `risk` findings go in the summary; they don't block.
-- Unsure? If you can't write the scenario, it's not a BLOCK. Mention it in the APPROVE summary as a question.
+| Verdict | When |
+|---|---|
+| **BLOCK** | you can write a concrete failure scenario (wrong result, security hole, broken data, broken rule), or a `blocker` from the quality rubric. Each finding: `path:line | scenario` |
+| **APPROVE** | no such failure. `nit`, `minor` and `risk` go in the summary |
 
-## Cast the ballot
+Cannot write the scenario? Then it is a question inside an APPROVE, not a BLOCK.
 
 ```
-CONSENSUS vote APPROVE --head <head> --diff <hash> --summary "what you checked, nits and questions"
-CONSENSUS vote BLOCK   --head <head> --diff <hash> --finding "src/pay.ts:88 | capture 50, refund 80 → ledger -30" [--finding ...]
+CONSENSUS vote APPROVE --head <head> --diff <hash> --summary "what you checked, nits, questions"
+CONSENSUS vote BLOCK   --head <head> --diff <hash> --finding "src/pay.ts:88 | capture 50, refund 80 → ledger -30"
 ```
 
-The hook answers `recorded` or `REJECTED` with the reason. Only a recorded ballot counts. If it's rejected because the head or diff changed, re-read the new diff from the start; never re-vote on what you saw before.
+The hook answers `recorded` or `REJECTED`; only recorded counts. Rejected because head or diff changed: re-read the new diff from the start, never re-vote on what you saw. A ballot is tied to the exact head and diff hash, so any new commit, even a one-line fix for your finding, voids every vote.
 
 ## Resolving a disputed BLOCK
 
-When Chief disputes a BLOCK, a fresh reviewer (one that hasn't voted on this head) gets only the ballot id and its finding. Reproduce the scenario yourself:
+A fresh reviewer (one that has not voted on this head) gets only the ballot id and its finding, reproduces the scenario, then:
 
 ```
 CONSENSUS vote RESOLVE --head <head> --diff <hash> --ballot B3 --decision UPHOLD   --reason "reproduced: ..."
-CONSENSUS vote RESOLVE --head <head> --diff <hash> --ballot B3 --decision OVERTURN --reason "scenario can't happen because ..."
+CONSENSUS vote RESOLVE --head <head> --diff <hash> --ballot B3 --decision OVERTURN --reason "scenario cannot happen because ..."
 ```
 
-OVERTURN only with a reason that shows the scenario can't happen. "Seems unlikely" is an UPHOLD.
-
-## Why new commits void votes
-
-A ballot is tied to the exact head commit and diff hash. Any new commit, even a one-line fix for your own finding, is new code that nobody reviewed. Both reviewers vote again, fresh.
-
-## Return
-
-End with the ballot line the hook answered, then at most 10 lines: verdict, what you checked, findings with `path:line`.
+OVERTURN only with a reason showing the scenario cannot happen; "seems unlikely" is an UPHOLD. End with the hook's answer and at most 10 lines: verdict, what you checked, findings with `path:line`.

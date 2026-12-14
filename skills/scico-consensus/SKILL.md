@@ -1,6 +1,6 @@
 ---
 name: scico-consensus
-description: Turn on Scico consensus for this session - an extension of /scico-mode for critical work. From then on no pull request is opened, merged or marked ready, and nothing is pushed to a protected branch, until two independent consensus-reviewer agents approve the exact committed diff and the arena gate is green at that commit. Enforced by hooks; lasts until the session ends or the user turns it off in their own terminal. Only the user starts it, by typing /scico-consensus.
+description: Turn on two-reviewer consensus for critical work (billing, auth, unsafe code). No PR or protected push until both approve. User-started only.
 disable-model-invocation: true
 ---
 
@@ -13,7 +13,7 @@ The user typed this, so the work at hand is critical. From now until the session
 ## Start
 
 1. **Turn it on:** run `CONSENSUS on --base <base branch>` (add `--protect main,release` to protect more branches than `main`/`master` and the base). The hook answers `Scico consensus is ON for this session`. If no such message comes, the plugin's hooks aren't running: tell the user consensus is **not** enforced and stop.
-2. **Run Scico.** If `/scico-mode` isn't running yet, start it now and follow it: rules, Co-Chief, tests, build by scico-agents, sync and review. Consensus is an extension of Scico mode for security-critical work (billing, auth, unsafe code): it adds phase 8 and never skips phases 1–7.
+2. **Run Scico.** If `/scico-mode` isn't running yet, start it now and follow it: rules, Arbiter, tests, build by scico-agents, sync and review. Consensus is an extension of Scico mode for security-critical work (billing, auth, unsafe code): it adds phase 8 and never skips phases 1–7.
 3. Tell the user in one line: "Consensus is on for this session: no PR or protected push without two independent approvals."
 
 It lasts for this session only. Another session on the same project is not gated, but any subagent's PR attempt is gated while any session of the project has consensus on. Only the user turns it off: `CONSENSUS off` in their own terminal.
@@ -21,7 +21,7 @@ It lasts for this session only. Another session on the same project is not gated
 ## Phase 8: CONSENSUS (after the final gate)
 
 1. **Commit.** Reviewers vote on commits, so the tree must be clean. Run `ARENA gate` (the full one, with tests) at this commit: a green gate is recorded for HEAD, and the PR gate checks it.
-2. **Spawn two fresh `consensus-reviewer` agents in parallel.** Never continue an earlier reviewer; each vote must come from a new agent id. Use different models when you can (for example, one on the strongest model and one on another), so they don't miss the same things.
+2. **Spawn two fresh `consensus-reviewer` agents in parallel.** Never continue an earlier reviewer; each vote must come from a new agent id. Start both on sonnet 5.5 high; promote one to opus 5.5 medium (`scico-mode`, `references/delegating.md`) so they do not miss the same things.
 3. **Brief them clean.** Give each only: the base branch, the rules file path, and "review HEAD against the base under `consensus-protocol`". No summary, no claims about what changed, no hints about the other reviewer. They work out the diff themselves.
 4. **Read the result** with `CONSENSUS status` (reviewers can't run it; you can).
 5. **Act on it:**
@@ -38,7 +38,7 @@ It lasts for this session only. Another session on the same project is not gated
 
 - Never try to get around the PR gate: no other tools, no pushing through a different remote, no asking a delegate to do it. A blocked attempt is reported, not retried another way.
 - Never write or edit a ballot, and never tell a reviewer how the other one voted.
-- Findings from a BLOCK that touch a rule go through the edge path (`scico-mode` step 6): rule change, Co-Chief test, then fix.
+- Findings from a BLOCK that touch a rule go through the edge path (`scico-mode` step 6): rule change, Arbiter test, then fix.
 - Report every BLOCK and every rejected ballot to the user in the final summary, even when it was resolved.
 
 ## Done when

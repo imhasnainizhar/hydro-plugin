@@ -1,6 +1,6 @@
 ---
-name: motion
-description: Use whenever an animation or transition is added, tuned or fixed - including when motion feels floaty, slow, stiff, janky, cheap, bouncy or takes too long to settle - and for micro-interactions, springs and easing, page transitions, stagger, parallax, scroll-linked storytelling, 3D and gesture physics. Owns the motion numbers (named easing curves, four duration bands scaled by distance, stagger caps, the 1/3 rule, anticipation and follow-through), a diagnosis table for motion that feels wrong, and a catalog of 30 motion styles. Asks goal and appetite before proposing a few. Part 1 sets the product's motion personality and language (tone matrix, Playful/Premium/Corporate/Energetic, hero/support/texture ranking, restraint rules, consistency check) and saves it into design-system/MASTER.md; use it on "define the motion style for our app", when animations feel inconsistent across screens, or before a launch page.
+name: scico-motion
+description: Motion for UI: the product's motion personality, then each animation (easing, duration, springs, stagger, diagnosis of janky or floaty motion). Use whenever an animation or transition is added, tuned or fixed.
 ---
 
 # Motion
@@ -21,34 +21,20 @@ Motion explains change. Every animation must do a job, and the user decides how 
 
 Before building individual animations, the product needs one motion language: a personality, one easing family, one base timing, one stagger rhythm and a ranking of its key moments. If `MASTER.md` already has a Motion section, that is the direction: skip to the interview rounds.
 
-Otherwise, or when animations feel inconsistent across screens, read `references/direction.md` and run it: tone matrix → personality → language spec and ranking → motion lab → save into `MASTER.md` through `design-system`. One short round is usually enough. Default when the user has no opinion: Corporate for product UI, Playful for illustration-led products (say it is a default).
+Otherwise, or when animations feel inconsistent across screens, read `references/direction.md` and run it: tone matrix → personality → language spec and ranking → motion lab → save into `MASTER.md` through `scico-design` (tokens). One short round is usually enough. Default when the user has no opinion: Corporate for product UI, Playful for illustration-led products (say it is a default).
 
 Everything below is Part 2: each animation, inside that direction.
 
-## Interview rounds
+## Interview: ask only what is still unknown
 
-**Round 1: goal.** What should motion achieve here (feedback, delight, storytelling, guiding focus, premium feel)? Product type and audience? Where: app UI, marketing site or both?
+| Round | Ask | Default |
+|---|---|---|
+| Goal | what motion should achieve (feedback, delight, storytelling, focus, premium feel); product, audience, app UI or marketing site | |
+| Appetite | **Subtle** (fades, small slides, press feedback), **Expressive** (springs, stagger, shared elements) or **Cinematic** (parallax, scroll stories, 3D, kinetic type). The `scico-motion` dial in `scico-design` maps 1–3, 4–7, 8–10 | Subtle for apps, Cinematic for launches |
+| Specifics | parallax or pinned scroll stories? slide directions, scale, rotation? 3D tilt, flips, WebGL? drag, swipe, inertia? snappy, smooth, bouncy or weighty (or the Part 1 personality)? low-end phones in scope? | only what the level makes relevant |
+| Proposal | 2–4 picks from `references/catalog.md`, each with where it appears, layer, why it serves the goal, duration band and curve by token name, tech, and the reduced-motion fallback. Prototype the riskiest one first | |
 
-**Round 2: appetite.** Pick a level (the `motion` dial in `design` maps onto it: 1–3 subtle, 4–7 expressive, 8–10 cinematic):
-- **Subtle** (functional only: fades, small slides, press feedback) [default for apps]
-- **Expressive** (springs, stagger, shared-element transitions)
-- **Cinematic** (parallax, scroll storytelling, 3D, kinetic type) [marketing and launches]
-
-**Round 3: specifics.** Ask only what the level makes relevant:
-- Parallax or scroll-driven sections? Pinned "scrollytelling"?
-- Translations and transforms: slide directions, scale/zoom, rotation?
-- 3D: tilt on hover, card flips, depth zoom, 3D carousels or WebGL scenes?
-- Gestures: drag, swipe, pull-to-refresh, inertia?
-- Brand feel: snappy, smooth, bouncy, or weighty? (Or point at the personality from Part 1.)
-- Devices: low-end phones in scope? (limits 3D and blur)
-
-**Round 4: proposal.** 2–4 picks from `references/catalog.md`, each as: where it appears, its layer (primary/secondary/ambient), why it serves the goal, duration band and curve by token name, tech, and the reduced-motion fallback. Prototype the riskiest one before building.
-
-## Where to prototype
-
-- **Claude Design** (recommended): call the claude-artifacts `guide` tool with intent `design` and prototype the motion in the design it creates.
-- **Figma** only if the user asks for it (never offer it). Load its motion and 3D-transform skills before using Figma tools.
-- **Code**: a tryable `artifact` with sliders for duration, easing, distance and stagger, so the user tunes the feel and copies the values back.
+Prototype in Claude Design (claude-artifacts `guide` with intent `design`), or in a tryable `artifact` with sliders for duration, easing, distance and stagger. Figma only if the user asks.
 
 ## Motion tokens (the source of truth)
 

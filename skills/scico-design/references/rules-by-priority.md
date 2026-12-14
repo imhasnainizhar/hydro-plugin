@@ -12,7 +12,7 @@ Work top to bottom. A higher category is never traded away for a lower one: a be
 | 6 | Color and theme | MEDIUM-HIGH | semantic roles, never raw hex; one action accent; dark mode designed, not inverted; status colors with icon or text | a different blue per screen; pure #000 dark backgrounds with pure #fff text; brand color on body text that fails contrast |
 | 7 | Forms and feedback | MEDIUM | validate on blur; inline errors that say how to fix it; loading, success and error states for every submit; keyboard type matches the field | errors only at the top of the form; cleared fields after an error; disabled submit with no reason shown |
 | 8 | Navigation and structure | MEDIUM | ≤ 3 levels deep; current location visible; back works and restores scroll; one primary action per screen | hamburger menus on desktop for 3 links; two equal primary buttons; dead ends with no next action |
-| 9 | Motion and style consistency | MEDIUM | motion from the tokens in `motion`; one style language across screens; radius and elevation from their scales | each screen animating differently; mixed icon sets; random radius values |
+| 9 | Motion and style consistency | MEDIUM | motion from the tokens in `scico-motion`; one style language across screens; radius and elevation from their scales | each screen animating differently; mixed icon sets; random radius values |
 | 10 | Charts and data | LOW | direct labels over legends when possible; accessible palette (not red/green alone); a table alternative for screen readers | 3D pie charts; rainbow palettes; truncated axes that exaggerate change |
 
 When two rules collide, cite the higher one in the decision log (`recipe-pls`).

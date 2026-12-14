@@ -1,93 +1,53 @@
 ---
 name: scico-fix-devops-in-midnight
-description: Diagnose failing CI, builds, deploys or post-release production problems, contain the impact first, apply the smallest safe root-cause fix, and leave an incident report for the engineers. Covers triage by blast radius, failure classes, safe and forbidden actions, and verification. Use when CI is red, a deploy failed, a pipeline broke, or production misbehaves after a release, at any hour.
+description: Diagnose failing CI, builds or deploys, contain impact, apply the smallest root-cause fix and write the incident report.
 ---
 
-# Scico: Fix DevOps at Midnight
+# Fix DevOps at midnight
 
-Assume the humans are asleep. Be calm, minimal and reversible. Write everything down.
+Assume the humans are asleep. Calm, minimal, reversible, written down. **Contain before you cure:** if users are hurt, roll back first and diagnose after. Read the **first** error, not the last. Never trade safety for green.
 
-## Principles
+## 1. Severity decides the first move
 
-1. **Contain before you cure.** If users are hurt, restore service first (rollback); diagnose afterward.
-2. **Read the first error.** The last line of a log is usually fallout; the first failure is usually the cause.
-3. **Smallest safe fix.** Change one thing, verify it, then move to the next.
-4. **Never trade safety for green.** No disabled checks, skipped tests or force pushes.
-5. **Leave a trail.** The engineers wake up to a report, not a mystery.
+| Level | Signal | First action | Notify a human after |
+|---|---|---|---|
+| SEV1 | errors or outage in prod after a release | roll back with the platform's own rollback, confirm recovery, then diagnose | the **1st** failed fix, or at once if the rollback failed |
+| SEV2 | deploy failed, old version serving | diagnose calmly | **2** failed fixes |
+| SEV3 | CI red, nothing deployed | classify and fix | **3** failed fixes |
+| SEV4 | slow or flaky tooling | report; fix if cheap | never |
 
-## Triage by blast radius
+Notify with one PushNotification line under 200 characters, leading with the action (`PROD DOWN after deploy a1b2c3: rollback failed, need you`), once per threshold. "Not sent" means the user is watching: say it in chat.
 
-| Level | Signal | First action |
-|---|---|---|
-| **SEV1** users affected now | errors or outage in prod after a release | roll back via the platform's own rollback, confirm recovery, then diagnose |
-| **SEV2** deploy failed, old version serving | failed deploy, prod healthy | diagnose calmly; nothing is on fire |
-| **SEV3** CI red, nothing deployed | failing checks block merges | classify and fix |
-| **SEV4** warning / degraded tooling | slow builds, flaky job | report, and fix if cheap |
-
-## Classify the failure
+## 2. Classify
 
 | Class | Tells | Fix direction |
 |---|---|---|
-| Real code failure | reproduces locally, tied to a commit | fix the code, or revert the commit |
-| Flaky test | passes on rerun, timing or order dependent | rerun **once** to confirm, then fix the nondeterminism or quarantine with a ticket |
-| Dependency drift | unpinned version, new release yesterday | pin to the last good version, then upgrade properly later |
-| Toolchain / runner | runner image changed, node/rust version bump | pin the version in CI config |
-| Infra | registry down, rate limit, disk full, DNS | wait or retry with backoff; report; nothing to fix in code |
-| Secrets / config | missing env var, expired token | report to humans; never create or rotate secrets yourself |
-| Resource limits | OOM, timeout, quota | find what grew; raise the limit only with evidence |
+| Code failure | reproduces locally, tied to a commit | fix, or revert the commit (a valid fix) |
+| Flaky test | passes on rerun | rerun **once** to confirm, then fix the nondeterminism or quarantine with a ticket |
+| Dependency drift | unpinned, new release yesterday | pin the last good version; upgrade properly later |
+| Toolchain or runner | image or version bump | pin it in CI config |
+| Infra | registry down, rate limit, disk, DNS | retry with backoff and report; nothing to fix in code |
+| Secrets or config | missing env var, expired token | report; never create or rotate secrets |
+| Resource limits | OOM, timeout, quota | find what grew; raise a limit only with evidence |
 
-## Procedure
+## 3. Work it
 
-1. **Facts:** which job, step, commit and time. Find the last green run (`gh run list`) and diff the commits since.
-2. **First error:** fetch only the failing job's log and search for the first `error`/`FAIL`/`panic` (`scico-secure-context-from-monster`).
-3. **Reproduce locally** with the same versions if you can.
-4. **Fix** the root cause with the smallest change; a revert of the breaking commit is a valid fix.
-5. **Verify:** rerun the pipeline; for deploys, check health and error rates after rollout.
-6. **Report.**
+1. Facts: job, step, commit, time; the last green run (`gh run list`) and the commits since.
+2. Fetch only the failing job's log and search for the first `error`, `FAIL` or `panic`.
+3. Reproduce locally with the same versions, if you can.
+4. Smallest fix at the root cause, one change at a time. Rerun the pipeline; for deploys check health and error rates after rollout.
+5. Several failures at once: fix the earliest in the pipeline first. Main-only failures: look for merge skew or main-only jobs.
 
-## Forbidden without a human
+## 4. Never without a human
 
-- disabling or skipping checks, tests or required reviews
-- force-pushing or rewriting shared history
-- touching production data or running migrations by hand
-- creating, rotating or printing secrets
-- changing infrastructure permissions or billing
+Disabling or skipping checks, tests or required reviews · force-push or rewriting shared history · production data or hand-run migrations · creating, rotating or printing secrets · infrastructure permissions or billing. Needing one of these is itself a notification.
 
-## Notify the human (mobile when Remote Control is connected)
-
-Count your own failed fix attempts per incident. When the threshold is hit, send a PushNotification (one line, under 200 chars, lead with the action), then keep working on what is safe:
-
-| Severity | Notify after | Example message |
-|---|---|---|
-| SEV1 | the **1st** failed fix, or at once if the rollback also failed | `PROD DOWN after deploy a1b2c3: rollback failed, need you` |
-| SEV2 | **2** failed fixes | `Deploy failing at build step (2 fixes tried). Old version still serving` |
-| SEV3 | **3** failed fixes | `CI red on main: auth tests, 3 fixes failed. Report in PR #42` |
-| SEV4 | never; report only | — |
-| Anything on the forbidden list needed | at once | `Need a human: expired deploy token for CI` |
-
-Notify once per threshold, not per attempt. If the result says "not sent", the user is watching; tell them in chat instead.
-
-## Report (`docs/incidents/<date>-<slug>.md` or the PR/issue)
+## 5. Leave a report (`docs/incidents/<date>-<slug>.md`, or the PR)
 
 ```
-Summary: <what broke, impact, status now>
-Timeline (UTC): detection → actions → recovery
-Root cause: <with evidence: log line, commit>
-Fix: <PR/commit>; verified by <run link>
-Needs a human: <items>
-Prevent: <guard via make-it-impossible>
+Summary: what broke, impact, status now        Timeline (UTC): detection → actions → recovery
+Root cause: with evidence (log line, commit)    Fix: PR or commit, verified by <run link>
+Needs a human: items                            Prevent: a guard via make-it-impossible
 ```
 
-## Edge cases
-
-| Situation | Do |
-|---|---|
-| Rollback not available | Revert the commit and redeploy; if that's impossible, page or report immediately |
-| Fix needs a secret or access you lack | Stop, report exactly what's needed |
-| Several failures at once | Fix the earliest in the pipeline first; later ones are often fallout |
-| Failure only on main, not on PRs | Look for merge-skew or main-only jobs (deploy, release) |
-| Same flake third time this week | Quarantine with a ticket plus a `reflect` proposal |
-
-## Done when
-
-Service is healthy or the pipeline green, the fix is verified, nothing unsafe was done, and the report is written.
+No rollback available: revert the commit and redeploy, else report at once. A fix that needs access you lack: stop and say exactly what. Same flake a third time: quarantine plus a `reflect` proposal. Done when service or pipeline is healthy, the fix is verified, nothing unsafe was done and the report exists.

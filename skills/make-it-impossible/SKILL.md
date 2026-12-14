@@ -1,62 +1,45 @@
 ---
 name: make-it-impossible
-description: Fix a mistake at the architectural level so it cannot happen again, by climbing a ladder of guards (unrepresentable types, compiler checks, lint/tests/CI, action-time hooks, and docs only as a last resort), then proving the guard fires and fixing existing violations. Use after a bug, an agent mistake, a repeated review comment, or when a rule keeps being broken.
+description: Fix a mistake class at the architecture level with the highest-rung guard (types, compiler, lint, hook) so it cannot recur.
 ---
 
-# Make It Impossible
+# Make it impossible
 
-A reminder is a wish. Structure is a guarantee. If a mistake happened once, assume it will happen again, by a person or by an agent.
+A reminder is a wish; structure is a guarantee. If a mistake happened once, a person or an agent will make it again.
 
-## Principles
-
-1. **Fix the class, not the instance.** Name the family of mistakes, not just this occurrence.
-2. **Highest rung that fits.** The earlier a guard fires, the cheaper the mistake.
-3. **Prove the guard bites.** Reintroduce the mistake and watch the guard catch it.
-4. **Guards have error messages that teach.** The message says what is wrong and what to do instead.
-5. **Docs are the last resort,** reserved for judgment calls a machine can't check.
-
-## The ladder
+## The ladder: pick the highest rung that fits
 
 | Rung | Mechanism | Examples |
 |---|---|---|
-| 1. Unrepresentable | types and schema | state enum instead of booleans; `NonEmptyVec`; `Money` newtype; DB `CHECK`/FK/`UNIQUE` |
-| 2. Uncompilable | compiler and type checker | exhaustive `match`/`never`; branded IDs so `UserId` ≠ `OrderId`; `pub(crate)` visibility; `#[must_use]` |
-| 3. Unmergeable | lint, test, CI check | custom ESLint rule, `no-restricted-imports`, clippy `disallowed_methods`, architecture test (module A may not import B), a test pinning the invariant |
-| 4. Blocked at action time | hooks | Claude Code PreToolUse hook rejecting edits to Co-Chief's tests, a pre-commit hook blocking `.env`, a git hook on migrations |
-| 5. Documented | CLAUDE.md, skills, README | only for judgment calls; say why no higher rung fits |
+| 1 Unrepresentable | types, schema | a state enum instead of booleans, `NonEmptyVec`, a `Money` newtype, DB `CHECK`, FK, `UNIQUE` |
+| 2 Uncompilable | compiler, type checker | exhaustive `match` or `never`, branded IDs, `pub(crate)`, `#[must_use]` |
+| 3 Unmergeable | lint, test, CI | `no-restricted-imports`, clippy `disallowed_methods`, an architecture test, a test pinning the invariant |
+| 4 Blocked at action time | hooks | a PreToolUse hook rejecting edits to Arbiter's tests, a pre-commit hook blocking `.env` |
+| 5 Documented | CLAUDE.md, skill, README | only for judgment a machine cannot check; say why no higher rung fits |
 
-## Procedure
+## Steps
 
-1. **Name the class:** "money computed with floats", "Chief editing test files", "handlers missing auth checks".
-2. **Find the root:** why was the mistake possible at all? (`interrogate`)
-3. **Choose the rung:** the highest one that can express the rule without huge cost. Note why the higher rungs don't fit.
-4. **Implement the guard,** with a teaching error message.
-5. **Prove it:** write the mistake again on purpose; the guard must stop it. Then remove the deliberate mistake.
-6. **Sweep:** fix every existing violation the guard now flags, or add a time-boxed allowlist with a ticket.
-7. **Log it** in `recipe-pls`: class, rung, guard location, proof.
+1. **Name the class**, not the instance: "money computed with floats", "handlers missing auth checks".
+2. **Find why it was possible at all** (`interrogate`).
+3. **Choose the rung** and note why each higher rung does not fit.
+4. **Build the guard** with an error message that says what is wrong and what to do instead.
+5. **Prove it bites:** commit the mistake on purpose, watch the guard stop it, remove it.
+6. **Sweep** existing violations: fix them, or a time-boxed allowlist naming each exception.
+7. **Log** class, rung, location, proof in `recipe-pls`.
 
-## Hooks in this plugin
+## Guard rules
 
-Action-time guards live in Scico's `hooks/hooks.json`, with scripts referenced by `${CLAUDE_PLUGIN_ROOT}/...`. The arena guard (`scripts/scico_arena.py guard`) is the reference example: it reads `agent_type` from the hook input to tell Co-Chief from Chief's side, blocks with exit code 2 and a teaching message, and is backed by a content-based PostToolUse watchdog (`watch`) that reverts any change the text check missed, so the guarantee does not depend on parsing commands. A hook script reads the tool call as JSON on stdin and exits non-zero with a message to block it. Keep hooks fast (< 1s), deterministic, and narrow in what they match.
+- A noisy guard gets bypassed: fix or remove false positives fast. One strong guard beats three weak ones.
+- Never blanket-disable. Agents need guards as much as people: hooks and tests do not get tired.
+- Data rules get both the DB constraint and the domain type; they protect different paths.
+- A hook script reads the tool call as JSON on stdin and exits 2 with a message to block it. Keep it under a second, deterministic and narrow. `scripts/scico_arena.py guard` is the reference, backed by a content-based `watch` so the guarantee does not rest on parsing commands.
 
-## Specialized rules
-
-- A guard that fires falsely gets fixed or removed fast; noisy guards get bypassed.
-- Allowlists name each exception with a reason; never blanket-disable.
-- Prefer one strong guard to three weak ones for the same rule.
-- Agent mistakes deserve guards as much as human ones: hooks and tests don't get tired.
-- For data rules, add both the DB constraint and the domain type; they protect different paths.
-
-## Edge cases
+## Cases
 
 | Situation | Do |
 |---|---|
-| Rule needs human judgment (naming quality, UX tone) | Rung 5 plus a review checklist item; say why |
-| Language can't express the type (dynamic code) | Runtime validation at the boundary plus a test (rung 3) |
-| Guard would slow CI a lot | Run it on changed files only, or nightly, and document the gap |
-| Legacy code has 500 violations | Guard new code now (diff-only lint), and schedule a burn-down |
-| Mistake came from a missing business rule | Add the rule first (`model-the-business`), then guard it |
-
-## Done when
-
-The mistake class is named, the guard is at the highest practical rung, the guard was seen failing on a deliberate violation, existing violations are fixed or tracked, and the decision is logged.
+| Needs human judgment (naming, tone) | Rung 5 plus a review checklist line |
+| Dynamic language cannot express the type | Boundary validation plus a test (rung 3) |
+| Guard would slow CI badly | Changed files only, or nightly, and document the gap |
+| 500 existing violations | Guard new code now (diff-only lint) and schedule a burn-down |
+| The mistake came from a missing rule | Add the rule first (`rules-of-the-game`), then guard it |

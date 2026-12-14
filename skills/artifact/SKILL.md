@@ -1,11 +1,15 @@
 ---
 name: artifact
-description: Turn the user's ask into something they can see and try before committing, such as an options panel with live controls, a clickable prototype, a design on the Claude Design canvas, or a data preview, so they confirm the result matches what they meant. Publishes it, gives the link, and notifies the user when it's ready if they may be away. Use when the ask is visual or ambiguous, has several viable options, or when the user asks for an artifact.
+description: Build something the user can see and try before committing: an options panel, prototype, design canvas or data preview. A scico-agent builds it. Use when the ask is visual or ambiguous.
 ---
 
 # Artifact
 
 Show, then build. A two-minute prototype saves a two-day misunderstanding.
+
+## A scico-agent builds it, always
+
+Even when the user runs this skill on their own, **you do not build the artifact in the main chat.** Spawn a fresh `scico-agent` (`claude-sonnet-5-5`, high) with a brief: the one decision the artifact answers, the kind (table below), the values to expose, the content to use, where to publish, and what to return (the link plus the copied-values format). The main chat keeps the conversation and relays the link; the agent holds the HTML. In a Scico session this is a normal slice and Captain sends the brief with the `feature-slice` scicobook task. The agent never ships or pushes.
 
 ## Principles
 
@@ -25,7 +29,7 @@ Show, then build. A two-minute prototype saves a two-day misunderstanding.
 | Is the data shape right? | **Data preview**: table or chart of the real structure |
 | Does the animation feel right? | **Motion lab**: preview plus duration, easing, distance and stagger controls |
 | What should the product feel like overall? | **Dials panel** (below) |
-| The whole design, edited by the user over several rounds | **Design studio**: `design` studio mode |
+| The whole design, edited by the user over several rounds | **Design studio**: `scico-design` studio mode |
 
 ## Build rules
 
@@ -34,11 +38,11 @@ Show, then build. A two-minute prototype saves a two-day misunderstanding.
 - Controls show their current value and have a "copy values" button that outputs tokens (CSS variables or JSON).
 - At most 4 variants side by side; more becomes noise.
 - Mobile and desktop previews when layout is the question.
-- Apply `design` primitives so the options are realistic, not sketches.
+- Apply `scico-design` primitives so the options are realistic, not sketches.
 
 ## Standard dials panel
 
-For setting the overall direction (with `scico-your-ui-my-ux` or `motion` part 1; inside a `design` studio the inspector already has these dials, so don't build a separate panel):
+For setting the overall direction (with `scico-design` (flows) or `scico-motion` part 1; inside a `scico-design` studio the inspector already has these dials, so don't build a separate panel):
 
 - One live preview of a representative screen (a card list with a header, a primary button and a modal).
 - Four controls: **variance** 1–10 (calm ↔ bold), **motion** 1–10 (subtle ↔ choreographed), **density** 1–10 (spacious ↔ dashboard), **motion personality** (Playful, Premium, Corporate, Energetic).
