@@ -11,7 +11,7 @@ if [ -f "$snapshot" ] && { [ ! -f "$state" ] || [ "$snapshot" -nt "$state" ]; };
 fi
 if [ ! -f "$state" ]; then
   [ -n "$show_snapshot" ] || exit 0
-  printf 'Scico: no .scico/state.md checkpoint exists, only the mechanical snapshot below. Rebuild the goal and next steps from it, git log and scico/design-decisions.md, then write .scico/state.md.\n\n'
+  printf 'Scico: no .scico/state.md checkpoint exists, only the mechanical snapshot below. Rebuild the goal and next steps from it, git log and scico/decisions/, then write .scico/state.md.\n\n'
   head -n 50 "$snapshot"
   exit 0
 fi

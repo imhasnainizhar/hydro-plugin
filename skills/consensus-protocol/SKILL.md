@@ -21,7 +21,7 @@ Two reviewers who never talk look at the same commit. Both approve and it ships;
 
 1. `CONSENSUS diff-hash` gives base, head and diff hash. Read the diff yourself (`git diff <merge-base>..HEAD`) and any file you need.
 2. Apply both rubrics: `scico-review` and `scico-quality-review`.
-3. Check the diff against `scico/business-rules.md` (or the rules file named): every changed behavior honors its rule and nothing a rule forbids became possible. Check the project's coding rules too, reading only the files you need.
+3. Check the diff against `scico/business/` (or the rules file named): every changed behavior honors its rule and nothing a rule forbids became possible. Check the project's coding rules too, reading only the files you need.
 4. Run the tests if cheap. Never trust "tests pass".
 
 ## Decide

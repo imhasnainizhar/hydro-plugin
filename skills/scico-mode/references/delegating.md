@@ -62,7 +62,7 @@ A worker starts cold. The brief is pointers.
 Goal: <one outcome sentence>
 Scicobook: <task name>  ·  Plugin: <plugin root, for scripts/>
 Rules: <BR/BH/NF IDs>  ·  Contract: <IF IDs>  ·  Ledger rows: <U-xx>
-Read: scico/business-rules.md, scico/interface-contract.md, <CLAUDE.md / AGENTS.md or the rules/ files for this job>
+Read: scico/business/<areas>, scico/implementation/<files for this slice>, <CLAUDE.md / AGENTS.md or the rules/ files for this job>; add technical-writing when the job writes docs
 Owns: <exact files it may change, or "read-only">
 Constraints: <deps, do-not-touch, model promotion and why>
 Done when: <observable check: which affected tests pass, which commands are clean>

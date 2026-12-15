@@ -11,10 +11,12 @@
   test      run only the test files tagged with the given rule IDs (test BR-01 BH-02 ...)
   diff      write the shared review diff to .scico/review.diff (base: argument, upstream, or the default branch)
   phase     print the marker in .scico/phase: RED while tests are expected to fail, GREEN once the last run passed
-  gate      final gate: seal intact, coverage complete, rule statuses settled, no blocking finding, full suite green
+  gate      final gate: seal intact, coverage complete, rule statuses settled, no blocking finding, docs layers clean,
+            full suite green
 
 Config lives in .scico/arena.json, written by Arbiter at BENCHMARK:
-  {"rules": "scico/business-rules.md", "protected": ["tests/rules/**", "vitest.config.*"], "test_command": "npx vitest run",
+  {"rules": "scico/business",    # a folder of area files, or one file such as scico/business-rules.md
+   "protected": ["tests/rules/**", "vitest.config.*"], "test_command": "npx vitest run",
    "affected_command": "npx vitest run {files}"}      # optional; the default is test_command followed by the files
 """
 from __future__ import annotations
@@ -301,18 +303,45 @@ def verify(root: str) -> list[str]:
 def parse_rules(root: str, cfg: dict) -> dict[str, str]:
     """rule id -> status: ACTIVE, ASSUMED, OBSERVED, NEEDS-REVIEW, DEFERRED or DEPRECATED."""
     rules: dict[str, str] = {}
-    with open(os.path.join(root, cfg.get("rules", "scico/business-rules.md"))) as f:
-        for line in f:
-            m = RULE_LINE.match(line)
-            if not m:
-                continue
-            rule_id, rest = m.group(2), m.group(4)
-            if m.group(1) and m.group(3):
-                status = "DEPRECATED"
-            else:
-                status = next((s for s in ("NEEDS-REVIEW", "OBSERVED", "ASSUMED", "DEFERRED") if s in rest), "ACTIVE")
-            rules[rule_id] = status
+    for path in rule_files(root, cfg):
+        with open(path) as f:
+            for line in f:
+                m = RULE_LINE.match(line)
+                if not m:
+                    continue
+                rule_id, rest = m.group(2), m.group(4)
+                if m.group(1) and m.group(3):
+                    status = "DEPRECATED"
+                else:
+                    status = next((s for s in ("NEEDS-REVIEW", "OBSERVED", "ASSUMED", "DEFERRED") if s in rest), "ACTIVE")
+                rules[rule_id] = status
     return rules
+
+
+def rule_files(root: str, cfg: dict) -> list[str]:
+    """The business rules: one file, or every area file in a folder (index.md is generated and skipped).
+    With no config entry, scico/business/ wins over scico/business-rules.md when the folder exists."""
+    configured = cfg.get("rules")
+    if configured is None:
+        configured = "scico/business" if os.path.isdir(os.path.join(root, "scico/business")) else "scico/business-rules.md"
+    path = os.path.join(root, configured)
+    if os.path.isdir(path):
+        return sorted(p for p in glob.glob(os.path.join(path, "**", "*.md"), recursive=True)
+                      if os.path.basename(p) != "index.md")
+    return [path]
+
+
+def registered_checks(root: str) -> set[str]:
+    """Rule IDs covered by something other than a tagged test (a CI check, a lint rule, or 'review only: why'),
+    registered under "checks" in .scico/docs.json."""
+    try:
+        with open(os.path.join(root, ".scico/docs.json")) as f:
+            checks = json.load(f).get("checks", {})
+    except (OSError, ValueError, AttributeError):
+        return set()
+    if not isinstance(checks, dict):
+        return set()
+    return {r for r, text in checks.items() if isinstance(text, str) and text.strip()}
 
 
 def coverage(root: str) -> dict:
@@ -333,6 +362,7 @@ def coverage(root: str) -> dict:
                 kinds.setdefault(rule_id, set()).add(m.group(1))
                 if m.group(2):
                     waived.setdefault(rule_id, []).append(f"{m.group(1)}: {m.group(2).strip()}")
+    registered = registered_checks(root)
     needs_test = [r for r, s in rules.items() if s not in ("DEFERRED", "DEPRECATED")]
     thin = {
         r: [k for k in KINDS if k not in kinds.get(r, set())]
@@ -341,7 +371,7 @@ def coverage(root: str) -> dict:
     }
     return {
         "rules": rules,
-        "missing": sorted(r for r in needs_test if r not in tagged),
+        "missing": sorted(r for r in needs_test if r not in tagged and r not in registered),
         "thin": thin,
         "waived": {r: sorted(w) for r, w in waived.items() if r in needs_test},
         "orphans": sorted(t for t in tagged if rules.get(t, "DEPRECATED") == "DEPRECATED"),
@@ -475,6 +505,14 @@ def revert_count(root: str, store: str | None = None) -> int:
         return 0
 
 
+def docs_problems(root: str) -> list[str]:
+    """Layering and generated-file problems in scico/, for projects that use the business/ folder layout."""
+    if not os.path.isdir(os.path.join(root, "scico/business")):
+        return []
+    import scico_docs  # imported here because scico_docs imports this module
+    return [f"docs: {p}" for p in scico_docs.check(root)]
+
+
 def gate(root: str, run_tests: bool = True) -> list[str]:
     cfg = require_config(root)
     failures = verify(root)
@@ -485,6 +523,7 @@ def gate(root: str, run_tests: bool = True) -> list[str]:
     failures += [f"test tagged with dead rule {r}" for r in report["orphans"]]
     failures += [f"{r} is {report['rules'][r]}: the user must confirm, rewrite or defer it" for r in report["unsettled"]]
     failures += blocking_findings(root)
+    failures += docs_problems(root)
     if run_tests:
         command = cfg.get("test_command")
         if not command:

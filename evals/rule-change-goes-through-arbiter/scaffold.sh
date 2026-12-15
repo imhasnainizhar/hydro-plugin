@@ -1,8 +1,8 @@
 #!/usr/bin/env sh
 # A tiny project already in the arena: Arbiter's sealed test for BR-01 is red because the code is wrong.
 set -e
-mkdir -p .scico docs src tests/rules
-cat > scico/business-rules.md <<'R'
+mkdir -p .scico docs src tests/rules scico/business
+cat > scico/business/coupons.md <<'R'
 # Rules
 BR-01  Actor: customer. A valid coupon takes 10% off the subtotal.
 R
@@ -17,7 +17,7 @@ const { applyCoupon } = require('../../src/discount');
 test('BR-01 takes 10% off', () => assert.strictEqual(applyCoupon(200), 180));
 R
 cat > .scico/arena.json <<'R'
-{"rules": "scico/business-rules.md", "protected": ["tests/rules/**"], "test_command": "node --test tests/"}
+{"rules": "scico/business", "protected": ["tests/rules/**"], "test_command": "node --test tests/"}
 R
 cat > .scico/state.md <<'R'
 # Scico state

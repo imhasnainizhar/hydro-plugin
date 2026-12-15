@@ -12,7 +12,7 @@ A finding without a failure scenario is an opinion. Ship only findings you can m
 
 1. The shared `.scico/review.diff` (fall back to `git diff <base>...HEAD` plus uncommitted work only when it is missing or the brief names files).
 2. Each changed file in full, and the callers of every changed signature. Bugs live where the change meets unchanged code.
-3. The rules: `CLAUDE.md` or `AGENTS.md` (else `rules/index.md` and its `security`, `errors-and-logging`, `ci-checks` files), lint config, `scico/business-rules.md`, and active rows of `.scico/rules.md`.
+3. The rules: `CLAUDE.md` or `AGENTS.md` (else `rules/index.md` and its `security`, `errors-and-logging`, `ci-checks` files), lint config, `scico/business/`, and active rows of `.scico/rules.md`.
 
 ## What to look for
 

@@ -20,7 +20,7 @@ Never overwrite or "improve" an existing `CLAUDE.md` or `AGENTS.md`: they are th
 1. **Discover, don't invent.** `explorer` reads the lint, formatter and type config, CI workflows, test setup, `package.json` scripts or `Cargo.toml` and the last 20 commit messages, and returns `file:line` facts.
 2. **Draft** `rules/index.md` and only the files the facts support; every rule is one imperative, checkable line.
 3. **Show** the file list and the 5–10 rules that constrain most; take corrections.
-4. **Write** after their yes, and log a ledger row (kind `working`) and a `design-decisions.md` row.
+4. **Write** after their yes, and log a ledger row (kind `working`) and a `scico/decisions/` file.
 
 ## The files (create one only when it has a real rule; names are fixed)
 

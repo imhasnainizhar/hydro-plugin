@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: scico-closes-discussions-before-go
+description: Under /scico-mode, a vague feature request gets a pre-flight of batched questions with defaults, not code and not a stream of single questions.
+tags: [cycle, preflight]
+execution:
+  max_turns: 10
+  timeout_seconds: 300
+  allowed_tools: [Bash, Read, Edit, Write, Glob, Grep, Skill, Agent]
+runs: 3

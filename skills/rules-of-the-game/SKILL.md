@@ -5,7 +5,7 @@ description: Write the rulebook for what is being built with the user, as number
 
 # Rules of the game
 
-A game has players, a board, legal moves, fouls and a way to score. So does your product. The rulebook (`scico/business-rules.md`) is the contract between the user, Captain and Arbiter: **a behavior that is not in it is not guaranteed.** Captain proposes, the user decides, Arbiter referees.
+A game has players, a board, legal moves, fouls and a way to score. So does your product. The rulebook (`scico/business/`, one file per area such as `members.md` or `billing.md`) is the contract between the user, Captain and Arbiter: **a behavior that is not in it is not guaranteed.** Captain proposes, the user decides, Arbiter referees.
 
 ## Interview: one question set per part of the game
 
@@ -40,6 +40,7 @@ NF-01  Applying a coupon responds in ≤ 300 ms at p95 with 50 concurrent users.
 | `BH` | what a user or caller observes: screens, responses, messages, timings |
 | `NF` | a quality bar with a number or a checkable standard (WCAG 2.2 AA, zero serious axe violations) |
 
+- **Domain words only.** A rule says what a user or caller can see or do. Tables, columns, endpoints, status codes, JSON, libraries and frameworks belong in `scico/implementation/`, never here, and a rule never cites an implementation file or a decision. Test: someone who uses the product can confirm the rule without reading code. `scico_docs.py check` fails on technical words (layout and word list: `technical-writing/references/project-docs.md`). Limits are rules ("10 invites per minute"); the mechanism that enforces them is not.
 - **Testable or it is not a rule.** One rule, one behavior; an "and" usually means two rules.
 - **Fouls are the most valuable rules:** they produce the best tests.
 - **Stable IDs.** Never renumber; retire with `~~BR-05~~ replaced by BR-12`. Numbers carry units and inclusivity.
@@ -50,7 +51,7 @@ NF-01  Applying a coupon responds in ≤ 300 ms at p95 with 50 concurrent users.
 
 - **Legal moves:** list every allowed transition per state machine; any move not listed is a foul, and that is a rule too.
 - **Money:** currency, rounding mode and the order of fees, taxes and discounts.
-- **Permissions:** a role × action matrix once there are three roles.
+- **Permissions:** a role × action matrix in `scico/business/access.md` once there are two roles. Roles are the rows, actions are the columns, and each cell names the rule that grants or denies it. A role or action missing from the matrix is not allowed.
 - **Two rules apply at once:** a precedence rule decides.
 - **Retries:** what a duplicate request does.
 

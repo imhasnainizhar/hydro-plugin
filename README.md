@@ -98,10 +98,10 @@ Sorted by importance, most important first (also printed at session start from [
 | 17 | `scico-design` | One UI skill: method (goal, taste, directions), flows, saved tokens, studio mode |
 | 18 | `scico-motion` | Motion personality, then each animation |
 | 19 | `design-to-code` | Build a finished design faithfully, with proof |
-| 20 | `artifact` | Tryable options and prototypes, built by a scico-agent |
+| 20 | `artifact` | Pre-build only: tryable options and prototypes that open in any browser, built by a scico-agent |
 | 21 | `scrub-the-diff` | Strip AI clutter from a code diff without changing behavior |
 | 22 | `say-it-plain` | Rewrite machine-sounding prose into plain, specific text |
-| 23 | `technical-writing` | Docs, READMEs, RFCs, PR text and commit messages |
+| 23 | `technical-writing` | Docs, READMEs, RFCs, PR text and commit messages; keeps business rules, implementation and decisions in three different places |
 | 24 | `recipe-pls` | Append-only decision log with evidence and review flags |
 | 25 | `make-pr-baby-like` | Easy-to-review pull requests |
 | 26 | `what-did-we-done` | A short status update of what shipped |
@@ -128,7 +128,9 @@ Sorted by importance, most important first (also printed at session start from [
 - **`PreToolUse` (every tool)** (`scico_arena.py guard`): blocks Captain's side from writing Arbiter's tests, Arbiter from writing production code, reviewers from writing anywhere but `.scico/reports/`, and any subagent from prompting you
 - **`PostToolUse` (every tool)** (`scico_arena.py watch`): seals Arbiter's changes; reverts any other change to its files from a trusted copy and logs it
 
-`scico_arena.py` commands: `seal`, `verify`, `coverage`, `test <IDs>` (only the tests of those rules), `diff` (the shared review diff), `phase`, `gate` (the full suite). More: [hooks/README.md](hooks/README.md).
+`scico_arena.py` commands: `seal`, `verify`, `coverage`, `test <IDs>` (only the tests of those rules), `diff` (the shared review diff), `phase`, `gate` (the full suite, plus the docs check). More: [hooks/README.md](hooks/README.md).
+
+`scico_docs.py` commands: `index`, `trace`, `check`, `all`. They write the generated indexes and the trace, and check the three doc layers ([Project docs](book/reference/project-docs.md)).
 
 ### Changing a test yourself
 
@@ -141,7 +143,7 @@ The hooks only stop Claude. Edit the test in your editor, then run `npx @thehasn
 agents/           7 agent files (8 agents with Captain)
 skills/<name>/    SKILL.md (+ references/; scicobook holds its task files beside SKILL.md)
 hooks/            hooks.json and scripts
-scripts/          scico_arena.py, scico_consensus.py, scico_mode.py and their tests
+scripts/          scico_arena.py, scico_docs.py, scico_consensus.py, scico_mode.py and their tests
 evals/            behavior evals (claude plugin eval)
 ```
 

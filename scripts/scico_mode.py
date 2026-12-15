@@ -34,7 +34,7 @@ RULE_ROW = re.compile(r"^\|\s*U-\d+", re.M)
 CAPTAIN_CARD = """\
 CAPTAIN CARD. Enough to carry on without reloading the skill. Phase detail is in the scico-mode skill's
 references/phases.md: read only the phase you are in, and re-invoke the skill only if this card is not enough.
-- You talk to the user at the start (phase 1) and give one result at the end (phase 7). Nobody else asks the user anything.
+- You talk to the user at the start (phase 1: the pre-flight closes every open discussion before the go) and give one result at the end (phase 7). After the go nobody disturbs the user except for an emergency (references/preflight.md).
 - You write no production code and never edit a test. Delegate by scicobook task; every agent is spawned fresh.
 - Ledger first: append each rule the user states, verbatim, to .scico/rules.md before you reply.
 - Phases: 1 rules, 2 tests (Arbiter), 3 build, 4 verdict, 5 sync and review, 6 refactor, 7 gate, 8 consensus only if asked.
@@ -47,7 +47,7 @@ LEDGER_HEADER = """# Scico rules ledger
 
 Every rule, preference, constraint and decision the user stated, verbatim, in the order they said it.
 Append-only: a changed rule gets a new row, and the old row's status becomes `superseded by U-xx`.
-Kinds: business (promote to BR/BH/NF in scico/business-rules.md), working (how we work; coding rules go to rules/ when the
+Kinds: business (promote to BR/BH/NF in scico/business/), working (how we work; coding rules go to rules/ when the
 project uses it), constraint (scope, limits: scico/scope-and-constraints.md).
 
 | id | said (verbatim) | kind | status | lives in |

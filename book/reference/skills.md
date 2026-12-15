@@ -29,10 +29,10 @@ Credit: several skills are adapted from Lauren Tan's pstack. See [THIRD-PARTY-NO
 | 17 | `scico-design` | One UI skill: method (goal, taste, directions), flows, saved tokens, studio mode |
 | 18 | `scico-motion` | Motion personality, then each animation |
 | 19 | `design-to-code` | Build a finished design faithfully, with proof |
-| 20 | `artifact` | Tryable options and prototypes, built by a scico-agent |
+| 20 | `artifact` | Pre-build only: tryable options and prototypes that open in any browser, built by a scico-agent |
 | 21 | `scrub-the-diff` | Strip AI clutter from a code diff without changing behavior |
 | 22 | `say-it-plain` | Rewrite machine-sounding prose into plain, specific text |
-| 23 | `technical-writing` | Docs, READMEs, RFCs, PR text and commit messages |
+| 23 | `technical-writing` | Docs, READMEs, RFCs, PR text and commit messages; keeps business rules, implementation and decisions in three different places |
 | 24 | `recipe-pls` | Append-only decision log with evidence and review flags |
 | 25 | `make-pr-baby-like` | Easy-to-review pull requests |
 | 26 | `what-did-we-done` | A short status update of what shipped |
