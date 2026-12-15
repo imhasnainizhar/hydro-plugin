@@ -34,7 +34,7 @@ Give the repro and the chain to the agents that already know how to read code cr
 | `scico-reviewer` | the repro, the suspect files, the output | candidate causes with failure scenarios (`scico-review` rubric) |
 | `scico-quality-reviewer` | the suspect module | structure that invites the bug: duplicated logic, hidden state, spaghetti branches |
 
-Outside a Scico session, spawn them as ordinary subagents with the same briefs. Run them in parallel on one shared diff or file list. A candidate is **dropped** unless you can show its command and output.
+Only the main chat spawns them (Captain in a Scico session; outside it, ordinary subagents with the same briefs), in parallel on one shared file list. **A scico-agent cannot spawn agents:** it runs steps 1, 2, 4 and 5 alone and lists in its report which of these briefs Captain should send. A candidate is **dropped** unless you can show its command and output.
 
 ## 4. Prove it both ways
 

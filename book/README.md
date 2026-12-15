@@ -1,5 +1,5 @@
 ---
-description: Scico is a Claude Code plugin that builds software with a team of agents, and only calls it done when it passes tests its builders didn't write.
+description: Scico is a Claude Code plugin that builds software with a team of agents, and only calls it done when it passes tests its authors didn't write.
 ---
 
 # Introduction
@@ -17,7 +17,7 @@ In Scico mode the work is split between a small **team of agents**, and no one m
 3. Other agents write the **code**.
 4. The code is only "done" when it passes tests its authors didn't write.
 
-Hooks (small scripts that run automatically) stop the builders from editing, skipping or weakening the tests, so "tests pass" actually means something.
+Hooks (small scripts that run automatically) stop the scico-agents from editing, skipping or weakening the tests, so "tests pass" actually means something.
 
 {% hint style="info" %}
 Never used any of this before? That's fine. You only talk to one agent (Captain) in plain language. The rest happens behind it.
@@ -49,44 +49,45 @@ To remove it later: `npx @thehasnainizhar/scico-plugin --uninstall`.
        ▼
     Captain ────────────────────────────  the agent you talk to
        │
-  1. RULES      You and Captain agree what "correct" means
+  1. TALK        You and Captain settle the tasks, rules, data and design
        ▼
-  2. TESTS      Arbiter turns the rules into tests (all fail at first)
+  2. TESTS       Arbiter turns the rules into tests (all fail at first)
        ▼
-  3. BUILD      scico-agents write the code  ◄──────┐
-       ▼                                            │
-  4. CHECK      Run the tests ── some fail ─────────┘
-       ▼ all pass
-  5. REVIEW     Reviewers read the code and list problems
+  3. BUILD       scico-agents write the code  ◄──────┐
+       ▼                                             │
+  4. FULL SUITE  Run every test ── some fail ────────┤
+       ▼ all pass                                    │
+  5. REVIEW      Reviewers list problems; fixes ─────┘ (then the full suite again)
        ▼
-  6. FIX        scico-agents fix the problems, tests run again
+  6. COMMENTS    gray-hunter cleans up code comments
        ▼
-  7. FINAL GATE One last full check
+  7. CONSENSUS   only in Consensus mode: two blind votes
        ▼
-     DONE       (critical work: Consensus mode adds one more check)
+     DONE        one result for you
 ```
 
-If you add or change a rule at any time, the flow goes back to step 2 so the tests match.
+If you add or change a rule at any time, that rule goes back to step 2 so its tests match.
 
 ### What happens in each step
 
 | Step | What happens | Who does it |
 |---|---|---|
-| **1. Rules** | Captain asks a few short questions and proposes sensible defaults. You answer in your own words. Every decision is written down. | You and **Captain** |
-| **2. Tests** | The rules become tests. Arbiter never sees the code plan, so the tests can't be bent to fit the code. They all fail at first, which is the point. | **Arbiter** |
-| **3. Build** | The code is written to make the failing tests pass. Independent pieces are built at the same time. | **scico-agents** |
-| **4. Check** | The tests run. Anything failing goes back to step 3. | **Arbiter** and Captain |
-| **5. Review** | Your branch is brought up to date with upstream, then reviewers look for bugs, security problems and messy code. | **reviewers** |
-| **6. Fix** | Captain accepts or rejects each finding. Accepted ones are fixed, then the tests run again. | Captain and **scico-agents** |
-| **7. Final gate** | The last full check: tests, coverage of every rule, no open blocking findings. | all of them |
+| **1. Talk** | Captain asks short rounds of questions with sensible defaults until nothing is unclear: the task list, the rules, the data, and design if you want it. Every decision is written down. You say go. | You and **Captain** |
+| **2. Tests** | Arbiter checks the rules for gaps, then turns them into tests. It never sees the code plan, so the tests can't be bent to fit the code. They all fail at first, which is the point. | **Arbiter** |
+| **3. Build** | The code is written to make the failing tests pass. Independent pieces are built at the same time. A test that looks wrong goes to Arbiter, who changes it only for a valid reason. | **scico-agents** |
+| **4. Full suite** | Every test runs. Anything failing goes back to step 3. | Captain |
+| **5. Review** | Reviewers look for bugs, security problems and messy code. Accepted findings are fixed, the changed part is reviewed again, and the full suite runs again. | **reviewers**, **scico-agents** |
+| **6. Comments** | gray-hunter decides which code comments should go. | **gray-hunter** |
+| **7. Consensus** | Only in [Consensus mode](guides/consensus.md): two blind reviewers must both approve. | **consensus-reviewers** |
+| **Done** | One result: what works, what was checked, what was assumed. | Captain |
 
 ### The agents
 
 | Agent | In one line |
 |---|---|
 | **Captain** | The one you talk to. Decides, plans and keeps the notes. Never writes production code, so its attention stays on decisions. |
-| **Arbiter** | The independent tester. Writes the tests from the rules and gives the verdict. Writes only tests. |
-| **scico-agent** | The builders. Each one takes a slice of the work and writes the code. Several can run at once. |
+| **Arbiter** | The independent tester. Checks the rules, writes the tests from them, and judges requests to change a test. Writes only tests. |
+| **scico-agent** | The task executors. Captain leads and hands each one a task: writing code, running the tests, fixing findings. Several can run at once. |
 | **scico-reviewer** | Reads the code for bugs, security problems and broken rules. Read-only. |
 | **gray-hunter** | Checks code comments and flags the ones that should go. Read-only. |
 | **scico-quality-reviewer** | Judges how clean and maintainable the code is. Optional: tell Captain to skip it. Read-only. |
@@ -97,4 +98,4 @@ If you add or change a rule at any time, the flow goes back to step 2 so the tes
 
 * [Scico mode](guides/scico-mode.md): the full cycle in detail, plus the `scico/` and `rules/` folders where decisions are kept.
 * [Consensus mode](guides/consensus.md): an extra layer for security-critical work like billing or login.
-* [Agents](reference/agents.md), [Skills](reference/skills.md) and [ScicoBook](reference/scicobook.md): every agent, skill and builder job in plain words.
+* [Agents](reference/agents.md), [Skills](reference/skills.md) and [ScicoBook](reference/scicobook.md): every agent, skill and ScicoBook job in plain words.

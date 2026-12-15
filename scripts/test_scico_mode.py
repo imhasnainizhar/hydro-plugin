@@ -71,7 +71,7 @@ class ModeMemory(unittest.TestCase):
         self.assertNotIn("decided truth", out)
         os.makedirs(os.path.join(self.root, "scico"))
         with open(os.path.join(self.root, sm.INDEX_FILE), "w") as f:
-            f.write("# Scico index\n| business-rules.md | BR-01..BR-07 | 7 |\n")
+            f.write("# Scico index\n| business/members.md | BR-01..BR-07 | 7 |\n")
         out = sm.session_start({"session_id": "s1", "source": "compact"}, self.root)
         self.assertIn("decided truth", out)
         self.assertIn("BR-01..BR-07", out)

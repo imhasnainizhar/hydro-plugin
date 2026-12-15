@@ -1,14 +1,14 @@
 ---
-description: The pre-flight Captain runs before any code, and the short list of things that may interrupt you afterwards.
+description: The talk Captain has with you before any code, and the short list of things that may interrupt you afterwards.
 ---
 
 # Before the first line of code
 
 Scico mode closes every open discussion with you before it builds anything. After you say go, it leaves you alone until the final result, except for a real emergency.
 
-## The pre-flight
+## The talk
 
-Captain walks a checklist once and puts every unanswered item on `scico/open-questions.md`. It then asks in groups of three to five, with a recommended answer for each. You can say "defaults are fine".
+Captain walks this list once, agrees the session's task list with you, and puts every unanswered item on `scico/open-questions.md`. It then asks in groups of three to five, with a recommended answer for each. You can say "defaults are fine".
 
 | Area | Settled before the go |
 |---|---|
@@ -24,11 +24,11 @@ Captain walks a checklist once and puts every unanswered item on `scico/open-que
 | Legal | anything regulated |
 | Testing and CI | what proves it works, which checks CI runs |
 | Shipping | who may commit, push, open and merge a pull request, and when |
-| Credentials | every secret or account a builder will need |
+| Credentials | every secret or account a scico-agent will need |
 
-An item is closed when it is decided, out of scope, or assumed with your yes. A silent default does not count. Arbiter then challenges the whole first batch for gaps and contradictions. Captain reads back what will be built, what will not, and what is assumed. You say go.
+An item is closed when it is decided, out of scope, or assumed with your yes. A silent default does not count. Captain reads back what will be built, what will not, and what is assumed. You say go. Arbiter then checks the rules for gaps before it writes the tests; if it finds one, Captain asks you.
 
-## After the go
+## After the tests are written
 
 Nothing interrupts you until the final result, except an emergency:
 
@@ -36,7 +36,6 @@ Nothing interrupts you until the final result, except an emergency:
 * an action would destroy data, spend money, or touch production without your approval
 * the work would leave the scope you approved
 * every remaining piece of work is parked and nothing can progress
-* the spawn budget is exhausted
 
 An emergency arrives as a notification that starts with `EMERGENCY:`. Captain keeps working on whatever is unaffected.
 
@@ -44,4 +43,4 @@ Everything else becomes a safe, logged decision. An unclear rule is marked `ASSU
 
 ## Why credentials come first
 
-The most common reason a long run stops is a missing secret or an account only you hold. Listing them in the pre-flight avoids that. If one is still missing later, only that piece of work is parked.
+The most common reason a long run stops is a missing secret or an account only you hold. Listing them in the talk avoids that. If one is still missing later, only that piece of work is parked.

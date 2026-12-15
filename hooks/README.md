@@ -13,6 +13,7 @@
 | `PostToolUse` (every tool) | `../scripts/scico_consensus.py watch` | Records `on` for the session, records each ballot with the caller's agent id (rejecting stale, dirty-tree or non-independent ones), and notes which agents wrote files |
 | `SessionStart` | `../scripts/scico_consensus.py session-start` | Says when consensus is on for the session, with the current tally |
 | `PostToolUse`, `PostToolUseFailure` (every tool) | `../scripts/scico_arena.py watch` | Seals Arbiter's changes automatically; reverts any other change to Arbiter's files from a trusted copy, reports it to the agent and logs it |
+| `PostToolUse` (Write, Edit, MultiEdit) | `../scripts/scico_docs.py hook` | After a write under `scico/` (not a generated file), regenerates `business/index.md`, `decisions/index.md` and `trace.md`, then reports any layer problem to the agent. Never blocks |
 
 ## How the guard tells the sides apart
 

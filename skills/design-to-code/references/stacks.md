@@ -1,6 +1,6 @@
 # Per-stack notes
 
-How the design system's tokens (`design-system/tokens.css` or `tokens.json`) reach components in each stack, and the traps each stack has.
+How the design system's tokens (`scico/design-system/tokens.css` or `tokens.json`) reach components in each stack, and the traps each stack has.
 
 | Stack | Tokens | Layout | Motion | Watch out |
 |---|---|---|---|---|

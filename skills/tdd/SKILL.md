@@ -32,7 +32,7 @@ Never test: getters and setters, constants, framework or library behavior, what 
 
 ## Edge-case sweep
 
-A fixed list, not inspiration. For each rule, find the rows that apply and write the one test per distinct outcome (or one line on why a row does not apply).
+A fixed list, not inspiration. For each rule, find the rows that apply and pick the cases that fill the budget: the sharpest boundary and the most likely forbidden case. One table-driven test may cover several cases of one outcome. A distinct outcome the budget cannot hold is a sign the rule is really two: report it as a rule gap, never as an extra test.
 
 | Look at | Cases |
 |---|---|
@@ -69,8 +69,6 @@ Arbiter writes the rule tests; scico-agents make them pass and write only inner 
 // behavior: BH-02 …      // nfr: NF-01 …
 ```
 
-An `n/a` needs a reason; the gate shows it to the user. While working run **only the tests of your rules** (`scico_arena.py test <IDs>`); the full suite belongs to the final gate.
+An `n/a` needs a reason; the full-suite check shows it to the user. Rust: assert on the returned `Result` or value, never `#[should_panic]`, which a `todo!()` stub passes. A case that changes what a rule promises is never tested on the spot: a scico-agent reports it as `EDGE:` (`scico-agent` skill).
 
-A case found while building that changes what a rule promises is not yours to test or decide: write it as a proposed rule change (input, expected result, rule touched) and report it as `EDGE:`. Captain takes it through the rules and Arbiter; you code against it only once its test is red.
-
-Done when every sweep row was answered, every test was seen failing first, the affected tests pass, and no rule-dependent branch is untested.
+Done when every applicable sweep row was used or reported as a gap, every test was seen failing first, the affected tests pass, and no rule-dependent branch is untested.

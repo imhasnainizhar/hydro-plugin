@@ -26,18 +26,16 @@ Each agent has one job, and hooks stop them from doing each other's jobs.
 | Production code | no | **writes** | no | reads |
 | Tests | no | no | **writes** | reads |
 
-* **Captain doesn't code.** A main agent that also writes code fills its memory with files and diffs, and its decisions get worse. Captain holds goals, rules and reports. The builders hold the code.
+* **Captain leads, it doesn't execute.** A main agent that also writes code or runs tests fills its memory with files, diffs and test output, and its decisions get worse. Captain holds goals, rules and reports. scico-agents, the task executors, write the code and run the tests.
 * **Arbiter is separate on purpose.** Captain wants the code to work. Arbiter wants proof that it does what the business needs. It sees the rules and the interface, never Captain's implementation plan, so its tests can't be shaped around the code.
 
 ## The cycle, step by step
 
-### 1. Rules
+### 1. Talk
 
-Before any code, Captain runs a **pre-flight**: it walks a checklist (who can do what, the data, outside services and the accounts they need, the stack, the look, speed and security limits, how and when work is shipped) and puts every unanswered item on an open-questions list. Nothing is left on that list when you say go. After that, Captain does not interrupt you until the final result, except for a real emergency: a leaked secret, an action that would destroy data or spend money, or work that would leave the scope you approved. Everything else becomes a safe, logged decision that you review at the end.
+Captain asks short rounds of questions, each with a recommended answer, until nothing is unclear (see [Before the first line of code](before-the-first-line.md)). Together you decide the **task list** for the session. When the work is new, Captain works out the business rules and the data model with you. If you want UI or design work, a scico-agent drafts it with the design skills, starting from your existing design system or the app's current look. Captain may offer a clickable artifact so you can compare options. Your pick is saved in `scico/design-system/`.
 
-Captain asks short rounds of questions and proposes defaults. Answer in your own words, or say "defaults are fine". Anything you say that constrains the work counts as a rule, including preferences ("use pnpm") and corrections ("trials are 14 days, not 30").
-
-Captain turns your answers into numbered rules:
+Anything you say that constrains the work counts as a rule, including preferences ("use pnpm") and corrections ("trials are 14 days, not 30"). Captain turns your answers into numbered rules:
 
 | Prefix | Means | Example |
 |---|---|---|
@@ -45,60 +43,45 @@ Captain turns your answers into numbered rules:
 | `BH-01` | **B**e**h**avior: what a user sees or can do | An expired coupon shows "This code has expired" |
 | `NF-01` | **N**on-**f**unctional bar: speed, size, limits | Checkout responds in under 300 ms |
 
-You accept the batch before anything moves on.
+Captain reads back what will be built, what will not, and what is assumed. You say go.
 
 ### 2. Tests
 
-Arbiter first **challenges** the rules: gaps, contradictions, cases nobody thought of. Then it writes the tests, and they all fail, because there is no code yet. Each rule gets a happy test, a boundary test and a "must not happen" test. Captain writes the interface contract (the function names and errors), and a builder adds empty stubs so the tests can run.
+A scico-agent adds empty stubs from the interface contract (the function names and errors Captain wrote down). Then Arbiter checks the rules for gaps and contradictions; if it finds one, Captain asks you. Then Arbiter writes the tests, and they all fail, because there is no code yet. Each rule gets a happy test, a boundary test and a "must not happen" test. After this, nobody interrupts you except for an emergency.
 
 ### 3. Build
 
-scico-agents write the code to make the failing tests pass, each following a fixed [ScicoBook](../reference/scicobook.md) job (a bug fix, a feature slice, a migration, a CI pipeline and so on). Big tooling and git jobs go to them too, so Captain's own context stays small. Each builder runs only the tests of its own rules. When the work splits into independent pieces (different files, no dependency between them), Captain runs them **in parallel** automatically, using a feature called `scico-swarm`.
+scico-agents write the code to make the failing tests pass, each following a fixed [ScicoBook](../reference/scicobook.md) job. Captain decides the order: pieces that depend on another wait for it, and independent pieces (different files, no dependency) run in parallel. Each scico-agent runs only the tests of its own rules, and a separate scico-agent confirms the result. When the work splits into independent pieces (different files, no dependency), Captain runs them **in parallel** automatically.
 
-### 4. Check
+If a scico-agent thinks a test is wrong, it sends Captain a **test-change request** with a reason (Captain can send one too). Arbiter judges it and changes the test only if the reason is valid.
 
-Captain checks the seal and reruns the affected tests, then one fresh Arbiter gives a verdict for the whole batch. Each rule gets a status:
+### 4. Full suite
 
-| Status | Meaning |
-|---|---|
-| `GREEN` | its tests pass |
-| `RED` | a test fails: back to step 3 |
-| `MISSING` | no test yet |
-| `DEFERRED` | you decided to postpone it |
-| `DISPUTED` | a test-change request is open; see below |
-
-If a rule is still `RED` after 3 build rounds, Captain investigates, parks it and carries on. It stays red, the gate stays red, and the final result tells you.
+A scico-agent runs every test, plus checks that the tests were not tampered with and that every rule has its tests. Anything red goes back to step 3. A piece of work that still fails after one retry is parked and reported to you at the end.
 
 ### 5. Review
 
-First, a builder merges your branch's upstream into it (locally), reruns the full suite once and writes **one shared diff**. Then, all reading that diff:
+`scico-reviewer` looks for bugs and security problems; `scico-quality-reviewer` judges maintainability (say "skip quality review" to skip it). Both read one shared diff. If UI was built, Captain also spawns a fresh scico-agent (never the one that built it) to check the screens against the chosen design: a match score per screen, and whether every animation matches the motion spec. A scico-agent merges their reports into one findings table. Captain accepts or rejects each finding; rejecting a serious one needs a reproduction and is flagged in the result. Nits are listed, not fixed.
 
-1. `scico-reviewer` looks for bugs and security problems, and `gray-hunter` checks comments.
-2. `scico-quality-reviewer` judges maintainability. Say "skip quality review" and it won't run.
+Accepted findings are fixed in one batch. Then only the changed part is reviewed again, and the full suite runs again (back to step 4). When review catches a mistake an agent made, Captain can start one scico-agent to make that mistake impossible to repeat, with a type, lint rule, CI check or hook.
 
-Each reviewer writes its full report to `.scico/reports/` and hands back a short summary. A builder merges the reports into one findings table. Captain accepts or rejects each finding; rejecting a serious one (`critical`, `bug`, `blocker`) needs a reproduction and is flagged in the result. Nits are listed in the result and not fixed.
+### 6. Comments
 
-If a finding shows that something a rule *should* promise isn't tested, it is an **edge finding**. It is fixed only after a rule is added and Arbiter writes a failing test for it, so the bug can't quietly return.
+`gray-hunter` reads the code comments and decides which should go. A scico-agent applies its verdicts. Only comments change, so the full suite does not run again.
 
-### 6. Fix
+### 7. Consensus
 
-Accepted findings are fixed by scico-agents. All fixes are batched, then the tests run again and Arbiter gives one new verdict (back to step 4).
+Only in [Consensus mode](consensus.md): two blind reviewers must both approve the committed change.
 
-A mistake that review caught is also made impossible to repeat. For each class of mistake (not each instance), Captain starts a scico-agent on the `guard` job. It adds the strongest check that fits, such as a type, a lint rule, a CI check or a hook, shows the check failing on the mistake, and fixes existing violations. If no machine can check it, the class is logged as review-only with the reason.
+### Done
 
-### 7. Final gate
-
-One last full check: the test seal is intact, every rule has its tests, no blocking finding is open, and the whole suite passes. A feature is done when every rule is `GREEN` or `DEFERRED`.
+You get one result: what works, what was verified and what was not, every decision Captain made on its own (marked ⚑), and anything parked.
 
 {% hint style="success" %}
-**Shipping is always yours.** Syncing upstream into your branch is local. Pushing, opening or merging a pull request happens only when you ask.
+**Shipping is always yours.** Pushing, opening or merging a pull request happens only when you ask.
 {% endhint %}
 
-At any time, a **new or changed rule goes back to step 2**. Arbiter rewrites the tests, never Captain.
-
-{% hint style="info" %}
-**You talk at the start and get the result at the end.** Every question (features, rules, design, architecture, Arbiter's challenges) is settled before you say go. After that nobody interrupts you: ambiguities become `ASSUMED` rules, and everything Captain decided on its own is listed with ⚑ in the final result.
-{% endhint %}
+At any time, a **new or changed rule goes back to step 2** for that rule only. Arbiter rewrites its tests, never Captain.
 
 ## Where decisions are kept
 
@@ -120,7 +103,7 @@ Briefs between agents only carry **pointers** to these files ("read `scico/busin
 
 The project's decisions, committed to your repo so they outlive the chat.
 
-Three layers, kept in three places. Business rules say what must be true, in plain domain words. Implementation says how the system does it. Decisions say why. Implementation and decisions point at rule IDs. A rule never points back at them, so changing a technology never touches a rule.
+It follows the **Scico Layout Method** ([Project docs](../reference/project-docs.md)): four layers in four places. Business rules say what must be true, in plain domain words. The design system says how it looks and moves. Implementation says how the system does it. Decisions say why. The other layers point at rule IDs. A rule never points back at them, so a restyle or a technology change never touches a rule.
 
 | Path | Holds |
 |---|---|
@@ -129,17 +112,18 @@ Three layers, kept in three places. Business rules say what must be true, in pla
 | `scope-and-constraints.md` | What is in and out, deadlines, tech stack |
 | `open-questions.md` | Unknowns, and what is assumed meanwhile |
 | `business/` | One file per area (`members.md`, `billing.md`), the `BR`, `BH` and `NF` rules, and `access.md` for who can do what |
+| `design-system/` | `MASTER.md` (tokens and the motion language), one file per page (with the artifact it was chosen from), shared component specs |
 | `implementation/` | `data-model.md`, `interface-contract.md`, `benchmarks.md`, architecture. Each file says which rules it serves |
 | `decisions/` | One file per decision (`D-29-roles-per-workspace.md`) with its status, the rules it affects and the alternatives rejected |
-| `trace.md` | Generated: every rule, the test or check that enforces it, and the rules that have none |
+| `trace.md` | Generated: every rule, the tests that cover it, and the rules that have none |
 
-The index of `business/`, the index of `decisions/` and `trace.md` are written by `scripts/scico_docs.py`, never by hand. The same script checks the layers: it fails when a business rule contains a technical word such as "endpoint" or "JSON", when a rule points at design, or when a generated file is stale.
+The index of `business/`, the index of `decisions/` and `trace.md` are written by `scripts/scico_docs.py`, never by hand; a hook reruns it after every change under `scico/`. The same script checks the layers: it fails when a business rule contains a technical word such as "endpoint" or "JSON", when a rule points at design, or when a generated file is stale.
 
 Each decision is written the moment it is made, and each file has a revision number that goes up on every edit, so any agent knows when to re-read it.
 
 ### The `rules/` folder
 
-How code is written here: style, architecture, CI checks, testing, security. It is split into small files so each agent reads only what it needs (Arbiter reads `testing.md`, a builder reads `style.md`). Each rule is one line with what enforces it:
+How code is written here: style, architecture, CI checks, testing, security. It is split into small files so each agent reads only what it needs (Arbiter reads `testing.md`, a scico-agent reads `style.md`). Each rule is one line with what enforces it:
 
 ```
 R-ci-01  `pnpm lint && pnpm test` must pass before any commit.   enforced by: CI
@@ -155,15 +139,15 @@ Scico only uses `rules/` when nothing else already covers it:
 
 ## Why the tests can't be bent
 
-"Tests pass" only means something if the builders can't touch the tests. Scico enforces that with hooks, not promises:
+"Tests pass" only means something if the scico-agents can't touch the tests. Scico enforces that with hooks, not promises:
 
-* Before each action, a hook blocks the builders from writing test files, updating snapshots, or sealing.
+* Before each action, a hook blocks the scico-agents from writing test files, updating snapshots, or sealing.
 * After each action, a hook compares the test files with a trusted copy kept outside your project and **puts back** anything that changed.
-* At each verdict and the final gate, the tests are checked against that seal.
+* Every full-suite run checks the tests against that seal.
 
-A builder that thinks a test is wrong never asks you and never edits it. It files a **test-change request** with the rule, the reason and the evidence. Captain passes it to Arbiter, who checks it against the *rule text* and asks one question: could a build that breaks the rule still pass if the test changed as requested? If so it is a shortcut and is rejected. Otherwise Arbiter changes the test itself. "The code doesn't do that" is never a reason.
+A scico-agent that thinks a test is wrong never asks you and never edits it. It files a **test-change request** with the rule, the reason and the evidence. Captain passes it to Arbiter, who checks it against the *rule text* and asks one question: could a build that breaks the rule still pass if the test changed as requested? If so it is a shortcut and is rejected. Otherwise Arbiter changes the test itself. "The code doesn't do that" is never a reason.
 
-Every Arbiter is a fresh agent for one job; review, slop and sync fixes are batched so Arbiter gives one verdict for all of them. Reviewers only report, all reading one shared diff; Captain coordinates every fix through builders. While working only the tests of the rules in play run; the full suite runs once, at the final gate.
+Every Arbiter is a fresh agent for one job. Reviewers only report, all reading one shared diff; Captain coordinates every fix through scico-agents. While building, only the tests of the rules in play run; the full suite runs after the build and after each round of review fixes.
 
 ### Changing a test yourself
 
@@ -173,7 +157,7 @@ You can always edit a test. Then tell Scico to accept it, **in your own terminal
 npx @thehasnainizhar/scico-plugin seal
 ```
 
-Type `SEAL` when asked. Without it, the watchdog puts your edit back on Claude's next action. The final gate lists every seal you made.
+Type `SEAL` when asked. Without it, the watchdog puts your edit back on Claude's next action. Every full-suite run lists the seals you made.
 
 {% hint style="warning" %}
 This protects against an agent under pressure to turn tests green, not against someone determined who is already running as you.
@@ -187,7 +171,7 @@ This protects against an agent under pressure to turn tests green, not against s
 
 **UI and design.** For screens and visuals, Scico has design skills that ask about your goal and taste, show a few options, then build. See the project [README](https://github.com/imhasnainizhar/scico-plugin#readme).
 
-**Tokens.** Every agent is fresh and short-lived, and starts at high effort: on sonnet 5.5, except explorer, which starts on haiku 5.5. Captain promotes one only for risky, stuck or thin-result work, never past opus 5.5 at medium, and runs mechanical ScicoBook jobs (merging reviews, drafting the result, writing stubs) on haiku 5.5. After a compaction only the active ledger rows are restored. Skill descriptions are short, and long detail sits in `references/` files that load only when needed. While working only the affected tests run, and the full suite runs once at the gate. Reviewers share one diff, and a large diff is split between them. A spawn budget stops loops that do not converge. To compact the context at about 300k tokens, run `npx @thehasnainizhar/scico-plugin compact`.
+**Tokens.** Every agent is fresh and short-lived, and starts at high effort: on sonnet 5.5, except explorer, which starts on haiku 5.5. Captain uses opus 5.5 at medium only for risky work or one retry after a failure, and runs mechanical ScicoBook jobs (merging reviews, drafting the result, writing stubs) on haiku 5.5. After a compaction only the active ledger rows are restored. Skill descriptions are short, and skills load only when a step needs them. While building only the affected tests run. Reviewers share one diff, and a re-review reads only what changed. A failed job is retried once, then parked and reported. To compact the context at about 300k tokens, run `npx @thehasnainizhar/scico-plugin compact`.
 
 **Notifications.** If you use Remote Control you hear about: the final result (including any stuck rule), and escalating CI or deploy failures. Never routine progress.
 

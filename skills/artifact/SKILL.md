@@ -20,7 +20,7 @@ Skip it, and say so in one line, when the ask is clear, the decision is already 
 
 ## A scico-agent builds it, always
 
-Even when the user runs this skill on their own, **you do not build the artifact in the main chat.** Spawn a fresh `scico-agent` (`claude-sonnet-5-5`, high) with a brief: the one decision the artifact answers, the kind (table below), the values to expose, the content to use, where to publish, and what to return (the link plus the copied-values format). The main chat keeps the conversation and relays the link; the agent holds the HTML. In a Scico session this is a normal slice and Captain sends the brief with the `feature-slice` scicobook task. The agent never ships or pushes.
+Even when the user runs this skill on their own, **you do not build the artifact in the main chat.** Spawn a fresh `scico-agent` (`claude-sonnet-5-5`, high) with a brief: the one decision the artifact answers, the kind (table below), the values to expose, the content to use, where to publish, and what to return (the link plus the copied-values format). The main chat keeps the conversation and relays the link; the agent holds the HTML. In a Scico session Captain proposes it during the talk and, on the user's yes, sends the brief with the `prototype` scicobook task: it is throwaway, never production code. The agent never ships or pushes.
 
 ## Principles
 

@@ -3,14 +3,14 @@
 Earlier tiers win when two skills fit. Descriptions are short on purpose: read a skill only when its job is the work at hand.
 
 ## 1. Start here
-- `scico-mode`: Captain's cycle. Use on /scico-mode or any new feature from scratch.
+- `scico-mode`: the whole Scico workflow in one file. Use on /scico-mode or any new feature from scratch.
 - `scico-swarm`: parallel scico-agents on independent slices.
 - `scico-consensus`: two-reviewer gate for billing, auth, unsafe code. Only the user starts it.
 
 ## 2. The cycle
 - `rules-of-the-game`, `data-of-the-game`, `architect`: rules, data, structure.
 - `tdd`, `scico-no-peeking-under-the-hood`: few tests that matter, behavior only.
-- `make-it-impossible`: after review catches a mistake class, guard it in CI or a higher rung. Captain starts one guard agent per class.
+- `make-it-impossible`: loaded on demand when review catches an agent's mistake; one guard agent makes it fail in CI or a higher rung.
 - `fix-merge-conflicts`: sync with upstream.
 
 ## 3. Stuck or unclear
@@ -29,5 +29,5 @@ Earlier tiers win when two skills fit. Descriptions are short on purpose: read a
 - `typescript-bestie`, `rust-bestie`.
 
 ## 7. Internal (preloaded into agents, never called)
-- `arena-of-legends`, `scicobook`, `scico-agent`, `scico-secure-context-from-monster`.
+- `scicobook`, `scico-agent`, `scico-secure-context-from-monster`.
 - `scico-review`, `scico-quality-review`, `gray-hunter`, `consensus-protocol`.

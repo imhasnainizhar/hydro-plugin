@@ -10,7 +10,7 @@ Credit: several skills are adapted from Lauren Tan's pstack. See [THIRD-PARTY-NO
 
 | # | Skill | What it does |
 |---|---|---|
-| 1 | `scico-mode` | The cycle itself and Captain's role: rules, tests, build, verdict, review, refactor, final gate |
+| 1 | `scico-mode` | The whole workflow in one file: talk, tests, build, full suite, review, comments, consensus, done |
 | 2 | `scico-swarm` | Parallel scico-agents on independent slices; automatic in Scico mode |
 | 3 | `scico-consensus` | `/scico-consensus` only: two blind reviewers must approve before any PR or protected push |
 | 4 | `rules-of-the-game` | The rulebook with you: testable business rules (BR), behaviors (BH) and quality bars (NF) |
@@ -22,7 +22,7 @@ Credit: several skills are adapted from Lauren Tan's pstack. See [THIRD-PARTY-NO
 | 10 | `sharpen` | Make a task deeper, then rewrite the prompt |
 | 11 | `figure-it-out` | Make something work when no hint or documentation exists |
 | 12 | `interrogate` | Reproduce a bug, then debug it through the review agents |
-| 13 | `make-it-impossible` | Guard a mistake class with types, compiler, lint or hooks |
+| 13 | `make-it-impossible` | On demand: guard a mistake an agent made with types, compiler, lint or hooks |
 | 14 | `reframe` | Teach the expert words for what you are building |
 | 15 | `first-principal` | Rebuild from fundamentals; keep a convention only where it pays |
 | 16 | `recall` | Find what was already decided before deciding again |
@@ -42,11 +42,10 @@ Credit: several skills are adapted from Lauren Tan's pstack. See [THIRD-PARTY-NO
 | 30 | `maintain-verification-skill` | Keep that skill true without hiding app bugs |
 | 31 | `typescript-bestie` | Strict types, unions, boundary validation (loads only for `.ts`/`.tsx`) |
 | 32 | `rust-bestie` | Rust standards plus rust-analyzer navigation and diagnostics (loads only for `.rs`) |
-| 33 | `arena-of-legends` | \* The law between Captain's side and Arbiter |
-| 34 | `scicobook` | \* The 19 fixed jobs scico-agents run ([ScicoBook](scicobook.md)): `feature-slice`, `feature`, `bug-fix`, `refactor`, `hit-the-target`, `review-fix`, `guard`, `stub-contract`, `merge-sync`, `migration`, `ci-cd`, `build-artifact`, `incident`, `forensics`, `prototype`, `planning`, `evaluation`, `triage`, `report` |
-| 35 | `scico-agent` | \* A builder's boundary |
-| 36 | `scico-secure-context-from-monster` | \* The rules ledger and keeping the context lean |
-| 37 | `scico-review` | \* Rubric for the bug and security reviewer |
-| 38 | `scico-quality-review` | \* Rubric for the maintainability reviewer |
-| 39 | `gray-hunter` | \* Rubric for the comment hunter |
-| 40 | `consensus-protocol` | \* The blind voters' law |
+| 33 | `scicobook` | \* The 21 fixed jobs scico-agents run ([ScicoBook](scicobook.md)): `feature-slice`, `feature`, `bug-fix`, `refactor`, `hit-the-target`, `review-fix`, `guard`, `stub-contract`, `merge-sync`, `migration`, `ci-cd`, `build-artifact`, `incident`, `forensics`, `prototype`, `planning`, `evaluation`, `triage`, `report`, `design-review`, `run-checks` |
+| 34 | `scico-agent` | \* A scico-agent's boundary (Captain's task executor) |
+| 35 | `scico-secure-context-from-monster` | \* Keeping the context lean |
+| 36 | `scico-review` | \* Rubric for the bug and security reviewer |
+| 37 | `scico-quality-review` | \* Rubric for the maintainability reviewer |
+| 38 | `gray-hunter` | \* Rubric for the comment hunter |
+| 39 | `consensus-protocol` | \* The blind voters' law |

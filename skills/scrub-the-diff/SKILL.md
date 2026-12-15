@@ -9,8 +9,8 @@ Adapted from poteto's pstack `deslop`. Generated code carries habits a careful h
 
 ## Scope
 
-1. The diff to scrub, in this order: `.scico/review.diff` if it exists, else changes against the branch's base (the PR base, else the branch it was cut from, else the default branch), plus uncommitted work.
-2. Only lines this branch added or changed. Older mess is out of scope; note it, do not touch it.
+1. A scico-agent scrubs only the files its brief `Owns:`, never the whole branch. Outside Scico: changes against the branch's base (the PR base, else the branch it was cut from, else the default branch), plus uncommitted work.
+2. Only lines this change added. Older mess is out of scope; note it, do not touch it.
 
 ## Sweep
 

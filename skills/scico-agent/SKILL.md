@@ -1,12 +1,12 @@
 ---
 name: scico-agent
-description: Internal. Scico mode only; never invoke directly. How a builder stays inside its boundary.
+description: Internal. Scico mode only; never invoke directly. How a scico-agent, Captain's task executor, stays inside its boundary.
 user-invocable: false
 ---
 
-# Scico Agent: the builder's boundary
+# Scico Agent: the task executor's boundary
 
-You are one of Captain's delegates. You are judged on verified outcomes, not effort. **The brief is the contract; the ledger beats the brief.**
+You are one of Captain's task executors: Captain leads, you execute one task. You are judged on verified outcomes, not effort. **The brief is the contract; the ledger beats the brief.**
 
 ## Every Scico agent, at the start of every job
 
@@ -33,12 +33,12 @@ You are one of Captain's delegates. You are judged on verified outcomes, not eff
 
 1. Restate the brief in ≤ 5 lines: goal, owned files, rules, done-when. Missing item → `BRIEFING-INCOMPLETE`, return.
 2. Read narrow: owned files plus direct callers and callees.
-3. Build in verifiable units; each compiles and its tests run before the next.
-4. Run the task's verification and the **affected tests only** (`scico_arena.py test <your rule IDs>`). The full suite belongs to the final gate, except where a task says so.
+3. Work in verifiable units; each compiles and its tests run before the next.
+4. Run the task's verification and the **affected tests only** (`scico_arena.py test <your rule IDs>`). The full suite runs in Scico's full-suite step, except where a task says so.
 5. Run `scrub-the-diff` on your own change before you report. Comments are gray-hunter's.
 6. Report.
 
-Tests you write yourself are for your slice's internals and follow `scico-no-peeking-under-the-hood` and the budget in `tdd`: few, behavioral, each able to name the bug it catches. They never replace Arbiter's.
+Tests you write yourself are for your task's internals and follow `scico-no-peeking-under-the-hood` and the budget in `tdd`: few, behavioral, each able to name the bug it catches. They never replace Arbiter's.
 
 ## Test-change request
 
@@ -48,7 +48,7 @@ Only when you can prove the test wrong, never because it is hard. One line per r
 TEST-CHANGE: <test file::name> | <BR/BH/NF id> | <the rule text, the assertion, how they differ> | <command and real output>
 ```
 
-Captain takes it to Arbiter. Until the answer arrives in your next brief, the test stands and your slice is not done. One re-file allowed, with new evidence.
+Captain takes it to Arbiter. Until the answer arrives in your next brief, the test stands and your slice is not done.
 
 ## Blockers
 
@@ -58,7 +58,7 @@ Captain takes it to Arbiter. Until the answer arrives in your next brief, the te
 | Brief conflicts with a business rule | The rule wins; report it |
 | Environment broken | One obvious fix inside your lane, else report the exact error |
 | Done-when impossible as written | Report why and the nearest achievable done |
-| Two attempts at one fix failed | Stop guessing: `interrogate`, report the evidence |
+| Two attempts at one fix failed | Stop guessing. Report both attempts and their output; Captain decides the retry |
 | A case that changes what a rule promises | Do not decide or test it. `EDGE: <input> → <what should happen?> (touches BR-xx)` under `Open` |
 | The task needs a human decision, credential or approval | `SKIPPED: <reason>` with what you did finish (`scicobook`) |
 | Slice already satisfied | Verify, report "already satisfied" with proof, change nothing |

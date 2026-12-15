@@ -12,7 +12,7 @@ Read this when `scico-design` switches to studio mode. Normal `scico-design` ask
 
 ## Step 1: look first, then the goal
 
-Run `scico-design` Step 0 and "Look first" in full: detect the stack, load `design-system/MASTER.md` and page overrides, build the preference profile. Then ask `scico-design` round 1 (goal) in chat, since the studio needs to know what screen to preview. Rounds 2–4 move into the studio.
+Run `scico-design` Step 0 and "Look first" in full: detect the stack, load `scico/design-system/MASTER.md` and page overrides, build the preference profile. Then ask `scico-design` round 1 (goal) in chat, since the studio needs to know what screen to preview. Rounds 2–4 move into the studio.
 
 If the user only wants a quick restyle with one or two decisions, a plain `artifact` options panel is enough; say so and use it instead.
 

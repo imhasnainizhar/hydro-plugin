@@ -1,27 +1,31 @@
 ---
-description: How Scico keeps business rules, implementation and decisions apart, and the script that generates the indexes and checks the layers.
+description: The Scico Layout Method - how Scico keeps business rules, the design system, implementation and decisions apart, and the script that generates the indexes and checks the layers.
 ---
 
-# Project docs
+# Project docs: the Scico Layout Method
 
-A Scico project keeps what it has decided in a `scico/` folder. Three different kinds of writing live there, each in its own place, because each answers a different question for a different reader.
+A Scico project keeps everything it has decided in a `scico/` folder. Four kinds of writing live there, each in its own place, because each answers a different question for a different reader.
 
-| Kind | Answers | Written in | Folder |
-|---|---|---|---|
-| **Business rules** | What must be true for the user? | Domain words only | `scico/business/` |
-| **Implementation** | How does the system make that true? | Tables, interfaces, architecture | `scico/implementation/` |
-| **Decisions** | Why this way and not another? | A short record with the alternatives | `scico/decisions/` |
+| Layer | Answers | Folder |
+|---|---|---|
+| **Business rules** | What must be true for the user? | `scico/business/` |
+| **Design system** | How does it look and move? | `scico/design-system/` |
+| **Implementation** | How does the system make that true? | `scico/implementation/` |
+| **Decisions** | Why this way and not another? | `scico/decisions/` |
 
-References run one way. Implementation and decisions cite rule IDs. A rule never cites them. You can change a technology without touching a rule, and a changed rule shows up in every design file that cites it.
+References run one way. The design system, implementation and decisions cite rule IDs. A rule never cites them. You can restyle the product or change a technology without touching a rule, and a changed rule shows up in every file that cites it.
 
 ```
 scico/
   index.md  glossary.md  scope-and-constraints.md  open-questions.md
-  business/         members.md, billing.md ...   access.md (who can do what)   index.md (generated)
-  implementation/   data-model.md, interface-contract.md, benchmarks.md
-  decisions/        D-29-roles-per-workspace.md ...                             index.md (generated)
-  trace.md          generated: each rule and the test or check that enforces it
+  business/        members.md, billing.md ...   access.md (who can do what)   index.md (generated)
+  design-system/   MASTER.md (tokens, motion)   pages/<page>.md   components/<name>.md   tokens.css
+  implementation/  data-model.md, interface-contract.md, benchmarks.md
+  decisions/       D-29-roles-per-workspace.md ...                             index.md (generated)
+  trace.md         generated: each rule and the tests that cover it
 ```
+
+Each page file in `design-system/pages/` names the artifact or draft the design was chosen from, so the built screen can be checked against it.
 
 ## Writing the rules
 
@@ -48,7 +52,7 @@ Context, the choice, the alternatives rejected and why.
 
 ## The script
 
-`scripts/scico_docs.py` writes the generated files and checks the layers.
+`scripts/scico_docs.py` writes the generated files and checks the layers. In Scico a hook runs it after every write under `scico/`.
 
 ```
 python3 scripts/scico_docs.py all     write business/index.md, decisions/index.md and trace.md, then check
@@ -67,26 +71,22 @@ The check fails on:
 * a citation of an unknown or retired rule
 * a generated file that is stale
 
-The arena's final gate runs the same check and reports it as `docs:` lines.
+`scico_arena.py gate` runs the same check and reports it as `docs:` lines.
 
 ### `.scico/docs.json`
 
 ```
 {
   "allow": ["table"],
-  "ban": ["graphql"],
-  "checks": { "BR-12": "ci: eslint no-restricted-imports", "BR-20": "review only: tone needs a person" }
+  "ban": ["graphql"]
 }
 ```
 
 * `allow` lists domain words that look technical in your product, such as a restaurant "table".
 * `ban` adds words to the list.
-* `checks` registers a rule that something other than a tagged test enforces. The arena then counts the rule as covered, and `trace.md` shows what enforces it. The `guard` job adds these entries.
+
+If your product is itself technical (a web framework, a dev tool), Captain adds its domain words to `allow` during the talk.
 
 ## The trace
 
-`trace.md` lists every rule with its status, area file, test files, test kinds, registered checks, and a gap column. A rule with no test and no check is a gap. Nobody edits the trace. A script builds it from the test tags.
-
-## Moving an existing project
-
-Move rules from one `business-rules.md` into area files under `scico/business/`, keep every ID, and run the script. Until you move them, the old single file keeps working.
+`trace.md` lists every rule with its status, area file, test files, test kinds and a gap column. A rule with no tagged test is a gap; a CI check or lint rule never counts as a rule's test. Nobody edits the trace. A script builds it from the test tags.

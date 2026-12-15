@@ -16,7 +16,7 @@ Input: every file in `.scico/reports/`. Output: `.scico/findings.md`.
 ```
 
 5. Mark `edge` in the claim when a finding breaks something a rule promises or shows a case no rule covers.
-6. `nit` and `pre-existing` rows are kept but marked `report-only`: they are listed in the final result and not fixed.
+6. Every row starts `open`. `nit` and `pre-existing` rows start `report-only` instead: they are listed in the final result and not fixed.
 7. Cap the file at 40 rows; the rest are counted in a last line (`+12 nits, see reports`).
 
 Return at most 8 lines: counts per severity, the blocking ones in one line each, the file path. Never decide accepted or rejected: that is Captain's.

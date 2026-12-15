@@ -25,13 +25,13 @@ Until two reviewers approve, Claude can't open, merge or mark ready a pull reque
 ## How it works
 
 ```
- Normal Scico mode cycle, steps 1 to 7
+ Normal Scico mode cycle, steps 1 to 6
               │
               ▼
- Commit the work, final gate runs on that commit
+ Commit the work, full suite runs on that commit
               │
               ▼
- 8. CONSENSUS    Two fresh reviewers, each alone, each votes
+ 7. CONSENSUS    Two fresh reviewers, each alone, each votes
               │
    ┌──────────┴──────────┐
    ▼                     ▼
@@ -41,8 +41,8 @@ Until two reviewers approve, Claude can't open, merge or mark ready a pull reque
  can ship          fix it, commit, two new reviewers
 ```
 
-1. **Normal cycle first.** Rules, tests, build, review, fix and final gate all run as usual.
-2. **Commit.** The final gate runs again on that exact commit.
+1. **Normal cycle first.** Talk, tests, build, full suite, review and comments all run as usual.
+2. **Commit.** The full suite runs again on that exact commit, because votes belong to a commit.
 3. **Two fresh reviewers** start at the same time. They get almost nothing: the base branch, the rules, and "review this commit". No summary and no hints.
 4. **Each reviews alone.** It reads the diff, checks it against the business rules, and casts one vote.
 
@@ -60,7 +60,7 @@ A BLOCK can't be a hunch. It must name the place and describe how it fails.
 | Result | What happens |
 |---|---|
 | 2 approvals, gate green | Shipping is allowed. Pushing and opening the PR is still your call. |
-| A BLOCK Captain agrees with | Captain has a builder fix it, then commits, reruns the gate, and two new reviewers vote |
+| A BLOCK Captain agrees with | Captain has a scico-agent fix it; the full suite runs again on a new commit, and two new reviewers vote |
 | A BLOCK Captain disagrees with | A third fresh reviewer judges that one finding |
 | Still disputed after that | Captain stops and tells you both sides. Only you can overrule it. |
 

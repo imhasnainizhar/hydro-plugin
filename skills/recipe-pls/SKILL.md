@@ -27,7 +27,7 @@ The log lets a human replay your reasoning and the next session skip re-deciding
 | a skipped step and the reason | a deviation from the brief, plan or a rule |
 | a destructive or hard-to-reverse action | a rule added, changed or deferred |
 | | a failed attempt (`REVERTED`, with what it taught) |
-| | an Arbiter dispute and how it ended |
+| | a test-change request and how Arbiter ruled |
 
 Not routine edits, formatting, or choices dictated by an existing convention.
 

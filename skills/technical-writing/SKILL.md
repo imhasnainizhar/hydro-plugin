@@ -61,17 +61,9 @@ One document, one mode. Don't mix modes. Split and link instead.
 - Call each thing by one name, everywhere.
 - Skip idioms, colloquialisms, Latin abbreviations, and metaphors.
 
-## Project docs: three different things
+## Project docs
 
-Business rules, implementation and decisions are not the same document. They answer different questions for different readers, so write each in its own file and never blend them in one.
-
-| Kind | Answers | Written in | Lives in |
-|---|---|---|---|
-| **Business rules** | What must be true for the user? | Domain words only | `scico/business/` |
-| **Implementation** | How does the system make that true? | Tables, interfaces, architecture | `scico/implementation/` |
-| **Decisions** | Why this way and not another? | A short record with the alternatives | `scico/decisions/` |
-
-References run one way. Implementation and decisions cite rule IDs. A rule never cites them. The folder layout, the formats, the generated indexes and trace, and the check script are in `references/project-docs.md`. Read it before you write or restructure project docs. In Scico mode, every doc follows this skill and that reference.
+In a project with `scico/`, the layers and the folder layout follow the Scico Layout Method (`scico-mode`); how each layer is written is in `references/project-docs.md`. Read it before you write or restructure project docs.
 
 ## Voice and repo specifics
 

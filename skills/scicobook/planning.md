@@ -10,7 +10,7 @@ Turn Captain's approved goal into a plan Captain only has to read. Read-only; wr
 |---|---|
 | **Slices** | the split table: slice, owned files, rule and contract IDs, scicobook task, done-when. No two slices share a file |
 | **Order** | which slices depend on which; what can run in parallel |
-| **Risks** | each with its signal and the cheapest check; flag anything that should be promoted to opus 5.5 medium and why |
+| **Risks** | each with its signal and the cheapest check; flag anything that needs the stronger model (`scico-mode`'s model rules) and why |
 | **Unknowns** | questions only the user can answer, each with a recommended default (Captain asks them before the go) |
 | **Not now** | tempting work that is out of scope |
 

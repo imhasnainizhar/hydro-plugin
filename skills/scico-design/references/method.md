@@ -15,7 +15,7 @@ Ask, then propose, then refine. A design that matches the user's goal beats a de
 ## Step 0: stack and saved system
 
 1. **Detect the stack** from project files, never assume it: `package.json` (React, Next, Vue, Nuxt, Svelte, React Native, Tailwind, shadcn), `pubspec.yaml` (Flutter), `*.xcodeproj` / `Package.swift` (SwiftUI), `build.gradle` with Compose. No project yet → say "no stack yet" and design stack-neutral tokens.
-2. **Load the saved design system:** `design-system/MASTER.md`, then `design-system/pages/<page>.md` for the page at hand. A page override wins over Master for that page only. If they exist, they **are** the profile: confirm in one line and skip the interview rounds they answer. Never overwrite Master without asking (`scico-design` (tokens)).
+2. **Load the saved design system:** `scico/design-system/MASTER.md`, then `scico/design-system/pages/<page>.md` for the page at hand. A page override wins over Master for that page only. If they exist, they **are** the profile: confirm in one line and skip the interview rounds they answer. Never overwrite Master without asking (`scico-design` (tokens)).
 
 ## Look first: the preference profile
 

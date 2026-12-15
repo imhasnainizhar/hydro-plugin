@@ -31,5 +31,5 @@ Run it on every screen before you hand it over. Each item is `pass`, `fail → f
 - [ ] Images have alt text and reserved aspect ratios
 
 ## Matches the system
-- [ ] Every token used exists in `design-system/MASTER.md` (or the page override)
+- [ ] Every token used exists in `scico/design-system/MASTER.md` (or the page override)
 - [ ] Any new token is named by role and added to the system, not hard-coded

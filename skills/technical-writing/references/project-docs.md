@@ -1,42 +1,10 @@
 # Project docs: where each kind of writing lives
 
-Three kinds of writing, each with one reader and one question. Keep them in separate files. Mixing them makes a rule change look like a technology change, and the reverse.
-
-| Layer | Question | Written in | Folder |
-|---|---|---|---|
-| **Business rules** | What must be true for the user? | Domain words only | `scico/business/` |
-| **Implementation** | How does the system make that true? | Tables, interfaces, architecture | `scico/implementation/` |
-| **Decisions** | Why this way and not another? | Short records with alternatives | `scico/decisions/` |
-
-```
-scico/
-  index.md                 the map of the folder (Captain writes it)
-  glossary.md              one definition per domain term
-  business/
-    index.md               GENERATED: ID, status, file, summary
-    access.md              the permission matrix
-    <area>.md              members.md, invites.md, billing.md ...
-  implementation/
-    *.md                   data model, interface contract, architecture
-  decisions/
-    index.md               GENERATED: one line per decision, with status
-    D-<n>-<slug>.md        one decision per file
-  trace.md                 GENERATED: rule to test or check, and the gaps
-```
-
-## One-way references
-
-Implementation and decisions cite rule IDs. A business file never names an implementation file, a decision, or a design ID (`D-`, `E-`, `IF-`). A technology change then leaves the rules untouched, and a rule change shows up in every design file that cites it.
+The layers, the folder layout and the one-way reference rule are the Scico Layout Method, defined once in `scico-mode`. This file holds only how each layer is written.
 
 ## Business rules
 
-- **Domain words only.** Table, column, endpoint, API, SQL, JSON, HTTP, status code, database, schema, middleware, JWT, UUID, and library or framework names do not appear. Write what the user can see or do.
-- **The support-person test.** Someone who uses the product can confirm the rule without reading code. If they can't, the sentence belongs in implementation.
-- **Numbers belong to the rule, mechanisms do not.** "10 invites per minute" is a rule. How it is limited is implementation. "A session lasts 30 days" is a rule. "A JWT" is implementation.
-- **One area per file, one rule per line.** Keep global, stable IDs: `BR-12` stays `BR-12` when it moves between files. Never renumber. Retire a rule with `~~BR-05~~ replaced by BR-12`. Split a file that passes 300 lines.
-- **The permission matrix is a business file.** Roles are the rows, actions are the columns, and each cell names the rule ID that grants or denies it. The check that enforces it is implementation.
-- **A domain word that looks technical** (a restaurant "table", a "database" consultation) goes in `allow` in `.scico/docs.json`. Do not reword the rule to dodge the check.
-- Format of a rule line: see `rules-of-the-game`.
+How a business rule is written (domain words only, the support-person test, stable IDs, the permission matrix, the `allow` list) is in `rules-of-the-game`.
 
 ## Implementation
 
@@ -71,7 +39,9 @@ python3 scripts/scico_docs.py check   check only (CI-safe; exits 1 on any proble
 
 The check reports technical words in a business rule, a business file that points at design, a duplicate rule ID, an area file over 300 lines, an implementation file that cites no rule, a decision without `Status:` or `Rules:`, a citation of an unknown or retired rule, and stale generated files.
 
-`trace.md` lists every rule with the test files that carry its tag, the kinds of test covered, other checks registered in `.scico/docs.json` under `checks`, and a gap column. A rule with no test or check is a gap. A rule only a human can judge is registered as `review only`, with the reason.
+`trace.md` lists every rule with the test files that carry its tag, the kinds of test covered, and a gap column. A rule with no tagged test is a gap.
+
+In Scico a hook runs `all` after every write under `scico/`, so nobody runs it by hand.
 
 ## Writing all of it
 

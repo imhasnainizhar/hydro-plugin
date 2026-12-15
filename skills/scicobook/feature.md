@@ -8,7 +8,7 @@ Steps:
 2. Sketch the public shape first (signatures, flags, config keys). Match the neighbours.
 3. Build in verifiable units; each compiles and runs before the next.
 4. Tests, within the budget in `tdd`: one behavioral test for the main path, one for the failure path that matters. None for wiring, config or copy.
-5. Run the new tests plus the tests next to the files you changed. The full suite stays for the final gate.
+5. Run the new tests plus the tests next to the files you changed. The full suite runs in Scico's full-suite step.
 6. Run `scrub-the-diff`. Update the one doc or help text the feature touches, in `technical-writing` style.
 
 Report in the `scico-agent` shape. Say which tests you added and why those two.
