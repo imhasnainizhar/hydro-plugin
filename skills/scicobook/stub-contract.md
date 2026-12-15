@@ -1,6 +1,6 @@
 # stub-contract
 
-For each `IF-xx` in `scico/interface-contract.md`:
+For each `IF-xx` in `scico/implementation/interface-contract.md`:
 
 - [ ] The entry point exists at the stated path with the stated signature, input and output types
 - [ ] The error types the contract lists exist

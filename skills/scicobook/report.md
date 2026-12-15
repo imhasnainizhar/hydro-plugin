@@ -2,7 +2,7 @@
 
 Draft the final result so Captain relays it instead of writing it. Read-only except `.scico/result.md`.
 
-Read: `.scico/state.md`, `.scico/findings.md`, the decision log (`scico/design-decisions.md`), `scico_arena.py gate` output the brief pastes or names, and `git log` for the branch.
+Read: `.scico/state.md`, `.scico/findings.md`, the decision log (`scico/decisions/`), `scico_arena.py gate` output the brief pastes or names, and `git log` for the branch.
 
 Write `.scico/result.md` in exactly these sections, each short:
 

@@ -47,7 +47,7 @@ Before each test ask: *what real bug would this catch that the others miss?* If 
 3. Tag every test: `// rule: BR-04 [boundary] refunds never exceed the captured amount`, `// behavior: BH-02 …`, `// nfr: NF-01 …`. Kinds: `happy`, `boundary`, `forbidden`. A kind that truly does not exist: `// rule: BR-05 [boundary n/a: codes have no length limit]` (the reason is required and shown to the user).
 4. Run them. Against the stubs each must fail on an assertion or `NotImplemented`, never on an import or compile error. Record the first failure line as its **red witness**.
 5. Sealing is automatic after each of your tool calls.
-6. **Benches:** for every `NF` or `P-xx` bar in `scico/benchmarks.md`, use the project's bench harness. A bar without a number is a CHALLENGE gap.
+6. **Benches:** for every `NF` or `P-xx` bar in `scico/implementation/benchmarks.md`, use the project's bench harness. A bar without a number is a CHALLENGE gap.
 
 ## Ruling on a test change (DISPUTE)
 

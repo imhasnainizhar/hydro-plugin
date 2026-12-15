@@ -10,7 +10,7 @@ Before deciding, check whether it was already decided. A user decision is bindin
 ## Search order (stop when the answer is solid)
 
 1. `CLAUDE.md`, `AGENTS.md`, memory files.
-2. `scico/business-rules.md`, `scico/design-decisions.md` (follow superseding rows), `docs/incidents/`.
+2. `scico/business/`, `scico/decisions/` (follow superseding rows), `docs/incidents/`.
 3. Git: `git log --oneline -20 -- <path>` · `git log -S '<term>'` (when a symbol appeared or vanished) · `git log --grep '<topic>'` · `git blame -L a,b <file>` then read that commit.
 4. PRs and issues (review threads hold rejected approaches), then past sessions.
 
@@ -24,8 +24,8 @@ What was decided, when, by whom (user or agent), why, and the source. Then **che
 
 ```
 Recall: refunds
-- BR-08 refund window 30 days store-local, inclusive (business-rules.md, user-confirmed 2026-12-01)
-- Decision 14: no Redis cache for refunds (design-decisions.md; bench evidence)
+- BR-08 refund window 30 days store-local, inclusive (business/refunds.md, user-confirmed 2026-12-01)
+- D-14: no Redis cache for refunds (decisions/D-14-no-refund-cache.md; bench evidence)
 - STALE: memory says RefundService in src/pay/service.ts; moved to src/refunds/ (commit a1b2c3)
 - Rejected before: async refund queue (PR review: provider rate limits)
 Nothing found on: partial refunds

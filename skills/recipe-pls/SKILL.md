@@ -7,7 +7,7 @@ description: Keep an append-only decision log (what, why, evidence, result) on l
 
 The log lets a human replay your reasoning and the next session skip re-deciding. Write each row **when you decide**; memory rewrites history. Only Captain writes the log; delegates report decisions in their reports.
 
-**Where:** `scico/design-decisions.md`, unless the project has an ADR folder or the user names a path. **Format:**
+**Where:** the run log is `.scico/recipe.md`. A decision that shapes the design (a boundary, a dependency, a technology, a rule's mechanism) also gets its own file, `scico/decisions/D-<n>-<slug>.md`, with a `Status:` line, a `Rules:` line and the alternatives rejected (format in `technical-writing/references/project-docs.md`). A project with its own ADR folder or a path from the user keeps that instead. **Run log format:**
 
 ```
 | # | when (UTC) | decision | why | evidence | result | review |

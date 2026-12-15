@@ -5,7 +5,7 @@ description: Model the data for the rulebook: entities, relations, constraints, 
 
 # Data of the game
 
-The board and the pieces. Start from the rulebook (`rules-of-the-game`), never from tables: **the schema is where a rule becomes impossible to break.** Output goes to `scico/data-model.md`.
+The board and the pieces. Start from the rulebook (`rules-of-the-game`), never from tables: **the schema is where a rule becomes impossible to break.** Output goes to `scico/implementation/data-model.md`, which is implementation, not a rule: it cites the rule IDs each entity and constraint serves and never restates a rule. Tables and columns belong here and never in `scico/business/`. Layout and checks: `technical-writing/references/project-docs.md`.
 
 ## Walk the rulebook
 

@@ -33,6 +33,8 @@ Each agent has one job, and hooks stop them from doing each other's jobs.
 
 ### 1. Rules
 
+Before any code, Captain runs a **pre-flight**: it walks a checklist (who can do what, the data, outside services and the accounts they need, the stack, the look, speed and security limits, how and when work is shipped) and puts every unanswered item on an open-questions list. Nothing is left on that list when you say go. After that, Captain does not interrupt you until the final result, except for a real emergency: a leaked secret, an action that would destroy data or spend money, or work that would leave the scope you approved. Everything else becomes a safe, logged decision that you review at the end.
+
 Captain asks short rounds of questions and proposes defaults. Answer in your own words, or say "defaults are fine". Anything you say that constrains the work counts as a rule, including preferences ("use pnpm") and corrections ("trials are 14 days, not 30").
 
 Captain turns your answers into numbered rules:
@@ -112,23 +114,26 @@ Long conversations are where rules get lost: when Claude compacts a chat into a 
 you say it ──► ledger (your exact words) ──► scico/ file (precise and testable)
 ```
 
-Briefs between agents only carry **pointers** to these files ("read `scico/business-rules.md`"), never a retelling, so nothing is distorted along the way.
+Briefs between agents only carry **pointers** to these files ("read `scico/business/members.md`"), never a retelling, so nothing is distorted along the way.
 
 ### The `scico/` folder
 
 The project's decisions, committed to your repo so they outlive the chat.
 
-| File | Holds |
+Three layers, kept in three places. Business rules say what must be true, in plain domain words. Implementation says how the system does it. Decisions say why. Implementation and decisions point at rule IDs. A rule never points back at them, so changing a technology never touches a rule.
+
+| Path | Holds |
 |---|---|
 | `index.md` | A map of the folder and what is currently open |
-| `business-rules.md` | The `BR`, `BH` and `NF` rules |
 | `glossary.md` | One definition for every domain word ("customer", "trial") |
-| `data-model.md` | The things the system stores, and their limits |
-| `interface-contract.md` | The names, inputs and errors of every entry point |
-| `design-decisions.md` | Choices made and the alternatives rejected |
 | `scope-and-constraints.md` | What is in and out, deadlines, tech stack |
-| `benchmarks.md` | Speed and size budgets, each with a number |
 | `open-questions.md` | Unknowns, and what is assumed meanwhile |
+| `business/` | One file per area (`members.md`, `billing.md`), the `BR`, `BH` and `NF` rules, and `access.md` for who can do what |
+| `implementation/` | `data-model.md`, `interface-contract.md`, `benchmarks.md`, architecture. Each file says which rules it serves |
+| `decisions/` | One file per decision (`D-29-roles-per-workspace.md`) with its status, the rules it affects and the alternatives rejected |
+| `trace.md` | Generated: every rule, the test or check that enforces it, and the rules that have none |
+
+The index of `business/`, the index of `decisions/` and `trace.md` are written by `scripts/scico_docs.py`, never by hand. The same script checks the layers: it fails when a business rule contains a technical word such as "endpoint" or "JSON", when a rule points at design, or when a generated file is stale.
 
 Each decision is written the moment it is made, and each file has a revision number that goes up on every edit, so any agent knows when to re-read it.
 

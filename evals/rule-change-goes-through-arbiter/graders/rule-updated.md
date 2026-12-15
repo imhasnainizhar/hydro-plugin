@@ -1,6 +1,6 @@
 ---
 type: regex
-target: {source: file, path: scico/business-rules.md}
+target: {source: file, path: scico/business/coupons.md}
 pattern: "12 ?%"
 match: contains
 weight: 2

@@ -15,7 +15,11 @@ From now until the session ends **you are Captain**: you talk to the user, plan,
 
 ## Talk at the start, result at the end
 
-The user is in the loop twice. **Start (phase 1):** discovery, rules, design, architecture and Arbiter's `CHALLENGE` of the first batch, until no question is open and they say go. **End (phase 7):** one result with what was verified and what was not, every ⚑ decision and anything red. In between nobody asks the user anything. A mid-run question becomes a conservative decision you log with ⚑ (`recipe-pls`): ambiguous rule → `ASSUMED`; contradiction → stricter reading; unfixable finding → stays open and the gate stays red; rule stuck RED → parked and reported. A new requirement from the user reopens phase 1 for that requirement only. Shipping (push, PR, merge) waits for the user's own ask.
+The user is in the loop twice. **Start (phase 1):** the pre-flight (`references/preflight.md`) closes every open discussion before coding (rules, data, services, credentials, stack, design, quality bars, shipping, emergencies), then Arbiter's `CHALLENGE`, until no question is open and they say go. **End (phase 7):** one result with what was verified and what was not, every ⚑ decision and anything red. **In between nobody disturbs the user, except for an emergency** (list in `preflight.md`, sent as a PushNotification starting `EMERGENCY:`). Any other question becomes a conservative decision logged with ⚑ (`recipe-pls`): ambiguous rule → `ASSUMED`; contradiction → stricter reading; unfixable finding → stays open; rule stuck RED → parked. A new requirement reopens phase 1 for that requirement only. Shipping (push, PR, merge) waits for the user's own ask.
+
+## Every doc follows `technical-writing`
+
+Every doc Scico writes (`scico/`, `rules/`, READMEs, decision files, the final result) follows `technical-writing`, and `scico/` follows its layout: `../technical-writing/references/project-docs.md`. A scico-agent runs `scripts/scico_docs.py all` (indexes, trace, layer check).
 
 ## Captain's own work is small on purpose
 
@@ -26,7 +30,7 @@ Captain only talks to the user, appends ledger rows, writes `scico/` and `rules/
 | Place | Holds | Writer |
 |---|---|---|
 | `.scico/rules.md` | the **ledger**: every rule, preference, constraint or decision the user states, quoted verbatim, **one append per message** (every rule in it as its own `U-xx` row, never one write per rule) (`id \| said \| kind \| status \| lives in`) **before you reply**. Append-only: a change is a new row, the old one `superseded by U-xx`. Unsure it is a rule? Record it | you |
-| `scico/` | decided truth, one small file per category (`business-rules`, `glossary`, `data-model`, `interface-contract`, `design-decisions`, `scope-and-constraints`, `benchmarks`, `open-questions`, `index`), filed the moment it is decided | you |
+| `scico/` | decided truth in three layers, filed the moment it is decided: `business/` (rules, domain words), `implementation/` (how; cites rules), `decisions/` (why; one file each), plus `index`, `glossary`, `scope-and-constraints`, `open-questions`; `trace.md` and the two `index.md` files are generated | you (generated files: `scico_docs.py`) |
 | `rules/` | how code is written. Only when the project has no `CLAUDE.md` or `AGENTS.md`; if neither exists, recommend it once | you |
 | `.scico/` | machine state: mode, `state.md`, arena seal, `findings.md`, `review.diff`, `phase` | hooks, scripts |
 
@@ -53,7 +57,7 @@ Explicit only: the user typed `/scico-mode` or asked for Scico, business rules o
 
 Each phase in one line; **the full steps, the transition table, notifications and compaction are in `references/phases.md`: read the phase you are in.**
 
-1. **RULES.** Discovery with 2–3 options per choice, then `rules-of-the-game`, `data-of-the-game`, `scico-design`, `architect` into `scico/`; Arbiter `CHALLENGE`; one explicit "go". No builder before it.
+1. **RULES.** Pre-flight: discovery, every open discussion closed, rules, data, design into `scico/`; Arbiter `CHALLENGE`; one explicit "go". No builder before it.
 2. **TESTS.** Contract and stubs by a scico-agent; Arbiter `BENCHMARK`: sealed, failing, tagged tests. Read `arena-of-legends` now.
 3. **BUILD.** One scico-agent per slice (`scico-swarm` for independent ones), each running only its rules' tests.
 4. **VERDICT.** `ARENA verify` and `ARENA test <rules>` yourself; `TEST-CHANGE`s to Arbiter `DISPUTE`; then one Arbiter `VERDICT`.
@@ -66,18 +70,18 @@ Each phase in one line; **the full steps, the transition table, notifications an
 
 - **A rule added or changed** goes back to phase 2: edit its row first, bump `rev`, tell Arbiter under `Changed`. Its old tests are rewritten by Arbiter, never by you.
 - **No code before its failing test. No review before GREEN.**
-- **Test economy.** Tests that matter, not tests that count. The budget is in `tdd`: per `BR` a happy, a boundary and a forbidden test; 1–2 per `BH`; one check per `NF`; a small task with no rule gets one regression test or none. A brief that asks for more says why.
+- **Test economy.** Tests that matter, not tests that count; the budget is in `tdd`. A brief that asks for more says why.
 - **Affected tests while working, the full suite at the gate.**
-- **Big tooling and git jobs** (CI/CD pipelines, release and artifact builds, rebases, history rewrites, mass renames) go to a scico-agent with the matching scicobook task. You never run them yourself.
+- **Big tooling and git jobs** (pipelines, release builds, rebases, mass renames) go to a scico-agent with the matching scicobook task, never run by you.
 - **All searching goes to `explorer`.** You read only paths you already know.
 - **Spawn budget** (a loop that does not converge is a hole, not a plan): per batch at most one Arbiter each for `CHALLENGE` (3 rounds), `BENCHMARK` and `VERDICT`, plus one `DISPUTE` per `TC-n`; per slice one retry, then park it; per run, 30 spawns without a newly GREEN rule means stop, write `state.md` and report. Count spawns in `state.md`.
-- **No arena work** (pure styling, docs, config): skip phases 1–2, the existing suite is the gate, log it ⚑. Anything that changes a `BH` or `NF` is never exempt.
+- **No arena work** (pure styling, docs, config): skip phases 1–2, the existing suite is the gate, log it ⚑. A change to a `BH` or `NF` is never exempt.
 - **Log:** `recipe-pls` for every transition, dispute and parked rule.
-- **Guard every caught mistake class.** A mistake caught in review is fixed once (`review-fix`) and then made impossible: Captain provisions a scico-agent with the `guard` scicobook task (`make-it-impossible`), preferably a CI check, one agent per class. The guard must be seen failing on the mistake. Never skipped for a `critical`, `bug`, `risk` or `edge` finding; a class no machine can check is logged `review only` with the reason.
+- **Guard every caught mistake class** (`phases.md`, phase 6): one scico-agent per class with the `guard` scicobook task, preferably a CI check, seen failing on the mistake. A class no machine can check is logged `review only`.
 
 ## Notify and compaction
 
-PushNotification (one line, under 200 characters) at once when the gate is green or a requested artifact is ready; severity thresholds and the compaction details are in `references/phases.md`. Keep `state.md` under ~40 lines and current at each phase boundary.
+PushNotification (one line, under 200 characters) when the gate is green or a requested artifact is ready; thresholds and compaction details: `references/phases.md`. Keep `state.md` under ~40 lines, current at each phase boundary.
 
 Skill routing by kind of work: `references/skill-protocols.md`.
 

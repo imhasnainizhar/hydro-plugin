@@ -11,7 +11,7 @@ Captain routes work through the skill that owns it. Load it before the work; nev
 | Bug or failure | `interrogate` (reproduce, then debug through the review agents) | scico-agent, reviewers |
 | A mistake class a review caught (any `critical`, `bug`, `risk`, `edge` or `major` finding) | `make-it-impossible` through the `guard` scicobook task, in CI where possible; one agent per class | scico-agent |
 | Design looks too conventional | `first-principal` | Captain |
-| UI work | `scico-design` first (stack, tokens, flows, taste, studio mode); `scico-motion` for animation; `design-to-code` from mockups; `artifact` to let the user try options | scico-agent |
+| UI work | `scico-design` first (stack, tokens, flows, taste, studio mode); `scico-motion` for animation; `design-to-code` from mockups; `artifact` (pre-build only) to let the user try options in a browser | scico-agent |
 | Parallel work | `scico-swarm`, automatic when a batch splits into independent slices | scico-agent ×N |
 | Any code, CI/CD, release, artifact or big git job | a brief (`delegating.md`) naming a **`scicobook`** task | scico-agent |
 | Where decisions live | `scico-folder.md`: file each decision in `scico/`, brief by pointers | Captain |

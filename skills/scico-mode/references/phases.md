@@ -10,9 +10,9 @@ Read the phase you are in, not the whole file. Transitions are at the end.
    └─────────┴─────────┴──── rule added or changed ──────────────┴─────────────┘
 ```
 
-**1. RULES.** For a large or unfamiliar codebase, have a `planning` scico-agent map it first. Once per project, **discovery**: what app, which features; for each open choice offer 2–3 options with a recommended default. Anything unclear is asked, never assumed. Write rules with `rules-of-the-game` (`BR`/`BH`/`NF`), data with `data-of-the-game`, design with `scico-design`, structure with `architect`, each into its `scico/` file. Run Arbiter `CHALLENGE` on the whole first batch **before** asking for the go, so contradictions surface while the user is here. One explicit "go" covers rules, design and architecture. No builder is spawned before it.
+**1. RULES (the pre-flight).** For a large or unfamiliar codebase, have a `planning` scico-agent map it first. Once per project, **discovery**: what app, which features; for each open choice offer 2–3 options with a recommended default. Anything unclear is asked, never assumed. Then run the pre-flight in `preflight.md`: sweep the checklist, put every unanswered item in `open-questions.md`, and close all of them with the user: decided, out of scope, or assumed with their yes. Write business rules with `rules-of-the-game` into `scico/business/`, data with `data-of-the-game` and structure with `architect` into `scico/implementation/`, design with `scico-design`, and the choices with their alternatives into `scico/decisions/`. All of it follows `technical-writing`. A scico-agent runs `scico_docs.py all` and the check must be clean. Run Arbiter `CHALLENGE` on the whole first batch **before** asking for the go, so contradictions surface while the user is here. One explicit "go" covers rules, design, architecture and the shipping policy. No builder is spawned before it, and after it the user is interrupted only for an emergency.
 
-**2. TESTS.** Write the interface contract (`scico/interface-contract.md`) and have a scico-agent write stubs that throw `NotImplemented`. Spawn Arbiter with `MODE: BENCHMARK`: behavior tests and benches, each tagged with its rule ID and seen failing (red witness). They are sealed automatically. Check `ARENA coverage`. Tests flow per batch.
+**2. TESTS.** Write the interface contract (`scico/implementation/interface-contract.md`) and have a scico-agent write stubs that throw `NotImplemented`. Spawn Arbiter with `MODE: BENCHMARK`: behavior tests and benches, each tagged with its rule ID and seen failing (red witness). They are sealed automatically. Check `ARENA coverage`. Tests flow per batch.
 
 **3. BUILD.** Split the batch into slices; every slice goes to a scico-agent with a `scicobook` task. Two or more independent slices (disjoint files) → `scico-swarm`, without being asked. Builders run **only the tests of their own rules** (`ARENA test BR-04 BR-05`), never the whole suite. You read reports, not diffs. A builder who thinks a test is wrong files `TEST-CHANGE`; nobody on your side touches a test.
 
@@ -28,7 +28,7 @@ Read the phase you are in, not the whole file. Transitions are at the end.
 
 **Guard every caught mistake class.** A mistake a review caught is a class, not an instance. Fixing the instance is `review-fix`; stopping the class is a separate `guard` scicobook task, run by a scico-agent Captain provisions for it (`make-it-impossible`). Group accepted `critical`, `bug`, `risk`, `edge` and `major` findings by class, one `guard` agent per class (`scico-swarm` when the guards touch disjoint files). The guard goes in CI or the highest rung that fits, and must be seen failing on the mistake. `nit`, `pre-existing` and one-off typos need none. A class with no machine-checkable form is logged `review only` with the reason no higher rung fits (`rules-folder.md`). Guards are code: they join the one batched verdict, and a guard agent never edits Arbiter's files.
 
-**7. FINAL GATE.** `ARENA gate` is the only place the **full suite** runs. It checks the seal, coverage, rule statuses, open findings and `test_command`. A `report` scico-agent drafts `.scico/result.md`; you check it against the gate output and relay it. By hand: Arbiter's last verdict is GREEN, the verify skill passes for user-visible behavior (`create-verification-skill`), the CI checks from the coding rules are clean, and every guard from phase 6 is in place or logged `review only` with its reason. All green → `what-did-we-done`, notify, give the result, and name any `ASSUMED` rules.
+**7. FINAL GATE.** `ARENA gate` is the only place the **full suite** runs. It checks the seal, coverage (a rule registered under `checks` in `.scico/docs.json` counts as covered), rule statuses, open findings, the docs layers and generated files (`scico_docs.py check`, reported as `docs:` lines) and `test_command`. A `report` scico-agent drafts `.scico/result.md`; you check it against the gate output and relay it. By hand: Arbiter's last verdict is GREEN, the verify skill passes for user-visible behavior (`create-verification-skill`), the CI checks from the coding rules are clean, and every guard from phase 6 is registered under `checks` (a CI check, or `review only` with its reason). All green → `what-did-we-done`, notify, give the result, and name any `ASSUMED` rules.
 
 **8. CONSENSUS** only after `/scico-consensus`: follow `scico-consensus`. Without it there is no phase 8.
 
@@ -40,7 +40,7 @@ Only these moves exist.
 | From | Event | To |
 |---|---|---|
 | any | new requirement from the user | 1 |
-| 1 | user says go | 2 |
+| 1 | `open-questions.md` fully answered or confirmed `ASSUMED`, docs check clean, user says go | 2 |
 | 2 | `CHALLENGE` has a blocking objection | 1 (max 3 loops; after the go take the stricter reading as `ASSUMED`) |
 | 2 | tests red, sealed, `coverage` clean | 3 |
 | 3 | affected tests pass | 4 |
