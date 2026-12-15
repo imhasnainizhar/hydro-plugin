@@ -42,7 +42,7 @@ Credit: several skills are adapted from Lauren Tan's pstack. See [THIRD-PARTY-NO
 | 30 | `maintain-verification-skill` | Keep that skill true without hiding app bugs |
 | 31 | `typescript-bestie` | Strict types, unions, boundary validation (loads only for `.ts`/`.tsx`) |
 | 32 | `rust-bestie` | Rust standards plus rust-analyzer navigation and diagnostics (loads only for `.rs`) |
-| 33 | `scicobook` | \* The 21 fixed jobs scico-agents run ([ScicoBook](scicobook.md)): `feature-slice`, `feature`, `bug-fix`, `refactor`, `hit-the-target`, `review-fix`, `guard`, `stub-contract`, `merge-sync`, `migration`, `ci-cd`, `build-artifact`, `incident`, `forensics`, `prototype`, `planning`, `evaluation`, `triage`, `report`, `design-review`, `run-checks` |
+| 33 | `scicobook` | \* The 23 fixed jobs scico-agents run ([ScicoBook](scicobook.md)): `feature-slice`, `feature`, `bug-fix`, `refactor`, `hit-the-target`, `review-fix`, `guard`, `stub-contract`, `merge-sync`, `migration`, `ci-cd`, `build-artifact`, `incident`, `forensics`, `prototype`, `planning`, `evaluation`, `triage`, `report`, `design-review`, `run-checks`, `open-pr`, `pamper-pr` |
 | 34 | `scico-agent` | \* A scico-agent's boundary (Captain's task executor) |
 | 35 | `scico-secure-context-from-monster` | \* Keeping the context lean |
 | 36 | `scico-review` | \* Rubric for the bug and security reviewer |

@@ -59,7 +59,7 @@ A BLOCK can't be a hunch. It must name the place and describe how it fails.
 
 | Result | What happens |
 |---|---|
-| 2 approvals, gate green | Shipping is allowed. Pushing and opening the PR is still your call. |
+| 2 approvals, gate green | Shipping is allowed. Step 8 opens one PR from this commit (unless you said "no PR"); merging is still yours. |
 | A BLOCK Captain agrees with | Captain has a scico-agent fix it; the full suite runs again on a new commit, and two new reviewers vote |
 | A BLOCK Captain disagrees with | A third fresh reviewer judges that one finding |
 | Still disputed after that | Captain stops and tells you both sides. Only you can overrule it. |

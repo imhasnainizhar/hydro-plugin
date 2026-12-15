@@ -3,6 +3,9 @@
 
   on             Captain runs it when Scico mode starts from a chat request (the hook records it)
   off            Captain runs it on "stop scico" (the hook records it)
+  guard          PreToolUse hook: while the mode is on, the main chat (Captain) only leads: it runs no command but
+                 `MODE` and `CONSENSUS on|status`, reads and writes only its own notes (`.scico/`, `scico/`, `rules/`),
+                 never searches the web, and may not spawn an opus or fable agent without `COMPLEX: <why>` in the brief
   watch          PostToolUse hook: records `on` / `off` for the calling session (main chat only)
   prompt         UserPromptSubmit hook: `/scico-mode` turns it on, "stop scico" turns it off, and while it
                  is on every prompt gets a one-line reminder: you are Captain, record any rule first
@@ -34,11 +37,16 @@ RULE_ROW = re.compile(r"^\|\s*U-\d+", re.M)
 CAPTAIN_CARD = """\
 CAPTAIN CARD. Enough to carry on; the whole workflow is the scico-mode skill (one file). Re-invoke it only if
 this card is not enough.
-- Steps: 1 talk, 2 tests (Arbiter), 3 build, 4 full suite, 5 review (fixes -> back to 4), 6 comments (gray-hunter),
-  7 consensus only after /scico-consensus, 8 done. The step you are in is in .scico/state.md.
-- The user talks in steps 1-2 and gets the result in step 8. In between, only an emergency interrupts them.
-- You lead: no code, no test edits, no test runs. scico-agents execute every task by scicobook task (test runs:
-  run-checks); every agent is spawned fresh.
+- Steps: 1 talk, 2 tests (Arbiter), 3 build, 4 suite once, 5 review (reviewers+gray-hunter in one turn, fixes in one shot, affected tests only), 6 comments (done in 5),
+  7 consensus only after /scico-consensus, 8 ship (a PR per feature by open-pr, then pamper-pr; never merge),
+  9 done. The step you are in is in .scico/state.md.
+- The user talks in steps 1-2 and gets the result in step 9. In between, only an emergency interrupts them.
+- You lead and never execute: no command (only MODE, CONSENSUS on|status), no reading of code, no web, no edits outside
+  .scico/, scico/, rules/. A hook blocks it. Hand the whole subtask, not the single command, to one scico-agent
+  (run-checks for any bundle of checks and git reads) or one explorer question, and take a short report.
+- Spawn every independent agent in one turn. Sonnet by default; opus only for really complex work, with COMPLEX: <why>.
+- Small tasks: slices of about 10 turns, never one giant task; split opus work, keep only the complex core on opus.
+- Tests: at most 3 per rule, cached runner, only what depends on the change. Every agent is spawned fresh.
 - Ledger first: append each rule the user states, verbatim, to .scico/rules.md before you reply.
 - A new or changed rule: update it in scico/business/, then a fresh Arbiter rewrites its tests (step 2, that rule only).
 - A test that looks wrong: a fresh Arbiter judges the test-change request; only Arbiter changes tests.
@@ -209,6 +217,86 @@ def watch(event: dict, root: str) -> str | None:
     return "Scico mode is OFF for this session." if changed else "Scico mode was already OFF."
 
 
+# ---------- Captain's boundary ----------
+
+CAPTAIN_DIRS = (".scico", "scico", "rules")
+READ_TOOLS = {"Read", "Grep", "Glob"}
+WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
+WEB_TOOLS = {"WebSearch", "WebFetch"}
+SPAWN_TOOLS = {"Agent", "Task"}
+SHELL_OPERATORS = re.compile(r"[;&|<>`\n]|\$\(")
+HELPERS = re.compile(r"scico_(mode|consensus)(\.py)?$")
+HELPER_ARGS = {"scico_mode": {"on", "off"}, "scico_consensus": {"on", "status"}}
+BIG_MODELS = re.compile(r"opus|fable", re.I)
+
+HAND_OVER = ("Captain leads and never executes. Give the whole subtask this call belongs to to a scico-agent "
+             "(sonnet; a `run-checks` brief covers any bundle of checks and git reads) and ask for a short report; "
+             "put every independent subtask in the same turn. ")
+
+
+def _inside(root: str, path: str, cwd: str) -> bool:
+    full = os.path.realpath(path if os.path.isabs(path) else os.path.join(cwd, path))
+    base = os.path.realpath(root)
+    return any(full == os.path.join(base, d) or full.startswith(os.path.join(base, d) + os.sep) for d in CAPTAIN_DIRS)
+
+
+def _plugin_skills(path: str, cwd: str) -> bool:
+    plugin = os.environ.get("CLAUDE_PLUGIN_ROOT")
+    full = os.path.realpath(path if os.path.isabs(path) else os.path.join(cwd, path))
+    return bool(plugin) and full.startswith(os.path.join(os.path.realpath(plugin), "skills") + os.sep)
+
+
+def helper_call(command: str) -> bool:
+    """True for exactly `[python3] .../scico_mode.py on|off` or `.../scico_consensus.py on|status [flags]`."""
+    if SHELL_OPERATORS.search(command):
+        return False
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        return False
+    for i, w in enumerate(words):
+        m = HELPERS.search(w)
+        if m and all(re.fullmatch(r"python3?(\.\d+)?", x) for x in words[:i]):
+            return i + 1 < len(words) and words[i + 1] in HELPER_ARGS["scico_" + m.group(1)]
+    return False
+
+
+def guard(event: dict, root: str) -> str | None:
+    """Deny text when the main chat, in Scico mode, does something only an agent should do. None allows it."""
+    if event.get("agent_id") or not is_on(root, session_key(event)):
+        return None
+    tool = str(event.get("tool_name") or "")
+    data = event.get("tool_input") or {}
+    cwd = str(event.get("cwd") or root)
+    if tool == "Bash":
+        if helper_call(str(data.get("command") or "")):
+            return None
+        return ("Scico: " + HAND_OVER + "A search is an `explorer`. Your only commands are `MODE on|off` and "
+                "`CONSENSUS on|status`.")
+    if tool in READ_TOOLS:
+        path = data.get("file_path") or data.get("path") or ""
+        if path and (_inside(root, path, cwd) or _plugin_skills(path, cwd)):
+            return None
+        return ("Scico: Captain reads only its own notes (.scico/, scico/, rules/) and the plugin's skills. Ask "
+                "`explorer` what you need to know, as one question with a short answer, or put the reading inside "
+                "the brief of the scico-agent that needs it.")
+    if tool in WRITE_TOOLS:
+        path = data.get("file_path") or data.get("notebook_path") or ""
+        home_claude = os.path.join(os.path.expanduser("~"), ".claude")
+        if path and (_inside(root, path, cwd) or os.path.realpath(path).startswith(home_claude + os.sep)):
+            return None
+        return "Scico: Captain writes only its own notes (.scico/, scico/, rules/). Code, config and tests go to a scico-agent."
+    if tool in WEB_TOOLS:
+        return "Scico: web research is `explorer`'s. Spawn it with the question and ask for the conclusion and links."
+    if tool in SPAWN_TOOLS:
+        model = str(data.get("model") or "")
+        if BIG_MODELS.search(model) and "COMPLEX:" not in str(data.get("prompt") or ""):
+            return ("Scico: opus is for really complex work only (concurrency, security or auth, money, crypto, "
+                    "unsafe code, live-data migration, subtle invariants). Write `COMPLEX: <why>` in the brief, or "
+                    "leave the model at sonnet.")
+    return None
+
+
 def prompt(event: dict, root: str) -> str:
     session = session_key(event)
     if not session:
@@ -235,10 +323,16 @@ def session_start(event: dict, root: str) -> str:
 
 def main(argv: list[str]) -> int:
     command = argv[1] if len(argv) > 1 else ""
-    if command in ("watch", "prompt", "session-start"):
+    if command in ("watch", "prompt", "session-start", "guard"):
         try:
             event = json.load(sys.stdin)
             root = project_root(event)
+            if command == "guard":
+                reason = guard(event, root)
+                if reason:
+                    print(reason, file=sys.stderr)
+                    return 2
+                return 0
             if command == "watch":
                 message = watch(event, root)
                 if message:

@@ -4,7 +4,7 @@ description: ScicoBook, the fixed list of jobs Captain hands to scico-agents, an
 
 # ScicoBook
 
-ScicoBook is a set of 21 written-down jobs. Each one says, step by step, how a scico-agent (Captain's task executor) does one kind of work: fix a bug, build a slice, reach a speed target, write a CI pipeline, and so on.
+ScicoBook is a set of 23 written-down jobs. Each one says, step by step, how a scico-agent (Captain's task executor) does one kind of work: fix a bug, build a slice, reach a speed target, write a CI pipeline, and so on.
 
 It is **not something you call**. Captain picks the right job and names it in the brief to the scico-agent. You never type a ScicoBook job, and it never shows up in your skill list.
 
@@ -25,6 +25,8 @@ Captain's brief to the scico-agent has one line, for example:
 ```
 Scicobook: bug-fix
 ```
+
+The shipping phase is the one exception: `Scicobook: open-pr, then pamper-pr`. The same scico-agent opens the PR and then stays on it ([Ship and pamper](../guides/ship-and-pamper.md)).
 
 The scico-agent reads that one job's file and nothing else from the ScicoBook folder (`skills/scicobook/`). It reports in the usual shape (goal, changed, verified, rules, open) plus the job name and which steps ran.
 
@@ -49,6 +51,8 @@ The scico-agent reads that one job's file and nothing else from the ScicoBook fo
 | `prototype` | answer one question | a throwaway spike with a time box, kept out of the real code, reports what to build for real |
 | `design-review` | check the built UI against the chosen design | runs the app, compares each screen and animation with `scico/design-system/`, scores each screen, runs the design checklist; changes no code |
 | `run-checks` | run tests, the full suite, coverage or the review diff | runs only the commands named, fixes nothing, returns pass/fail and the first errors in 10 lines |
+| `open-pr` | turn one finished feature into a pull request | a branch with only its files, small commits, a check that the branch passes alone, a why-first description, then push and PR; never merges |
+| `pamper-pr` | look after an open pull request | stays on the PR: reads CI failures and review comments, fixes what is sound inside its files, merges the base in on conflict, replies on threads; stops when healthy, blocked or closed and reports what it could not settle |
 | `planning` | turn an approved goal into a plan | slices, order, risks and open questions, written to `.scico/plan.md` |
 | `evaluation` | compare candidates | fixes the criteria first, measures each the same way, returns a scorecard and a recommendation |
 | `triage` | merge the three reviewers' reports | one deduplicated, sorted findings table (at most 40 rows) |

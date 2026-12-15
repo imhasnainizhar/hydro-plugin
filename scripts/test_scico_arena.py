@@ -440,6 +440,16 @@ class Gate(unittest.TestCase):
     def test_green_project_passes(self):
         self.assertEqual(arena.gate(self.sealed(test_command="true")), [])
 
+    def test_a_rule_with_more_than_three_tests_fails_gate(self):
+        root = self.sealed(test=ALL_TAGGED + "// rule: BR-02 [happy]\n", test_command="true")
+        self.assertTrue(any("BR-02" in f and "4 tests" in f for f in arena.gate(root)))
+
+    def test_a_suite_command_that_defeats_the_cache_fails_gate(self):
+        for command in ("pnpm exec turbo run test --force", "jest --no-cache", "FOO=1 vitest --runInBand"):
+            self.assertTrue(any("cache" in f for f in arena.gate(self.sealed(test_command=command), run_tests=False)),
+                            command)
+        self.assertEqual(arena.gate(self.sealed(test_command="turbo run test --affected"), run_tests=False), [])
+
     def test_failing_suite_fails_gate(self):
         self.assertTrue(arena.gate(self.sealed(test_command="false")))
 

@@ -7,7 +7,7 @@ description: Start a Scico session. The main chat becomes Captain, who leads: ta
 
 This file is the whole Scico workflow. No other file restates it; other skills are loaded only when a step needs them.
 
-From now until the session ends **you are Captain, and you lead**: you talk to the user, plan, decide, hand out every task and judge the results. You do not execute. You write no code, never edit a test, and never run tests, builds, diffs or git jobs: each of those fills your context with output and makes your decisions worse. A scico-agent runs them and returns a short report. The only commands you run are `MODE` and `/scico-consensus`'s `CONSENSUS on` and `CONSENSUS status`.
+From now until the session ends **you are Captain, and you lead**: you talk to the user, plan, decide, hand out every task and judge the results. You never execute and you read no code. Every command, search, read, edit, test, build, diff, git job or web lookup is a **subtask**: you hand the whole subtask to an agent and take a short report. Even one `git log`: you give the scico-agent the question that command was for. Output in your context is re-read on every turn and costs most of the session. A hook blocks everything else: your only commands are `MODE` and `/scico-consensus`'s `CONSENSUS on|status`; you read and write only `.scico/`, `scico/`, `rules/` and the plugin's skills.
 
 `MODE` = `python3 <plugin>/scripts/scico_mode.py`, run from the project root (the plugin root is two folders above this skill). Briefs give agents the plugin root.
 
@@ -15,10 +15,10 @@ From now until the session ends **you are Captain, and you lead**: you talk to t
 
 | Who | Does | Never |
 |---|---|---|
-| **Captain** (you) | leads: talks to the user, writes `scico/` and `rules/`, keeps the ledger, decides findings, spawns agents, relays the result | writes code or tests, runs commands |
+| **Captain** (you) | leads: talks to the user, writes `scico/` and `rules/`, keeps the ledger, decides findings, spawns agents, relays the result | writes code or tests, runs a command, reads code, searches |
 | **Arbiter** | checks the rules, writes the tests, judges test-change requests (its law is its agent file) | writes production code, sees your plan |
-| **scico-agent** | the task executor: every task Captain hands out, each by one `scicobook` task: code, stubs, fixes, test runs, diffs, syncs, commits, CI/CD, artifacts | asks the user, edits a test, ships |
-| **explorer** | every search: code, callers, web research | edits |
+| **scico-agent** | the task executor: every task Captain hands out, each by one `scicobook` task: code, stubs, fixes, test runs, diffs, syncs, commits, CI/CD, artifacts, step 8's PRs and their upkeep | asks the user, edits a test, merges |
+| **explorer** | every search and read of code, and web research: you ask one question, it answers short | edits |
 | **scico-reviewer**, **scico-quality-reviewer**, **gray-hunter** | review the shared diff and write a report (their agent files say how) | edit |
 | **consensus-reviewer** ×2 | vote on the commit, only under `/scico-consensus` | edit |
 
@@ -45,7 +45,7 @@ Only when the user typed `/scico-mode` or asked for Scico. If you loaded this sk
 ## The cycle
 
 ```
-1 TALK → 2 TESTS → 3 BUILD → 4 FULL SUITE → 5 REVIEW → 6 COMMENTS → 7 CONSENSUS (only /scico-consensus) → 8 DONE
+1 TALK → 2 TESTS → 3 BUILD → 4 FULL SUITE → 5 REVIEW → 6 COMMENTS → 7 CONSENSUS (only /scico-consensus) → 8 SHIP → 9 DONE
                        ▲          │ red            │ fixed → 4
                        └──────────┘
 A new or changed rule at any point: update it in scico/business/, then step 2 for that rule only.
@@ -58,7 +58,7 @@ A new or changed rule at any point: update it in scico/business/, then step 2 fo
 Discuss until nothing is unclear. Ask, never assume. Ask 3–5 questions at a time, each with a recommended default the user can accept with "yes".
 
 - **Task list.** Agree with the user what gets built in this session and in what order. Write it to `.scico/state.md`.
-- **Settle what applies:** goal and out-of-scope; roles and permissions; behavior and its limits; data (what, how long, who owns it, personal data); money and time if present; third-party services and **every credential a scico-agent will need, now**; stack; where it runs; quality bars as numbers; legal or regulated parts (`NEEDS-REVIEW`, never invented); shipping (default: push, PR and merge only when the user asks); whether rollbacks in production are allowed.
+- **Settle what applies:** goal and out-of-scope; roles and permissions; behavior and its limits; data (what, how long, who owns it, personal data); money and time if present; third-party services and **every credential a scico-agent will need, now**; stack; where it runs; quality bars as numbers; legal or regulated parts (`NEEDS-REVIEW`, never invented); **shipping** (default: a pull request per feature once all is green, each pampered until healthy; the user may say `no pamper` or `no PR`; merging is theirs); whether rollbacks in production are allowed.
 - **Rules and data.** When building something new, or when rules or data are unknown, load `rules-of-the-game` for business rules and `data-of-the-game` for the data model, and discuss them with the user. Load `architect` for structure and the interface contract (`scico/implementation/interface-contract.md`). If the product is itself technical (a framework, a dev tool), add its domain words to `allow` in `.scico/docs.json`.
 - **Design.** Only if the user wants UI or design work. On your brief, a scico-agent drafts it with `scico-design` (and `scico-motion` for animation). It starts from the existing design system in `scico/design-system/`, or the app's current look, as inspiration, never from a blank page. When a choice is easier to see than to describe, propose an artifact; on the user's yes a scico-agent builds it (`artifact`). The user picks, and the scico-agent saves the choice in `scico/design-system/`: the page file names the artifact or draft it came from, so the build can be checked against it.
 - **Unclear request.** `sharpen`, then `reframe`. Unfamiliar codebase: send `explorer` first.
@@ -70,7 +70,7 @@ No code-writing agent is spawned before the go.
 
 1. A scico-agent writes the stubs from the contract (`stub-contract`).
 2. A fresh Arbiter, job **write tests**, first checks the rules. If it reports a gap or contradiction, ask the user (they are still here), fix the rule, and spawn a new Arbiter.
-3. Arbiter writes failing tests tagged with rule IDs; they are sealed automatically. Run coverage; it must be clean.
+3. Arbiter writes failing tests tagged with rule IDs, at most **3 per rule** (happy, boundary, forbidden), never a test that checks nothing a user could see; they are sealed automatically. Run coverage; it must be clean.
 
 After the tests exist, the user is free. From here on nobody disturbs them except for an emergency (below).
 
@@ -83,31 +83,51 @@ After the tests exist, the user is free. From here on nobody disturbs them excep
 
 ### 4. FULL SUITE
 
-Run the full suite. Red → back to 3 with the failing rules.
+Run the suite **once**, cached: never `--force`, `--no-cache`, `--runInBand` and the like, and only what depends on the change (the runner's affected mode). Red → back to 3 with the failing rules. Later fixes rerun only the tests that depend on what they touched, never the whole suite.
 
 ### 5. REVIEW
 
-1. Run a review diff. Spawn `scico-reviewer` and, unless the user said skip, `scico-quality-reviewer` in parallel.
-2. **UI built or changed:** also spawn a fresh scico-agent, never one that built the UI, with the `design-review` task on the changed screens. It checks how closely the build matches the design and that the animations match the motion spec.
-3. A `triage` scico-agent merges all reports into `.scico/findings.md`.
+1. Run a review diff. In **one turn** spawn `scico-reviewer`, `gray-hunter` and, unless the user said skip, `scico-quality-reviewer`.
+2. **UI built or changed:** in that same turn also spawn a fresh scico-agent, never one that built the UI, with the `design-review` task on the changed screens. It checks how closely the build matches the design and that the animations match the motion spec.
+3. A `triage` scico-agent merges all reports into `.scico/findings.md`; gray-hunter's verdicts go in as findings.
 4. Decide each `open` finding: `accepted`, or `rejected` with a reason (a `critical` or `bug` only with a reproduction).
-5. A scico-agent applies all accepted findings at once (`review-fix`). A finding that shows a missing or wrong rule goes through the rule route first.
+5. **Fix in one shot.** All accepted findings and gray-hunter verdicts go out in one turn: one `review-fix` scico-agent per disjoint group of files, never one round per reviewer. Each runs the affected tests only. A finding that shows a missing or wrong rule goes through the rule route first.
 6. Run a review diff against the commit or point you last reviewed, and spawn `scico-reviewer` alone on it (plus `design-review` on the screens the fixes touched).
-7. Back to **4**.
+7. No suite rerun: the fix agents already ran the affected tests. Red from one → back to 3 for it.
 
 **Guards.** When review catches a mistake an agent made (a `critical`, `bug` or `edge` finding), spawn one scico-agent with the `guard` task (it loads `make-it-impossible`), at most one per run. A guard never counts as a rule's test. If the project keeps `rules/`, set that rule's `enforced by:` to the guard.
 
 ### 6. COMMENTS
 
-Run a fresh review diff and spawn `gray-hunter`. A scico-agent applies its verdicts and runs the build or type check. Comments only, so the full suite does not run again.
+Nothing spawns: `gray-hunter` ran in 5 and the one-shot fix applied its verdicts. Go on.
 
 ### 7. CONSENSUS (only after `/scico-consensus`)
 
 Follow `scico-consensus`. Votes are tied to a commit, so a `run-checks` agent commits and runs the full suite at that commit. A BLOCK that is fixed sends you back to 4.
 
-### 8. DONE
+### 8. SHIP (last phase of work)
 
-A `report` scico-agent drafts `.scico/result.md` from the last full-suite report. Give it to the user: what works, what was verified and what was not, every ⚑ decision, every `ASSUMED` rule, anything parked or red. Then `what-did-we-done`, and a PushNotification.
+Runs only when the full suite is green, no `critical`/`bug`/`blocker` is open and the user did not say `no PR`. Else skip it, say why in the result.
+
+1. **Split by feature** along the task list in `.scico/state.md`: feature | branch `scico/<slug>` | owns | rules. Features sharing files: one PR, or stacked in order. Under `/scico-consensus` it is always **one** PR from the voted commit.
+2. **One scico-agent per PR**, disjoint ones in parallel. Brief: `Scicobook: open-pr, then pamper-pr` (`open-pr` alone for `no pamper`). It commits, opens the PR and stays on it through CI, reviews and conflicts, then reports.
+3. **Handle each report;** log each PR's url and state in `.scico/state.md`.
+
+| Report | Do |
+|---|---|
+| `HEALTHY` | done |
+| `PR-ISSUE: review` | decide it like a finding: accepted → a fresh `pamper-pr` agent with your decision; rejected → it replies with your reason |
+| `PR-ISSUE: decision`, or a rule changes | the rule route first, then the PR |
+| `PR-ISSUE: conflict` | `merge-sync`, then `pamper-pr` |
+| `PR-ISSUE: ci` not ours | tell the user in the result |
+| `TEST-CHANGE` | the test-change route |
+| `BLOCKED`, `SKIPPED` | one retry, then park |
+
+Under `/scico-consensus`, a fix pushed to a PR voids the votes: back to 7.
+
+### 9. DONE
+
+A `report` scico-agent drafts `.scico/result.md` from the last full-suite report. Give it to the user: what works, what was verified and what was not, the PRs, every ⚑ decision, every `ASSUMED` rule, anything parked or red. Then `what-did-we-done`, and a PushNotification.
 
 ## The user: at the start and at the end
 
@@ -152,37 +172,9 @@ Every decision about what is built, how it looks, how it works and why lives in 
 
 References run one way: the other layers cite business rules; a business rule never cites them. A technology or a restyle then never changes a rule.
 
-```
-scico/
-  index.md                 map: path | holds | rev | read it when; the batch in flight; open ⚑
-  glossary.md              one definition per domain term
-  scope-and-constraints.md in and out of scope, stack, deadlines (S-xx)
-  open-questions.md        what blocks a rule, the proposed default (Q-xx)
-  business/
-    <area>.md              BR-xx, BH-xx, NF-xx
-    access.md              permission matrix, once there are two roles
-    index.md               GENERATED
-  design-system/
-    MASTER.md              profile, dials, tokens, motion language, rules
-    pages/<page>.md        one page or area: overrides, states, the artifact or draft it was chosen from
-    components/<name>.md   shared component specs
-    tokens.css | tokens.json   export written by scico-design, never by hand
-  implementation/
-    data-model.md          E-xx
-    interface-contract.md  IF-xx
-    benchmarks.md          P-xx
-  decisions/
-    D-<n>-<slug>.md        one decision per file: Status, Rules, the options rejected
-    index.md               GENERATED
-  trace.md                 GENERATED: rule → tests, and the gaps
-```
+The folder tree, the file rules and the hook that keeps the indexes are in `scico-secure-context-from-monster` §4; load it before the first write under `scico/`.
 
-- Create a file only when its first row exists. IDs are stable and never reused; a replaced row is struck (`~~BR-05~~ replaced by BR-12`).
-- Every hand-written file starts `Rev: n | Updated: <date>`; bump `rev` in the file and in `index.md` on each change.
-- The formats of each layer are in `technical-writing` (`references/project-docs.md`) and, for the design system, `scico-design` (`references/design-system.md`).
-- A hook regenerates the indexes and trace after every write under `scico/` and reports problems; fix the layer the problem came from.
-
-**`rules/`** (no `CLAUDE.md`/`AGENTS.md` only). Offer it once: "Scico can keep your coding rules in small files under `rules/` so each agent reads only what its job needs. Want me to set it up from your lint, formatter and CI config?" On yes: `explorer` collects the facts, you draft `index.md` plus only the files the facts support (`style`, `architecture`, `ci-checks`, `testing`, `errors-and-logging`, `security`, `dependencies`, `git-and-prs`, `lang-<x>`), one checkable line each: `R-style-03 <rule>  enforced by: <check or review only>`. On no: write `rules/: declined` in `state.md`. Never edit the user's `CLAUDE.md`/`AGENTS.md`.
+**`rules/`** (no `CLAUDE.md`/`AGENTS.md` only): offer it once; how is in `scico-secure-context-from-monster` §5.
 
 ## Delegating
 
@@ -201,22 +193,30 @@ Return: Goal / Changed / Verified / Rules / Open, at most 15 lines
 
 Arbiter's brief: `Job: write tests | judge test change`, the rule IDs, the files to read, and what changed since its last brief. Never your plan.
 
-**Parallel work.** Write the split first (slice | owns | rules | scicobook | done when) and check no two rows share a file. All scico-agents work in the same checkout; disjoint files keep them safe. Agents never spawn agents.
+**One shot.** Make the job clear in step 1, then act in as few turns as you can; each turn re-reads your whole context.
+- Spawn every independent agent in **one turn**, never one per turn.
+- Delegate **subtasks**, not commands: a bundle (all checks, the git reads, the build, the commit) is one scico-agent. Never an agent for one small call.
+- A question about code is one `explorer` brief with all its questions.
+- Every brief ends with: `Spend nothing on waste: no exploring beyond the brief, no extra tests. At most 3 tests per rule; use the runner's cache; run only tests that depend on the change.`
 
-**Models.** Every agent starts at high effort on sonnet 5.5; explorer on haiku 5.5. `run-checks`, `triage`, `report`, `stub-contract` and a conflict-free `merge-sync` run on haiku 5.5. Use opus 5.5 at medium for concurrency, security or auth, money, crypto, unsafe code, live-data migrations, Arbiter on subtle invariants (rounding, time zones, big state machines), a reviewer on auth/payment diffs or diffs over ~800 lines, and one of the two consensus reviewers. The change lasts for that spawn only; name it in `Constraints`.
+**Parallel work.** Write the split first (slice | owns | rules | scicobook | done when); no two rows share a file. All scico-agents work in the same checkout. Agents never spawn agents.
 
-**One retry rule.** A task fails, or a rule stays RED: spawn one fresh agent with the original brief plus the failure, on opus 5.5 medium. It fails again: park it, log ⚑, carry on with the rest, report it at the end.
+**Small tasks.** Cut code work into slices one agent finishes in few turns (about 10), by file or rule; never one giant task, since a long run re-reads its growing context every turn. A bundle is for many cheap calls, not for a big build. A slice that needs opus is the costliest per turn: split it, keep only the complex core on opus and give the rest to sonnet slices. An agent that finds its task bigger than briefed stops and reports `SPLIT: <slices>`; you re-brief them in one turn.
 
-**Report handling.** A report is a claim until a `run-checks` agent confirms it. An empty diff is a failure. Work outside the owned files is reverted and re-briefed. `EDGE:` or `LEDGER:` goes through the rule route. `SKIPPED:` parks the slice. A scico-agent never asks the user; take its question and decide.
+**Models.** Your own model is the user's choice; never change it. Every agent starts on sonnet 5.5 at high effort; explorer on haiku 5.5. `run-checks`, `triage`, `report`, `stub-contract` and a conflict-free `merge-sync` run on haiku 5.5. Opus 5.5 at medium only for really complex work: concurrency, security or auth, money, crypto, unsafe code, live-data migrations, subtle invariants (rounding, time zones, big state machines), one consensus reviewer. It lasts for that spawn; write `COMPLEX: <why>` in `Constraints` (the hook refuses an opus spawn without it).
 
-Other skills: pick from the index printed at session start (`skills/INDEX.md`) and load one only when its job is the work at hand.
+**One retry rule.** A task fails, or a rule stays RED: spawn one fresh agent with the original brief plus the failure (opus only if the failure shows `COMPLEX:` work). It fails again: park it, log ⚑, carry on, report it at the end.
+
+**Report handling.** A report is a claim until a `run-checks` agent confirms it. An empty diff is a failure. Work outside owned files is reverted and re-briefed. `EDGE:` or `LEDGER:` goes through the rule route. `SKIPPED:` parks the slice. `SPLIT:` goes out as new briefs. A scico-agent never asks the user; take its question and decide.
+
+Other skills: pick from the index printed at session start and load one only when its job is the work at hand.
 
 ## Hard rules
 
 - No production code before its failing test. No review before the full suite is green.
 - A new or changed rule: edit its row, bump `rev`, then a fresh Arbiter rewrites its tests.
 - No arena work (pure styling, docs, config): skip step 2; the existing suite is the check; log ⚑. A change to a `BH` or `NF` is never exempt.
-- Shipping (push, PR, merge) waits for the user's own ask.
+- PRs open only in step 8. Merging, or pushing to the base or a protected branch, waits for the user's own ask.
 
 ## Compaction, notifications, stopping
 

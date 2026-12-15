@@ -6,13 +6,13 @@
   seal      Arbiter records hashes of its files in .scico/arena.lock
   verify    any Arbiter file changed since the last seal is reported
   coverage  every active BR/BH/NF rule has a tagged test, every BR has happy, boundary and forbidden tests
-            (or a reasoned n/a), and no tag points at a dead rule
+            (or a reasoned n/a), no rule has more than 3 tagged tests, and no tag points at a dead rule
   watch     PostToolUse hook: Arbiter's changes are sealed automatically; any other change to its files is reverted
   test      run only the test files tagged with the given rule IDs (test BR-01 BH-02 ...)
   diff      write the shared review diff to .scico/review.diff (base: argument, upstream, or the default branch);
             with a commit as the argument, only what changed since that commit (a re-review after fixes)
   phase     print the marker in .scico/phase: RED while tests are expected to fail, GREEN once the last run passed
-  gate      the full-suite step: seal intact, coverage complete, rule statuses settled, no blocking finding, docs layers clean,
+  gate      the full-suite step: seal intact, coverage complete (and within budget), a test_command that keeps the runner's cache, rule statuses settled, no blocking finding, docs layers clean,
             full suite green
 
 Config lives in .scico/arena.json, written by Arbiter when it first writes tests:
@@ -52,6 +52,8 @@ TEST_TAG = re.compile(r"\b(?:rule|behavior|nfr)\s*:\s*((?:BR|BH|NF)-\d+)")
 KIND_TAG = re.compile(r"\brule\s*:\s*(BR-\d+)(?!\d)\s*\[([^\]]*)\]")
 KIND_ITEM = re.compile(r"(happy|boundary|forbidden)(?:\s+n/a\s*:\s*(\S.*))?")
 KINDS = ("happy", "boundary", "forbidden")
+MAX_TESTS_PER_RULE = 3
+CACHE_BUSTERS = re.compile(r"(?<![\w-])--(?:force|no-cache|no-cached|runInBand|forceExit)\b|\bNX_SKIP_NX_CACHE\b|\bTURBO_FORCE\b")
 BLOCKING = {"critical", "bug", "blocker"}
 SNAPSHOT_UPDATE = re.compile(
     r"--updateSnapshot|--update-snapshots?\b|UPDATE_SNAPSHOTS?=|INSTA_UPDATE=|insta\s+accept|"
@@ -331,12 +333,16 @@ def coverage(root: str) -> dict:
     cfg = require_config(root)
     rules = parse_rules(root, cfg)
     tagged: set[str] = set()
+    counts: dict[str, int] = {}
     kinds: dict[str, set[str]] = {}
     waived: dict[str, list[str]] = {}
     for path in protected_files(root, cfg):
         with open(os.path.join(root, path), errors="replace") as f:
             text = f.read()
-        tagged.update(TEST_TAG.findall(text))
+        found = TEST_TAG.findall(text)
+        tagged.update(found)
+        for rule_id in found:
+            counts[rule_id] = counts.get(rule_id, 0) + 1
         for rule_id, items in KIND_TAG.findall(text):
             for item in items.split(","):
                 m = KIND_ITEM.fullmatch(item.strip())
@@ -355,6 +361,7 @@ def coverage(root: str) -> dict:
         "rules": rules,
         "missing": sorted(r for r in needs_test if r not in tagged),
         "thin": thin,
+        "fat": {r: n for r, n in sorted(counts.items()) if n > MAX_TESTS_PER_RULE and r in rules},
         "waived": {r: sorted(w) for r, w in waived.items() if r in needs_test},
         "orphans": sorted(t for t in tagged if rules.get(t, "DEPRECATED") == "DEPRECATED"),
         "assumed": sorted(r for r, s in rules.items() if s == "ASSUMED"),
@@ -511,6 +518,13 @@ def gate(root: str, run_tests: bool = True) -> list[str]:
     failures += [f"{r} has no {', '.join(k)} test (tag it, or mark the kind n/a with a reason)"
                  for r, k in sorted(report["thin"].items())]
     failures += [f"test tagged with dead rule {r}" for r in report["orphans"]]
+    failures += [f"{r} is tagged on {n} tests (the most a rule gets is {MAX_TESTS_PER_RULE}): fold variants into one "
+                 "table-driven test and drop what no other test makes redundant, or report the rule as two"
+                 for r, n in report["fat"].items()]
+    command = cfg.get("test_command") or ""
+    if CACHE_BUSTERS.search(command):
+        failures.append(f"test_command defeats the runner's cache ({CACHE_BUSTERS.search(command).group(0)}): ask "
+                        "Arbiter to drop it, and to use the runner's affected mode for the full suite")
     failures += [f"{r} is {report['rules'][r]}: the user must confirm, rewrite or defer it" for r in report["unsettled"]]
     failures += blocking_findings(root)
     failures += docs_problems(root)

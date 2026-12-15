@@ -7,7 +7,7 @@
   all     index, trace, then check
   hook    PostToolUse hook: after a write under scico/, run `all` and report problems to the agent (never blocks)
 
-Layout (the Scico Layout Method in skills/scico-mode/SKILL.md; writing rules in skills/technical-writing/references/project-docs.md):
+Layout (the Scico Layout Method in skills/scico-mode/SKILL.md and the tree in skills/scico-secure-context-from-monster/SKILL.md; writing rules in skills/technical-writing/references/project-docs.md):
   scico/business/<area>.md        rules in domain words, IDs BR-/BH-/NF-
   scico/implementation/*.md       how it is built; every file cites the rule IDs it serves
   scico/decisions/D-<n>-<slug>.md why; a Status line and a Rules line

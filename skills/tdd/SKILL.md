@@ -28,7 +28,7 @@ Tests that matter, not tests that count. Ask of each test: *what real bug would 
 | Config, docs, styling, rename, type-only or generated-code change | none; the existing suite is the check |
 | Internals of a slice | only what the public behavior tests cannot reach, and few |
 
-Never test: getters and setters, constants, framework or library behavior, what the type checker already proves, private helpers by name, log lines, a pass-through wrapper, or the same case with other literals. Prefer no new test over a bad one: a bad test mostly tests mocks, mirrors the implementation, depends on timing or global state, or would be deleted right after proving the fix. Going over budget needs a one-line reason.
+Never test: getters and setters, constants, framework or library behavior, what the type checker already proves, private helpers by name, log lines, a pass-through wrapper, or the same case with other literals. Prefer no new test over a bad one: a bad test mostly tests mocks, mirrors the implementation, depends on timing or global state, or would be deleted right after proving the fix. **Three tests is the most any rule gets** (`gate` fails above it). Anything the budget cannot hold means the rule is really two rules: report that, never add a fourth test. Write no test that checks only a mock, a constant, a mirror of the code or what no user could observe.
 
 ## Edge-case sweep
 

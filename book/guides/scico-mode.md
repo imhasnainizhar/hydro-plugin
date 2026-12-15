@@ -27,6 +27,9 @@ Each agent has one job, and hooks stop them from doing each other's jobs.
 | Tests | no | no | **writes** | reads |
 
 * **Captain leads, it doesn't execute.** A main agent that also writes code or runs tests fills its memory with files, diffs and test output, and its decisions get worse. Captain holds goals, rules and reports. scico-agents, the task executors, write the code and run the tests.
+* **Captain leads and never executes, and a hook makes it so.** It runs no command, not even a `git log`: it gives the whole subtask behind that command to one scico-agent and takes a short report. It reads no code and searches nothing itself; it asks `explorer`. It reads and writes only its notes (`.scico/`, `scico/`, `rules/`). Every turn re-reads everything in Captain's context, so each line of output kept out of it is saved on every turn after.
+* **One shot, cheap models.** Once the job is clear, Captain spawns every independent agent in one turn, and hands over bundles of work (all the checks, the git reads and the commit are one scico-agent), never one agent per small call. Work is cut into small slices (about 10 turns each), never one giant task; a long opus job is split so only its complex core stays on opus, and an agent that finds its task too big stops and reports `SPLIT:`. Agents run on sonnet; `explorer` on haiku. Opus is only for really complex work (concurrency, auth, money, crypto, unsafe code, live-data migrations) and the brief must say `COMPLEX: <why>`. Captain runs on the model **you** pick; Scico never changes it.
+* **Few tests, cached.** At most 3 tests per rule (`gate` fails above it). The full suite uses the runner's cache and only the tests that depend on what changed; a `test_command` with `--force`, `--no-cache` or `--runInBand` fails `gate`.
 * **Arbiter is separate on purpose.** Captain wants the code to work. Arbiter wants proof that it does what the business needs. It sees the rules and the interface, never Captain's implementation plan, so its tests can't be shaped around the code.
 
 ## The cycle, step by step
@@ -67,18 +70,22 @@ Accepted findings are fixed in one batch. Then only the changed part is reviewed
 
 ### 6. Comments
 
-`gray-hunter` reads the code comments and decides which should go. A scico-agent applies its verdicts. Only comments change, so the full suite does not run again.
+`gray-hunter` reads the code comments and decides which should go. It runs in step 5 in the same turn as the reviewers, and the one-shot fix applies its verdicts together with the accepted review findings. Nothing spawns in this step.
 
 ### 7. Consensus
 
 Only in [Consensus mode](consensus.md): two blind reviewers must both approve the committed change.
 
-### Done
+### 8. Ship
 
-You get one result: what works, what was verified and what was not, every decision Captain made on its own (marked ⚑), and anything parked.
+When everything is green, Captain splits the work by feature. A scico-agent per feature commits it, opens a pull request, and then **stays on that PR** to fix CI failures, answer review comments and resolve conflicts, until it is healthy. Anything it cannot settle comes back to Captain. You can say "no pamper" or "no PR" at the start. See [Ship and pamper](ship-and-pamper.md).
+
+### 9. Done
+
+You get one result: what works, what was verified and what was not, the pull requests and their state, every decision Captain made on its own (marked ⚑), and anything parked.
 
 {% hint style="success" %}
-**Shipping is always yours.** Pushing, opening or merging a pull request happens only when you ask.
+**Merging is always yours.** Scico opens and tends pull requests, but never merges one and never pushes to your main or any protected branch.
 {% endhint %}
 
 At any time, a **new or changed rule goes back to step 2** for that rule only. Arbiter rewrites its tests, never Captain.
@@ -167,11 +174,11 @@ This protects against an agent under pressure to turn tests green, not against s
 
 **Long sessions.** At a good stopping point Captain saves the cycle's progress. Run `/compact`, and hooks restore the mode, your whole ledger and the `scico/` index, so Captain carries on instead of restarting the questions.
 
-**Skipping steps.** Pure styling, docs or config changes can skip steps 1 and 2. That is Captain's call, and it is flagged. Anything that changes what a user sees or can do, or a speed bar, is never skipped.
+**Skipping steps.** Pure styling, docs or config changes can skip steps 1 and 2. That is Captain's call, and it is flagged. Anything that changes what a user sees or can do, or a speed bar, is never skipped. Step 8 is skipped when the suite is not green, or when you said "no PR".
 
 **UI and design.** For screens and visuals, Scico has design skills that ask about your goal and taste, show a few options, then build. See the project [README](https://github.com/imhasnainizhar/scico-plugin#readme).
 
-**Tokens.** Every agent is fresh and short-lived, and starts at high effort: on sonnet 5.5, except explorer, which starts on haiku 5.5. Captain uses opus 5.5 at medium only for risky work or one retry after a failure, and runs mechanical ScicoBook jobs (merging reviews, drafting the result, writing stubs) on haiku 5.5. After a compaction only the active ledger rows are restored. Skill descriptions are short, and skills load only when a step needs them. While building only the affected tests run. Reviewers share one diff, and a re-review reads only what changed. A failed job is retried once, then parked and reported. To compact the context at about 300k tokens, run `npx @thehasnainizhar/scico-plugin compact`.
+**Tokens.** Every agent is fresh and short-lived, and starts at high effort: on sonnet 5.5, except explorer, which starts on haiku 5.5. Captain uses opus 5.5 at medium only for risky work or one retry after a failure, and runs mechanical ScicoBook jobs (merging reviews, drafting the result, writing stubs) on haiku 5.5. After a compaction only the active ledger rows are restored. Skill descriptions are short, and skills load only when a step needs them. While building and fixing, only the affected tests run; the suite runs once, never whole again. Reviewers share one diff, and a re-review reads only what changed. A failed job is retried once, then parked and reported. To compact the context at about 300k tokens, run `npx @thehasnainizhar/scico-plugin compact`.
 
 **Notifications.** If you use Remote Control you hear about: the final result (including any stuck rule), and escalating CI or deploy failures. Never routine progress.
 

@@ -13,6 +13,7 @@ Write `.scico/result.md` in exactly these sections, each short:
 | **Not verified** | what was skipped and why |
 | **Decisions (⚑)** | every conservative call made for the user, with the rule or row it touches |
 | **ASSUMED rules** | for the user to confirm |
+| **Pull requests** | each PR: URL, feature, state (`HEALTHY`, `BLOCKED`, `CLOSED`, or not shipped and why), and every `PR-ISSUE` still open |
 | **Still red or parked** | stuck rules, open findings, `SKIPPED:` tasks |
 | **Next** | at most three steps |
 
