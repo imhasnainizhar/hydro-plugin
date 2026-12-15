@@ -66,4 +66,8 @@ scico/
 - The formats of each layer are in `technical-writing` (`references/project-docs.md`) and, for the design system, `scico-design` (`references/design-system.md`).
 - A hook regenerates the indexes and trace after every write under `scico/` and reports problems; fix the layer the problem came from.
 
+## 5. `rules/`
+
+Only when the project has no `CLAUDE.md`/`AGENTS.md`. Offer it once: "Scico can keep your coding rules in small files under `rules/` so each agent reads only what its job needs. Want me to set it up from your lint, formatter and CI config?" On yes: `explorer` collects the facts, you draft `index.md` plus only the files the facts support (`style`, `architecture`, `ci-checks`, `testing`, `errors-and-logging`, `security`, `dependencies`, `git-and-prs`, `lang-<x>`), one checkable line each: `R-style-03 <rule>  enforced by: <check or review only>`. On no: write `rules/: declined` in `state.md`. Never edit the user's `CLAUDE.md`/`AGENTS.md`.
+
 Done when the main thread can state goal, rules, progress and next step in under 30 lines.

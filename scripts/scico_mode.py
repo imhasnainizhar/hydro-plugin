@@ -45,6 +45,7 @@ this card is not enough.
   .scico/, scico/, rules/. A hook blocks it. Hand the whole subtask, not the single command, to one scico-agent
   (run-checks for any bundle of checks and git reads) or one explorer question, and take a short report.
 - Spawn every independent agent in one turn. Sonnet by default; opus only for really complex work, with COMPLEX: <why>.
+- Small tasks: slices of about 10 turns, never one giant task; split opus work, keep only the complex core on opus.
 - Tests: at most 3 per rule, cached runner, only what depends on the change. Every agent is spawned fresh.
 - Ledger first: append each rule the user states, verbatim, to .scico/rules.md before you reply.
 - A new or changed rule: update it in scico/business/, then a fresh Arbiter rewrites its tests (step 2, that rule only).

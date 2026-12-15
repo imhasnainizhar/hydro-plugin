@@ -174,7 +174,7 @@ References run one way: the other layers cite business rules; a business rule ne
 
 The folder tree, the file rules and the hook that keeps the indexes are in `scico-secure-context-from-monster` §4; load it before the first write under `scico/`.
 
-**`rules/`** (no `CLAUDE.md`/`AGENTS.md` only). Offer it once: "Scico can keep your coding rules in small files under `rules/` so each agent reads only what its job needs. Want me to set it up from your lint, formatter and CI config?" On yes: `explorer` collects the facts, you draft `index.md` plus only the files the facts support (`style`, `architecture`, `ci-checks`, `testing`, `errors-and-logging`, `security`, `dependencies`, `git-and-prs`, `lang-<x>`), one checkable line each: `R-style-03 <rule>  enforced by: <check or review only>`. On no: write `rules/: declined` in `state.md`. Never edit the user's `CLAUDE.md`/`AGENTS.md`.
+**`rules/`** (no `CLAUDE.md`/`AGENTS.md` only): offer it once; how is in `scico-secure-context-from-monster` §5.
 
 ## Delegating
 
@@ -201,11 +201,13 @@ Arbiter's brief: `Job: write tests | judge test change`, the rule IDs, the files
 
 **Parallel work.** Write the split first (slice | owns | rules | scicobook | done when); no two rows share a file. All scico-agents work in the same checkout. Agents never spawn agents.
 
+**Small tasks.** Cut code work into slices one agent finishes in few turns (about 10), by file or rule; never one giant task, since a long run re-reads its growing context every turn. A bundle is for many cheap calls, not for a big build. A slice that needs opus is the costliest per turn: split it, keep only the complex core on opus and give the rest to sonnet slices. An agent that finds its task bigger than briefed stops and reports `SPLIT: <slices>`; you re-brief them in one turn.
+
 **Models.** Your own model is the user's choice; never change it. Every agent starts on sonnet 5.5 at high effort; explorer on haiku 5.5. `run-checks`, `triage`, `report`, `stub-contract` and a conflict-free `merge-sync` run on haiku 5.5. Opus 5.5 at medium only for really complex work: concurrency, security or auth, money, crypto, unsafe code, live-data migrations, subtle invariants (rounding, time zones, big state machines), one consensus reviewer. It lasts for that spawn; write `COMPLEX: <why>` in `Constraints` (the hook refuses an opus spawn without it).
 
 **One retry rule.** A task fails, or a rule stays RED: spawn one fresh agent with the original brief plus the failure (opus only if the failure shows `COMPLEX:` work). It fails again: park it, log ⚑, carry on, report it at the end.
 
-**Report handling.** A report is a claim until a `run-checks` agent confirms it. An empty diff is a failure. Work outside owned files is reverted and re-briefed. `EDGE:` or `LEDGER:` goes through the rule route. `SKIPPED:` parks the slice. A scico-agent never asks the user; take its question and decide.
+**Report handling.** A report is a claim until a `run-checks` agent confirms it. An empty diff is a failure. Work outside owned files is reverted and re-briefed. `EDGE:` or `LEDGER:` goes through the rule route. `SKIPPED:` parks the slice. `SPLIT:` goes out as new briefs. A scico-agent never asks the user; take its question and decide.
 
 Other skills: pick from the index printed at session start and load one only when its job is the work at hand.
 
