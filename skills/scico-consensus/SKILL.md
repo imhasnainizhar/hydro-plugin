@@ -28,7 +28,7 @@ It lasts for this session only. Another session on the same project is not gated
 
 | Result | Do |
 |---|---|
-| 2 approvals, no open block, gate green | Ship: open the PR, merge or push as the user asked |
+| 2 approvals, no open block, gate green | Ship: step 8 of `scico-mode` opens one PR from this commit (no split by feature); merge or push to a protected branch only if the user asked |
 | A BLOCK you agree with | A scico-agent fixes it (`review-fix`); back to the full suite, then this step again with two new reviewers. Any new commit voids every earlier vote |
 | A BLOCK you dispute | Spawn one more fresh reviewer with only the BLOCK ballot id and its finding: it votes `RESOLVE ... --decision OVERTURN` or `UPHOLD` |
 | An upheld BLOCK you still dispute | Stop. Tell the user the finding and both sides; only they can `CONSENSUS overrule <ballot>` in their own terminal |

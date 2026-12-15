@@ -98,4 +98,5 @@ If you add or change a rule at any time, that rule goes back to step 2 so its te
 
 * [Scico mode](guides/scico-mode.md): the full cycle in detail, plus the `scico/` and `rules/` folders where decisions are kept.
 * [Consensus mode](guides/consensus.md): an extra layer for security-critical work like billing or login.
+* [Ship and pamper](guides/ship-and-pamper.md): the last phase, where each finished feature becomes a pull request that a scico-agent looks after.
 * [Agents](reference/agents.md), [Skills](reference/skills.md) and [ScicoBook](reference/scicobook.md): every agent, skill and ScicoBook job in plain words.

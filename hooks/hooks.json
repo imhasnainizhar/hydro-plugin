@@ -33,6 +33,11 @@
         "hooks": [
           {
             "type": "command",
+            "command": "\"$(command -v python3 || command -v python || echo python3)\" \"${CLAUDE_PLUGIN_ROOT}/scripts/scico_mode.py\" guard",
+            "timeout": 5
+          },
+          {
+            "type": "command",
             "command": "\"$(command -v python3 || command -v python || echo python3)\" \"${CLAUDE_PLUGIN_ROOT}/scripts/scico_arena.py\" guard",
             "timeout": 10
           },

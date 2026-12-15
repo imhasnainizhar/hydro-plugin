@@ -33,7 +33,7 @@ Scico has 8 agents
 |---|---|---|
 | **Captain** | Your main chat: talks to you, plans, writes the business rules into `scico/`, orchestrates. Writes no production code. | your session |
 | **Arbiter** | Checks the rules, writes the tests and benches from them, and judges test-change requests. Writes only tests. | sonnet 5.5, high |
-| **scico-agent** | The task executors. Each takes a brief and one **scicobook** task (21 fixed jobs, listed in [ScicoBook](book/reference/scicobook.md)). Code, test runs, big tooling and git jobs, merging reviews and drafting the result go here. | sonnet 5.5, high |
+| **scico-agent** | The task executors. Each takes a brief and one **scicobook** task (23 fixed jobs, listed in [ScicoBook](book/reference/scicobook.md)). Code, test runs, big tooling and git jobs, merging reviews and drafting the result go here. | sonnet 5.5, high |
 | **explorer** | Every search and every finding. Read-only. | haiku 5.5, high |
 | **scico-reviewer** | Bugs, security problems and broken rules. Read-only. | sonnet 5.5, high |
 | **gray-hunter** | Code comments: decides which should go. Read-only. | sonnet 5.5, high |
@@ -57,7 +57,8 @@ you ──► /scico-mode ──► Captain
  5 REVIEW      scico-reviewer (+ quality reviewer, optional); fixes, a re-review of what changed, then 4 again
  6 COMMENTS    gray-hunter; comment fixes only, no suite rerun
  7 CONSENSUS   only with /scico-consensus: two blind reviewers must both approve
- 8 DONE        one result: what works, what was verified, every assumption
+ 8 SHIP        a PR per feature, then its scico-agent pampers it: fixes CI, answers reviews, merges the base in
+ 9 DONE        one result: what works, what was verified, the PRs, every assumption
 
 A new or changed rule, at any time, goes back to 2 for that rule only.
 ```
@@ -72,7 +73,7 @@ A new or changed rule, at any time, goes back to 2 for that rule only.
 
 ## ScicoBook
 
-ScicoBook is a fixed list of 21 written-down jobs for the scico-agents: `feature-slice`, `feature`, `bug-fix`, `refactor`, `hit-the-target`, `review-fix`, `guard`, `stub-contract`, `merge-sync`, `migration`, `ci-cd`, `build-artifact`, `incident`, `forensics`, `prototype`, `planning`, `evaluation`, `triage`, `report`, `design-review` and `run-checks`. Captain names one in the brief (`Scicobook: bug-fix`) and a scico-agent follows its steps. You never call them. They keep Captain's own load small, because all the real work (including big tooling and git jobs) happens in scico-agents, and a job that needs a human ends with `SKIPPED` and a reason instead of a guess. Each job is one short file in [skills/scicobook/](skills/scicobook/SKILL.md); the full page is [book/reference/scicobook.md](book/reference/scicobook.md).
+ScicoBook is a fixed list of 23 written-down jobs for the scico-agents: `feature-slice`, `feature`, `bug-fix`, `refactor`, `hit-the-target`, `review-fix`, `guard`, `stub-contract`, `merge-sync`, `migration`, `ci-cd`, `build-artifact`, `incident`, `forensics`, `prototype`, `planning`, `evaluation`, `triage`, `report`, `design-review`, `run-checks`, `open-pr` and `pamper-pr`. Captain names one in the brief (`Scicobook: bug-fix`) and a scico-agent follows its steps. You never call them. They keep Captain's own load small, because all the real work (including big tooling and git jobs) happens in scico-agents, and a job that needs a human ends with `SKIPPED` and a reason instead of a guess. Each job is one short file in [skills/scicobook/](skills/scicobook/SKILL.md); the full page is [book/reference/scicobook.md](book/reference/scicobook.md).
 
 ## Skills
 
@@ -112,7 +113,7 @@ Sorted by importance, most important first (also printed at session start from [
 | 30 | `maintain-verification-skill` | Keep that skill true without hiding app bugs |
 | 31 | `typescript-bestie` | Strict types, unions, boundary validation (loads only for `.ts`/`.tsx`) |
 | 32 | `rust-bestie` | Rust standards plus rust-analyzer navigation and diagnostics (loads only for `.rs`) |
-| 33 | `scicobook` | \* The 21 fixed jobs scico-agents run: `feature-slice`, `feature`, `bug-fix`, `refactor`, `hit-the-target`, `review-fix`, `guard`, `stub-contract`, `merge-sync`, `migration`, `ci-cd`, `build-artifact`, `incident`, `forensics`, `prototype`, `planning`, `evaluation`, `triage`, `report`, `design-review`, `run-checks` |
+| 33 | `scicobook` | \* The 23 fixed jobs scico-agents run: `feature-slice`, `feature`, `bug-fix`, `refactor`, `hit-the-target`, `review-fix`, `guard`, `stub-contract`, `merge-sync`, `migration`, `ci-cd`, `build-artifact`, `incident`, `forensics`, `prototype`, `planning`, `evaluation`, `triage`, `report`, `design-review`, `run-checks`, `open-pr`, `pamper-pr` |
 | 34 | `scico-agent` | \* A scico-agent's boundary (Captain's task executor) |
 | 35 | `scico-secure-context-from-monster` | \* Keeping the context lean |
 | 36 | `scico-review` | \* Rubric for the bug and security reviewer |
@@ -123,6 +124,7 @@ Sorted by importance, most important first (also printed at session start from [
 ## Hooks
 
 - **`SessionStart`** (`skill-index.sh`, `restore-state.sh`, `scico_mode.py`): prints the skill priority index; puts `.scico/state.md`, the mode and the ledger back after compaction
+- **`PreToolUse`** (`scico_mode.py guard`): keeps Captain a leader. In Scico mode the main chat runs no command but `MODE` and `CONSENSUS on|status`, reads and writes only `.scico/`, `scico/` and `rules/`, never searches the web, and cannot spawn opus without `COMPLEX: <why>`
 - **`UserPromptSubmit`, `PostToolUse` (Bash)** (`scico_mode.py`): remembers Scico mode per session and reminds Captain to ledger every rule
 - **`PreCompact`** (`snapshot-state.sh`): writes `.scico/snapshot.md` with mechanical facts as a backup
 - **`PreToolUse` (every tool)** (`scico_arena.py guard`): blocks Captain's side from writing Arbiter's tests, Arbiter from writing production code, reviewers from writing anywhere but `.scico/reports/`, and any subagent from prompting you

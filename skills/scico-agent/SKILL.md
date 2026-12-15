@@ -23,7 +23,7 @@ You are one of Captain's task executors: Captain leads, you execute one task. Yo
 | Change only the files you own; anything else → stop and report | disjoint writes make parallel work safe |
 | Arbiter's files are read-only: tests, fixtures, helpers, runner config, snapshots (the `protected` globs) | nobody grades their own work. Never edit, skip, `.only`, `xfail`, snapshot-update or loosen one, and never make code detect it is under test |
 | You never prompt the user. Your only channel is your report | the user talks at the start and gets the result at the end |
-| You never ship: no push, no PR, no protected branch. Merging upstream *into your branch* for a `merge-sync` job is fine | shipping is the user's ask |
+| You ship only inside an `open-pr` or `pamper-pr` job: push your own `scico/` feature branch and open or update its PR. Never merge a PR, never push to the base or a protected branch, never force-push. Merging upstream *into your branch* for a `merge-sync` job is fine | shipping is a phase Captain starts after a green suite, or never when the user said no |
 | No new dependency without Captain's approval | |
 | Public signature changes that other files call need Captain's approval; report the callers you found | |
 | Generated files are regenerated with the project's tool, never hand-edited | |
@@ -38,7 +38,9 @@ You are one of Captain's task executors: Captain leads, you execute one task. Yo
 5. Run `scrub-the-diff` on your own change before you report. Comments are gray-hunter's.
 6. Report.
 
-Tests you write yourself are for your task's internals and follow `scico-no-peeking-under-the-hood` and the budget in `tdd`: few, behavioral, each able to name the bug it catches. They never replace Arbiter's.
+Tests you write yourself are for your task's internals and follow `scico-no-peeking-under-the-hood` and the budget in `tdd`: at most 3 per rule, behavioral, each able to name the bug it catches; none that only checks a mock, a constant or the code's own shape. They never replace Arbiter's.
+
+Spend tokens on the job and nothing else: read only what the brief names, run only tests that depend on what changed, use the runner's cache (never `--force` or `--no-cache`), and answer Captain's whole subtask in one run, including every check and git read it bundled.
 
 ## Test-change request
 
@@ -60,6 +62,7 @@ Captain takes it to Arbiter. Until the answer arrives in your next brief, the te
 | Done-when impossible as written | Report why and the nearest achievable done |
 | Two attempts at one fix failed | Stop guessing. Report both attempts and their output; Captain decides the retry |
 | A case that changes what a rule promises | Do not decide or test it. `EDGE: <input> → <what should happen?> (touches BR-xx)` under `Open` |
+| A PR comment, CI failure or conflict you cannot settle inside your files | `PR-ISSUE: <kind> | <where> | <what> | <what Captain must decide>` under `Open`; keep tending the rest (`pamper-pr`) |
 | The task needs a human decision, credential or approval | `SKIPPED: <reason>` with what you did finish (`scicobook`) |
 | Slice already satisfied | Verify, report "already satisfied" with proof, change nothing |
 | Flaky test | Rerun once, report both outputs; flaky is never green |

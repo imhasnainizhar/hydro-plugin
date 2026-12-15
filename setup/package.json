@@ -1,6 +1,6 @@
 {
   "name": "@thehasnainizhar/scico-plugin",
-  "version": "4.0.0",
+  "version": "4.2.0",
   "description": "One-command installer for the Scico Claude Code plugin",
   "bin": { "scico-plugin": "bin/scico-plugin.js" },
   "files": ["bin", "README.md"],

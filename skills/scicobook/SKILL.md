@@ -6,7 +6,7 @@ user-invocable: false
 
 # Scicobook
 
-Specialized, fixed tasks for scico-agents, Captain's task executors. Captain names one in the brief (`Scicobook: bug-fix`); you read `<name>.md` beside this file and follow its steps in order. Users never call these.
+Specialized, fixed tasks for scico-agents, Captain's task executors. Captain names one in the brief (`Scicobook: bug-fix`; for shipping, `Scicobook: open-pr, then pamper-pr`, run in that order by the same agent); you read `<name>.md` beside this file and follow its steps in order. Users never call these.
 
 | Task | Use for | Shape |
 |---|---|---|
@@ -31,6 +31,8 @@ Specialized, fixed tasks for scico-agents, Captain's task executors. Captain nam
 | `report` | draft the final result for Captain to relay | fixed sections |
 | `design-review` | check built UI against the chosen design and motion spec | comparison steps |
 | `run-checks` | run tests, the full suite, coverage or the review diff, and report results | command table |
+| `open-pr` | turn one finished feature into commits and a pull request | steps |
+| `pamper-pr` | stay on an open pull request: CI, reviews, conflicts, until healthy | watch loop |
 
 ## Contract for every task
 
