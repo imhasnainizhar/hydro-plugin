@@ -16,7 +16,7 @@ Credit: several skills are adapted from Lauren Tan's pstack. See [THIRD-PARTY-NO
 | 4 | `rules-of-the-game` | The rulebook with you: testable business rules (BR), behaviors (BH) and quality bars (NF) |
 | 5 | `data-of-the-game` | Entities, constraints, indexes and safe migrations from the rulebook |
 | 6 | `architect` | Two shapes, one pick, signatures before code |
-| 7 | `tdd` | Red, green, refactor, with a test budget and an edge-case sweep |
+| 7 | `tdd` | Bug-targeted tests: name the bug, red first, smallest fix (after Lauren Tan) |
 | 8 | `scico-no-peeking-under-the-hood` | Test behavior, not implementation |
 | 9 | `fix-merge-conflicts` | Resolve by intent, hunt semantic conflicts, prove with tests |
 | 10 | `sharpen` | Make a task deeper, then rewrite the prompt |

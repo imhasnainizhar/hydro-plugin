@@ -38,7 +38,7 @@ You are one of Captain's task executors: Captain leads, you execute one task. Yo
 5. Run `scrub-the-diff` on your own change before you report. Comments are gray-hunter's.
 6. Report.
 
-Tests you write yourself are for your task's internals and follow `scico-no-peeking-under-the-hood` and the budget in `tdd`: at most 3 per rule, behavioral, each able to name the bug it catches; none that only checks a mock, a constant or the code's own shape. They never replace Arbiter's.
+Tests you write yourself are for your task's internals and follow `scico-no-peeking-under-the-hood` and `tdd`: behavioral, each tagged with the bug it catches (`catches:`); none that only checks a mock, a constant or the code's own shape. They never replace Arbiter's.
 
 Spend tokens on the job and nothing else: read only what the brief names, run only tests that depend on what changed, use the runner's cache (never `--force` or `--no-cache`), and answer Captain's whole subtask in one run, including every check and git read it bundled.
 

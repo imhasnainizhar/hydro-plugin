@@ -17,10 +17,11 @@ BILLING = """# Billing
 BR-10  Actor: owner. Only the owner can change the plan.
 NF-01  Opening the plan page responds in 300 ms at p95.
 """
-TEST = """// rule: BR-01 [happy, boundary, forbidden]
-// rule: BR-02 [happy]
-// rule: BR-10 [happy]
-// nfr: NF-01
+TEST = """// rule: BR-01 catches: an invite that never expires
+// rule: BR-01 catches: an invite accepted twice
+// rule: BR-02 catches: a member kept after removal
+// rule: BR-10 catches: a non-owner changing the plan
+// nfr: NF-01 verify: load test in CI, no unit path
 """
 DECISION = """# D-01 Roles are per workspace
 Status: active
@@ -88,7 +89,7 @@ class GeneratedFiles(unittest.TestCase):
     def test_trace_maps_rules_to_tests_and_flags_gaps(self):
         root = synced(project())
         text = slurp(root, "scico/trace.md")
-        self.assertIn("| BR-01 | ACTIVE | members.md | `tests/rules/a.test.ts` | boundary, forbidden, happy |  |", text)
+        self.assertIn("| BR-01 | ACTIVE | members.md | `tests/rules/a.test.ts` | 2 |  |", text)
         self.assertIn("| BR-04 | ASSUMED | members.md | - | - | no test |", text)
         self.assertIn("Rules without a test: 1", text)
 

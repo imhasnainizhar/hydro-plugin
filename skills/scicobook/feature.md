@@ -7,7 +7,7 @@ Steps:
 1. Restate the feature in at most 5 lines: goal, files you own, done-when.
 2. Sketch the public shape first (signatures, flags, config keys). Match the neighbours.
 3. Build in verifiable units; each compiles and runs before the next.
-4. Tests, within the budget in `tdd`: one behavioral test for the main path, one for the failure path that matters. None for wiring, config or copy.
+4. Tests only where a bug could hide and no existing test would catch it (`tdd`); each tagged `catches:`. None for wiring, config or copy.
 5. Run the new tests plus the tests next to the files you changed. The full suite runs in Scico's full-suite step.
 6. Run `scrub-the-diff`. Update the one doc or help text the feature touches, in `technical-writing` style.
 

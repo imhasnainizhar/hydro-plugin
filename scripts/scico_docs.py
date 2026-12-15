@@ -139,40 +139,39 @@ def render_decisions_index(root: str) -> str:
     return "\n".join(lines) + "\n"
 
 
-def test_map(root: str) -> tuple[dict[str, list[str]], dict[str, set[str]], bool]:
-    """rule id -> test files carrying its tag; rule id -> kinds covered; whether an arena config exists."""
+def test_map(root: str) -> tuple[dict[str, list[str]], dict[str, int], bool]:
+    """rule id -> test files carrying its tag; rule id -> how many bugs its tests name; whether an arena config exists."""
     cfg = arena.load_config(root)
     if cfg is None:
         return {}, {}, False
     tests: dict[str, list[str]] = {}
-    kinds: dict[str, set[str]] = {}
+    catches: dict[str, int] = {}
     for path in arena.protected_files(root, cfg):
-        text = read(os.path.join(root, path))
-        for rule_id in set(arena.TEST_TAG.findall(text)):
-            tests.setdefault(rule_id, []).append(path)
-        for rule_id, items in arena.KIND_TAG.findall(text):
-            for item in items.split(","):
-                m = arena.KIND_ITEM.fullmatch(item.strip())
-                if m:
-                    kinds.setdefault(rule_id, set()).add(m.group(1))
-    return tests, kinds, True
+        for t in arena.tags(read(os.path.join(root, path))):
+            if path not in tests.setdefault(t["rule"], []):
+                tests[t["rule"]].append(path)
+            if t["catches"]:
+                catches[t["rule"]] = catches.get(t["rule"], 0) + 1
+            elif t["verify"]:
+                catches.setdefault(t["rule"], 0)
+    return tests, catches, True
 
 
 def render_trace(root: str) -> str:
-    tests, kinds, has_arena = test_map(root)
+    tests, catches, has_arena = test_map(root)
     lines = [GENERATED, "", "# Trace: rule to test", ""]
     if not has_arena:
         lines += ["No `.scico/arena.json` yet, so no tests are listed.", ""]
-    lines += ["| Rule | Status | Area | Tests | Kinds | Gap |", "|---|---|---|---|---|---|"]
+    lines += ["| Rule | Status | Area | Tests | Bugs caught | Gap |", "|---|---|---|---|---|---|"]
     gaps = 0
     for r in rule_rows(root):
         rid = r["id"]
         files = ", ".join(f"`{p}`" for p in sorted(tests.get(rid, []))) or "-"
-        kind = ", ".join(sorted(kinds.get(rid, set()))) or "-"
+        caught = str(catches[rid] or "verify") if rid in catches else "-"
         needs = r["status"] not in ("DEFERRED", "DEPRECATED")
         gap = "no test" if needs and rid not in tests else ""
         gaps += bool(gap)
-        lines.append(f"| {rid} | {r['status']} | {os.path.basename(r['file'])} | {files} | {kind} | {gap} |")
+        lines.append(f"| {rid} | {r['status']} | {os.path.basename(r['file'])} | {files} | {caught} | {gap} |")
     lines += ["", f"Rules without a test: {gaps}"]
     return "\n".join(lines) + "\n"
 
