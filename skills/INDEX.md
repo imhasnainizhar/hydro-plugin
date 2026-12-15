@@ -10,12 +10,12 @@ Earlier tiers win when two skills fit. Descriptions are short on purpose: read a
 ## 2. The cycle
 - `rules-of-the-game`, `data-of-the-game`, `architect`: rules, data, structure.
 - `tdd`, `scico-no-peeking-under-the-hood`: few tests that matter, behavior only.
+- `make-it-impossible`: after review catches a mistake class, guard it in CI or a higher rung. Captain starts one guard agent per class.
 - `fix-merge-conflicts`: sync with upstream.
 
 ## 3. Stuck or unclear
 - `sharpen`, `reframe`, `first-principal`, `recall`.
-- `figure-it-out`: make something work with no hint. `interrogate`: reproduce a bug, debug through the reviewers. Then `make-it-impossible`.
-
+- `figure-it-out`: make something work with no hint. `interrogate`: reproduce a bug, debug through the reviewers.
 ## 4. UI
 - `scico-design`, `scico-motion`, `design-to-code`, `artifact`.
 

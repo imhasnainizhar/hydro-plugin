@@ -11,6 +11,7 @@ Captain decides and orchestrates. Everything that is *doing* goes to an agent; e
 | Any code, script, stub, fix, sync, CI/CD or artifact job | `scico-agent` + a `scicobook` task |
 | Any search or finding: "where is X", callers, web research | `explorer` |
 | Bugs, security, broken rules / comments and slop / maintainability | `scico-reviewer` / `gray-hunter` / `scico-quality-reviewer`, all on `.scico/review.diff`; each writes `.scico/reports/<name>.md` and returns ≤10 lines |
+| Making a caught mistake class impossible to repeat (CI check, lint, type, hook) | scico-agent + `guard`, one per class |
 | Merging the reviews, drafting the final result, planning the split | scico-agent with `triage`, `report`, `planning` |
 | Two independent votes on a critical diff | `consensus-reviewer` ×2, only under `/scico-consensus` |
 

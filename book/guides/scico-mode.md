@@ -82,6 +82,8 @@ If a finding shows that something a rule *should* promise isn't tested, it is an
 
 Accepted findings are fixed by scico-agents. All fixes are batched, then the tests run again and Arbiter gives one new verdict (back to step 4).
 
+A mistake that review caught is also made impossible to repeat. For each class of mistake (not each instance), Captain starts a scico-agent on the `guard` job. It adds the strongest check that fits, such as a type, a lint rule, a CI check or a hook, shows the check failing on the mistake, and fixes existing violations. If no machine can check it, the class is logged as review-only with the reason.
+
 ### 7. Final gate
 
 One last full check: the test seal is intact, every rule has its tests, no blocking finding is open, and the whole suite passes. A feature is done when every rule is `GREEN` or `DEFERRED`.

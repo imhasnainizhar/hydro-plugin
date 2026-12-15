@@ -15,6 +15,7 @@ Specialized, fixed tasks for scico-agents. Captain names one in the brief (`Scic
 | `hit-the-target` | reach a number: speed, size, score, coverage, bundle weight | measure loop |
 | `refactor` | change structure, keep behavior | guard-rail steps |
 | `review-fix` | apply a batch of accepted review findings | table |
+| `guard` | make a mistake class a review caught fail in CI or another check | ladder steps |
 | `stub-contract` | write `NotImplemented` stubs from the contract | checklist |
 | `merge-sync` | sync with upstream, resolve conflicts, write the review diff | steps |
 | `migration` | schema or data migration | gated steps |

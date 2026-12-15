@@ -27,6 +27,10 @@ A reminder is a wish; structure is a guarantee. If a mistake happened once, a pe
 6. **Sweep** existing violations: fix them, or a time-boxed allowlist naming each exception.
 7. **Log** class, rung, location, proof in `recipe-pls`.
 
+## In scico mode
+
+Not optional. Every mistake class a review catches (`critical`, `bug`, `risk`, `edge`, `major`) gets a guard after its fix. Captain provisions one scico-agent per class with the `guard` scicobook task. Prefer rung 3 in CI: a check that runs on every pull request outranks one that runs on one machine. A class only a human can judge is logged `review only` with the reason no higher rung fits. Nits and pre-existing findings are exempt.
+
 ## Guard rules
 
 - A noisy guard gets bypassed: fix or remove false positives fast. One strong guard beats three weak ones.

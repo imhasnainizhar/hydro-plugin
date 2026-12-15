@@ -4,7 +4,7 @@ description: ScicoBook, the fixed list of jobs Captain hands to builders, and ho
 
 # ScicoBook
 
-ScicoBook is a set of 18 written-down jobs. Each one says, step by step, how a builder (a `scico-agent`) does one kind of work: fix a bug, build a slice, reach a speed target, write a CI pipeline, and so on.
+ScicoBook is a set of 19 written-down jobs. Each one says, step by step, how a builder (a `scico-agent`) does one kind of work: fix a bug, build a slice, reach a speed target, write a CI pipeline, and so on.
 
 It is **not something you call**. Captain picks the right job and names it in the brief to the builder. You never type a ScicoBook job, and it never shows up in your skill list.
 
@@ -38,6 +38,7 @@ The builder reads that one job's file and nothing else from the ScicoBook folder
 | `refactor` | change structure, keep behavior | one move at a time, tests green before and after each, no test edited |
 | `hit-the-target` | reach a number: speed, size, score | measures a baseline, then loops: one change, measure, keep or revert, until the target, the budget or a plateau |
 | `review-fix` | apply accepted review findings | a table of finding, fix and proof, then one test run |
+| `guard` | make a mistake class a review caught impossible to repeat | picks the highest rung (types, lint, CI check, hook), wires it into CI, shows it failing on the mistake, sweeps existing violations |
 | `stub-contract` | write the empty stubs from the contract | every entry point and error type exists and only throws `NotImplemented` |
 | `merge-sync` | sync with upstream and prepare review | merges upstream in, resolves conflicts, runs the affected tests, writes the shared review diff |
 | `migration` | schema or data migration | gated steps: reversible, dry run, data checks, code compatibility, drop later |
