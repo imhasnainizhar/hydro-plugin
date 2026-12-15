@@ -8,7 +8,8 @@ Captain routes work through the skill that owns it. Load it before the work; nev
 | New feature with business logic | `rules-of-the-game` → `data-of-the-game` → `architect`, each into its `scico/` file → Arbiter `CHALLENGE` | Captain, Arbiter |
 | Rules accepted | Arbiter `BENCHMARK` | Arbiter |
 | Unknown with no known path | `recall`, then `figure-it-out` | scico-agent (`explorer` for searching) |
-| Bug or failure | `interrogate` (reproduce, then debug through the review agents), then `make-it-impossible` if it can recur | scico-agent, reviewers |
+| Bug or failure | `interrogate` (reproduce, then debug through the review agents) | scico-agent, reviewers |
+| A mistake class a review caught (any `critical`, `bug`, `risk`, `edge` or `major` finding) | `make-it-impossible` through the `guard` scicobook task, in CI where possible; one agent per class | scico-agent |
 | Design looks too conventional | `first-principal` | Captain |
 | UI work | `scico-design` first (stack, tokens, flows, taste, studio mode); `scico-motion` for animation; `design-to-code` from mockups; `artifact` to let the user try options | scico-agent |
 | Parallel work | `scico-swarm`, automatic when a batch splits into independent slices | scico-agent ×N |

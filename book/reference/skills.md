@@ -43,7 +43,7 @@ Credit: several skills are adapted from Lauren Tan's pstack. See [THIRD-PARTY-NO
 | 31 | `typescript-bestie` | Strict types, unions, boundary validation (loads only for `.ts`/`.tsx`) |
 | 32 | `rust-bestie` | Rust standards plus rust-analyzer navigation and diagnostics (loads only for `.rs`) |
 | 33 | `arena-of-legends` | \* The law between Captain's side and Arbiter |
-| 34 | `scicobook` | \* The 18 fixed jobs scico-agents run ([ScicoBook](scicobook.md)): `feature-slice`, `feature`, `bug-fix`, `refactor`, `hit-the-target`, `review-fix`, `stub-contract`, `merge-sync`, `migration`, `ci-cd`, `build-artifact`, `incident`, `forensics`, `prototype`, `planning`, `evaluation`, `triage`, `report` |
+| 34 | `scicobook` | \* The 19 fixed jobs scico-agents run ([ScicoBook](scicobook.md)): `feature-slice`, `feature`, `bug-fix`, `refactor`, `hit-the-target`, `review-fix`, `guard`, `stub-contract`, `merge-sync`, `migration`, `ci-cd`, `build-artifact`, `incident`, `forensics`, `prototype`, `planning`, `evaluation`, `triage`, `report` |
 | 35 | `scico-agent` | \* A builder's boundary |
 | 36 | `scico-secure-context-from-monster` | \* The rules ledger and keeping the context lean |
 | 37 | `scico-review` | \* Rubric for the bug and security reviewer |

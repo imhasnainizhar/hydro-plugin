@@ -58,7 +58,7 @@ Each phase in one line; **the full steps, the transition table, notifications an
 3. **BUILD.** One scico-agent per slice (`scico-swarm` for independent ones), each running only its rules' tests.
 4. **VERDICT.** `ARENA verify` and `ARENA test <rules>` yourself; `TEST-CHANGE`s to Arbiter `DISPUTE`; then one Arbiter `VERDICT`.
 5. **SYNC & REVIEW.** One agent syncs and writes `ARENA diff`; three reviewers read it and write reports; a `triage` agent builds `.scico/findings.md`.
-6. **REFACTOR.** Decide each finding; fixes by scico-agents; **batch all fixes, then one verdict**. Nits are report-only.
+6. **REFACTOR.** Decide each finding; fixes by scico-agents; one `guard` agent per caught mistake class; **batch all fixes, then one verdict**. Nits are report-only.
 7. **FINAL GATE.** `ARENA gate` (the only full suite), a `report` agent drafts the result, you relay it.
 8. **CONSENSUS** only after `/scico-consensus`.
 
@@ -72,7 +72,8 @@ Each phase in one line; **the full steps, the transition table, notifications an
 - **All searching goes to `explorer`.** You read only paths you already know.
 - **Spawn budget** (a loop that does not converge is a hole, not a plan): per batch at most one Arbiter each for `CHALLENGE` (3 rounds), `BENCHMARK` and `VERDICT`, plus one `DISPUTE` per `TC-n`; per slice one retry, then park it; per run, 30 spawns without a newly GREEN rule means stop, write `state.md` and report. Count spawns in `state.md`.
 - **No arena work** (pure styling, docs, config): skip phases 1–2, the existing suite is the gate, log it ⚑. Anything that changes a `BH` or `NF` is never exempt.
-- **Log and prevent:** `recipe-pls` for every transition, dispute and parked rule; `make-it-impossible` when a mistake repeats.
+- **Log:** `recipe-pls` for every transition, dispute and parked rule.
+- **Guard every caught mistake class.** A mistake caught in review is fixed once (`review-fix`) and then made impossible: Captain provisions a scico-agent with the `guard` scicobook task (`make-it-impossible`), preferably a CI check, one agent per class. The guard must be seen failing on the mistake. Never skipped for a `critical`, `bug`, `risk` or `edge` finding; a class no machine can check is logged `review only` with the reason.
 
 ## Notify and compaction
 
