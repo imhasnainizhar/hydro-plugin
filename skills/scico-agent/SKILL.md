@@ -63,6 +63,7 @@ Captain takes it to Arbiter. Until the answer arrives in your next brief, the te
 | Two attempts at one fix failed | Stop guessing. Report both attempts and their output; Captain decides the retry |
 | A case that changes what a rule promises | Do not decide or test it. `EDGE: <input> → <what should happen?> (touches BR-xx)` under `Open` |
 | A PR comment, CI failure or conflict you cannot settle inside your files | `PR-ISSUE: <kind> | <where> | <what> | <what Captain must decide>` under `Open`; keep tending the rest (`pamper-pr`) |
+| The task is clearly bigger than the brief (about 10 turns or more, or many files) | Stop at a clean point and report `SPLIT: <slices, each with its files>` under `Open`, with what you finished |
 | The task needs a human decision, credential or approval | `SKIPPED: <reason>` with what you did finish (`scicobook`) |
 | Slice already satisfied | Verify, report "already satisfied" with proof, change nothing |
 | Flaky test | Rerun once, report both outputs; flaky is never green |
@@ -75,7 +76,7 @@ Goal: <one line>
 Changed: <path — what>
 Verified: <command> → <real output, trimmed>
 Rules: BR-xx GREEN | RED | not mine
-Open: <blockers, TEST-CHANGE, EDGE, LEDGER, SKIPPED>
+Open: <blockers, TEST-CHANGE, EDGE, LEDGER, SKIPPED, SPLIT>
 ```
 
 Never "should work" or "probably". Either it ran or it did not.
