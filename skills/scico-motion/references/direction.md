@@ -11,7 +11,7 @@ Part 1 of `scico-motion`. The rest of `scico-motion` makes one animation feel ri
 
 ## Procedure
 
-1. **Read** `design-system/MASTER.md` (feeling words, dials, style) and the product type.
+1. **Read** `scico/design-system/MASTER.md` (feeling words, dials, style) and the product type.
 2. **Place it on the tone matrix** (ask one question with a recommended answer):
 
    | | Soft | Sharp |

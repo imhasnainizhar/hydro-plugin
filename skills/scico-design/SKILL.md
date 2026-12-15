@@ -13,7 +13,7 @@ One skill for the whole UI job. The user owns taste; you own rigor. **Ask, then 
 |---|---|---|
 | One screen, a component, a restyle, a theme, "make it look good" | **Method**: stack, saved system, preference profile, 2–3 directions, build rules, checklist | `references/method.md` |
 | A whole product area, a complex flow, a redesign | **Flows**: five gates from goal to validated screens, then save the system | `references/ux-flows.md`, `references/product-reasoning.md` |
-| Save, read or extend the design system, tokens look scattered | **Tokens**: `design-system/MASTER.md`, page overrides, three-layer tokens, CSS or DTCG export | `references/design-system.md` |
+| Save, read or extend the design system, tokens look scattered | **Tokens**: `scico/design-system/MASTER.md`, page overrides, three-layer tokens, CSS or DTCG export | `references/design-system.md` |
 | The user wants to try values themselves, or edit through a GUI | **Studio**: a live page with controls and a prompt box | `references/studio.md` |
 | Animation or transition work | `scico-motion` | |
 | A finished design to build | `design-to-code` | |
@@ -22,7 +22,7 @@ One skill for the whole UI job. The user owns taste; you own rigor. **Ask, then 
 ## Always
 
 1. **Detect the stack** from project files; never assume it. No project yet → "no stack yet", stack-neutral tokens.
-2. **Load `design-system/MASTER.md`** and `design-system/pages/<page>.md` if they exist. They are the profile; skip the questions they answer. A page override wins for that page only. Never overwrite `MASTER.md` without asking.
+2. **Load `scico/design-system/MASTER.md`** and `scico/design-system/pages/<page>.md` if they exist. They are the profile; skip the questions they answer. A page override wins for that page only. Never overwrite `MASTER.md` without asking.
 3. **Look first, ask second.** Build the preference profile (memory, codebase tokens, existing Claude Design systems, `explorer` research) and ask only about the gaps, in rounds of 2–4 questions, each with a default the user can accept. Label anything that came from this skill's defaults as `default`.
 4. **Propose 2–3 directions** from `references/styles.md`, never all 16.
 5. **Show, don't describe:** draw on Claude Design (call the claude-artifacts `guide` tool with intent `design`), in code, or in a tryable `artifact`. Figma only when the user asks.

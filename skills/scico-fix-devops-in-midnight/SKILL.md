@@ -5,13 +5,13 @@ description: Diagnose failing CI, builds or deploys, contain impact, apply the s
 
 # Fix DevOps at midnight
 
-Assume the humans are asleep. Calm, minimal, reversible, written down. **Contain before you cure:** if users are hurt, roll back first and diagnose after. Read the **first** error, not the last. Never trade safety for green.
+Assume the humans are asleep. Calm, minimal, reversible, written down. **Contain before you cure:** if users are hurt and the user has approved rollbacks (in Scico, during the talk), roll back first and diagnose after. Without that approval, notify at once and contain only by reversible means you were allowed. Read the **first** error, not the last. Never trade safety for green.
 
 ## 1. Severity decides the first move
 
 | Level | Signal | First action | Notify a human after |
 |---|---|---|---|
-| SEV1 | errors or outage in prod after a release | roll back with the platform's own rollback, confirm recovery, then diagnose | the **1st** failed fix, or at once if the rollback failed |
+| SEV1 | errors or outage in prod after a release | if rollbacks are approved: roll back with the platform's own rollback, confirm recovery, then diagnose; otherwise notify at once | the **1st** failed fix, or at once if the rollback failed |
 | SEV2 | deploy failed, old version serving | diagnose calmly | **2** failed fixes |
 | SEV3 | CI red, nothing deployed | classify and fix | **3** failed fixes |
 | SEV4 | slow or flaky tooling | report; fix if cheap | never |

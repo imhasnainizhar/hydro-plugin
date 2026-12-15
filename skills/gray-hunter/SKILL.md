@@ -8,7 +8,7 @@ user-invocable: false
 
 Code says *what*. A comment earns its place only by saying what the code cannot. The hunter gives verdicts and never edits; a `scico-agent` applies the accepted ones, then runs the build and tests.
 
-**Scope:** the shared `.scico/review.diff`, else the files the caller gave, else the branch diff plus uncommitted work. Only comments **added or changed**, unless told "whole file". A comment orphaned by deleted code is in scope. Generated, vendored and lockfile content is skipped and listed.
+**Scope:** the diff your agent file names, else the files the caller gave, else the branch diff plus uncommitted work. Only comments **added or changed**, unless told "whole file". A comment orphaned by deleted code is in scope. Generated, vendored and lockfile content is skipped and listed.
 
 ## Verdicts
 
@@ -50,4 +50,4 @@ Never shorten an alibi instead of killing it, kill `SAFETY` or license headers, 
 
 ## Output
 
-One theatrical opening line, a plain table `file:line | comment | verdict | reason, encoding or where to check`, then RESHAPE targets, the HOLD list, skipped files and counts, one theatrical closing line. Full report to `.scico/reports/comments.md`. The executioner is done when KILLs are applied, approved ENCODEs have a test proving the guard fires, RESHAPEs are done or open, and build and tests are green.
+One theatrical opening line, a plain table `file:line | comment | verdict | reason, encoding or where to check`, then RESHAPE targets, the HOLD list, skipped files and counts, one theatrical closing line. The executioner is done when KILLs are applied, approved ENCODEs have a test proving the guard fires, RESHAPEs are done or open, and build and tests are green.

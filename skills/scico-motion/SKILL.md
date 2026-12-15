@@ -9,7 +9,7 @@ Motion explains change. Every animation must do a job, and the user decides how 
 
 ## Principles
 
-1. **Ask before animating.** Goal and appetite first; motion that fights the product's personality is worse than none. If `design-system/MASTER.md` has a motion section, it is the brief.
+1. **Ask before animating.** Goal and appetite first; motion that fights the product's personality is worse than none. If `scico/design-system/MASTER.md` has a motion section, it is the brief.
 2. **Three pillars before any number:** *intent* (what should the user feel or understand), *narrative* (what changes, from where to where, in what order), *craft* (curves, timing, physics). Decide them in that order.
 3. **Purpose per animation:** show cause and effect, keep orientation during a change, give feedback, or direct attention. No purpose, no animation.
 4. **Three layers, ranked:** *primary* (hero: the one change the user must follow), *secondary* (support: related elements reacting), *ambient* (texture: background life). Primary gets the most time and the strongest curve; ambient never competes with it.

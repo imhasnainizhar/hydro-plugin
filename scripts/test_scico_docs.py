@@ -48,7 +48,7 @@ def project(members=MEMBERS, billing=BILLING, decision=DECISION, impl=IMPL, with
         put("scico/implementation/roles.md", impl)
     if with_arena:
         put("tests/rules/a.test.ts", TEST)
-        put(".scico/arena.json", json.dumps({"rules": "scico/business", "protected": ["tests/rules/**"], "test_command": "true"}))
+        put(".scico/arena.json", json.dumps({"protected": ["tests/rules/**"], "test_command": "true"}))
     if cfg is not None:
         put(".scico/docs.json", json.dumps(cfg))
     return root
@@ -88,20 +88,19 @@ class GeneratedFiles(unittest.TestCase):
     def test_trace_maps_rules_to_tests_and_flags_gaps(self):
         root = synced(project())
         text = slurp(root, "scico/trace.md")
-        self.assertIn("| BR-01 | ACTIVE | members.md | `tests/rules/a.test.ts` | boundary, forbidden, happy | - |  |", text)
-        self.assertIn("| BR-04 | ASSUMED | members.md | - | - | - | no test or check |", text)
-        self.assertIn("Rules without a test or check: 1", text)
+        self.assertIn("| BR-01 | ACTIVE | members.md | `tests/rules/a.test.ts` | boundary, forbidden, happy |  |", text)
+        self.assertIn("| BR-04 | ASSUMED | members.md | - | - | no test |", text)
+        self.assertIn("Rules without a test: 1", text)
 
     def test_retired_and_deferred_rules_are_not_gaps(self):
         members = MEMBERS + "BR-05  DEFERRED by user 2026-12-14: bulk invites.\n"
         text = docs.render_trace(project(members=members))
-        self.assertIn("| BR-03 | DEPRECATED | members.md | - | - | - |  |", text)
-        self.assertIn("| BR-05 | DEFERRED | members.md | - | - | - |  |", text)
+        self.assertIn("| BR-03 | DEPRECATED | members.md | - | - |  |", text)
+        self.assertIn("| BR-05 | DEFERRED | members.md | - | - |  |", text)
 
-    def test_a_registered_ci_check_closes_the_gap(self):
-        root = project(cfg={"checks": {"BR-04": "ci: lint rule invite-expiry"}})
-        text = docs.render_trace(root)
-        self.assertIn("| BR-04 | ASSUMED | members.md | - | - | ci: lint rule invite-expiry |  |", text)
+    def test_a_ci_check_never_closes_a_gap(self):
+        root = project(cfg={"checks": {"BR-04": "review only: x"}})
+        self.assertIn("| BR-04 | ASSUMED | members.md | - | - | no test |", docs.render_trace(root))
 
     def test_trace_without_arena_says_so_and_still_lists_rules(self):
         text = docs.render_trace(project(with_arena=False))
@@ -245,20 +244,27 @@ class GateAndRegisteredChecks(unittest.TestCase):
         root = tempfile.mkdtemp()
         self.assertEqual(arena.docs_problems(root), [])
 
-    def test_a_rule_registered_as_checked_elsewhere_is_not_missing(self):
-        import scico_arena as arena
-        root = project(cfg={"checks": {"BR-04": "ci: lint rule invite-expiry"}})
-        self.assertEqual(arena.coverage(root)["missing"], [])
-
-    def test_a_blank_registration_does_not_count(self):
-        import scico_arena as arena
-        root = project(cfg={"checks": {"BR-04": "  "}})
-        self.assertEqual(arena.coverage(root)["missing"], ["BR-04"])
-
-    def test_review_only_with_a_reason_counts_as_registered(self):
+    def test_only_a_tagged_test_covers_a_rule(self):
         import scico_arena as arena
         root = project(cfg={"checks": {"BR-04": "review only: tone of the expiry mail needs a human"}})
-        self.assertEqual(arena.coverage(root)["missing"], [])
+        self.assertEqual(arena.coverage(root)["missing"], ["BR-04"])
+
+
+class Hook(unittest.TestCase):
+    def test_a_write_under_scico_regenerates_and_reports_problems(self):
+        root = project(members=MEMBERS + "BR-06  Actor: admin. The API returns 403 for members.\n")
+        text = docs.hook({"tool_input": {"file_path": os.path.join(root, "scico/business/members.md")}}, root)
+        self.assertIn("problem", text)
+        self.assertTrue(os.path.exists(os.path.join(root, "scico/trace.md")))
+
+    def test_a_clean_write_says_nothing(self):
+        root = project()
+        self.assertIsNone(docs.hook({"tool_input": {"file_path": os.path.join(root, "scico/glossary.md")}}, root))
+
+    def test_writes_outside_scico_are_ignored(self):
+        root = project()
+        self.assertIsNone(docs.hook({"tool_input": {"file_path": os.path.join(root, "src/a.ts")}}, root))
+        self.assertFalse(os.path.exists(os.path.join(root, "scico/trace.md")))
 
 
 if __name__ == "__main__":

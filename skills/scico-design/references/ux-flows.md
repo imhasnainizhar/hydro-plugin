@@ -81,4 +81,4 @@ Usability heuristics check: system status visible, real-world language, user con
 
 ## Deliverable
 
-Flow diagram, a state spec per screen, drawn screens on the chosen canvas, open questions, and the project's `design-system/MASTER.md` (written through `scico-design` (tokens), after the user approves it) holding the profile, dials, RTL level, tokens and motion language. The next design task starts from that file instead of a new interview.
+Flow diagram, a state spec per screen, drawn screens on the chosen canvas, open questions, and the project's `scico/design-system/MASTER.md` (written through `scico-design` (tokens), after the user approves it) holding the profile, dials, RTL level, tokens and motion language. The next design task starts from that file instead of a new interview.

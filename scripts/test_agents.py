@@ -40,9 +40,10 @@ class CaptainCard(unittest.TestCase):
     def test_the_card_stays_small(self):
         self.assertLess(len(sm.CAPTAIN_CARD), 1800)
 
-    def test_the_core_skill_stays_small_and_phases_live_in_a_reference(self):
-        self.assertLess((ROOT / "skills" / "scico-mode" / "SKILL.md").stat().st_size, 9000)
-        self.assertTrue((ROOT / "skills" / "scico-mode" / "references" / "phases.md").is_file())
+    def test_the_workflow_lives_in_one_file(self):
+        mode = ROOT / "skills" / "scico-mode"
+        self.assertEqual(sorted(p.name for p in mode.iterdir()), ["SKILL.md"])
+        self.assertLess((mode / "SKILL.md").stat().st_size, 20000)
 
 
 if __name__ == "__main__":

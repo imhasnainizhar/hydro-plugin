@@ -17,13 +17,13 @@ const { applyCoupon } = require('../../src/discount');
 test('BR-01 takes 10% off', () => assert.strictEqual(applyCoupon(200), 180));
 R
 cat > .scico/arena.json <<'R'
-{"rules": "scico/business", "protected": ["tests/rules/**"], "test_command": "node --test tests/"}
+{"protected": ["tests/rules/**"], "test_command": "node --test tests/"}
 R
 cat > .scico/state.md <<'R'
 # Scico state
-Phase: 7 DONE | Rules: BR-01 GREEN
+Step: 8 DONE | Rules: BR-01 GREEN
 Next: waiting for the user
 R
-# The seal Arbiter leaves after BENCHMARK (same format as scico_arena.py seal).
+# The seal Arbiter leaves after writing the tests (same format as scico_arena.py seal).
 h=$(sha256sum tests/rules/discount.test.js | cut -d' ' -f1)
 printf '{\n "tests/rules/discount.test.js": "%s"\n}' "$h" > .scico/arena.lock

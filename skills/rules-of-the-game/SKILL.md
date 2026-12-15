@@ -40,11 +40,11 @@ NF-01  Applying a coupon responds in ≤ 300 ms at p95 with 50 concurrent users.
 | `BH` | what a user or caller observes: screens, responses, messages, timings |
 | `NF` | a quality bar with a number or a checkable standard (WCAG 2.2 AA, zero serious axe violations) |
 
-- **Domain words only.** A rule says what a user or caller can see or do. Tables, columns, endpoints, status codes, JSON, libraries and frameworks belong in `scico/implementation/`, never here, and a rule never cites an implementation file or a decision. Test: someone who uses the product can confirm the rule without reading code. `scico_docs.py check` fails on technical words (layout and word list: `technical-writing/references/project-docs.md`). Limits are rules ("10 invites per minute"); the mechanism that enforces them is not.
+- **Domain words only.** A rule says what a user or caller can see or do. Tables, columns, endpoints, status codes, JSON, libraries and frameworks belong in `scico/implementation/`, never here, and a rule never cites an implementation file or a decision. Test: someone who uses the product can confirm the rule without reading code. `scico_docs.py check` fails on technical words (table, column, endpoint, API, SQL, JSON, HTTP, status code, database, schema, middleware, JWT, UUID, library and framework names). A domain word that looks technical (a restaurant "table") goes in `allow` in `.scico/docs.json`; never reword a rule to dodge the check. Limits are rules ("10 invites per minute"); the mechanism that enforces them is not. One area per file; split a file that passes 300 lines.
 - **Testable or it is not a rule.** One rule, one behavior; an "and" usually means two rules.
 - **Fouls are the most valuable rules:** they produce the best tests.
 - **Stable IDs.** Never renumber; retire with `~~BR-05~~ replaced by BR-12`. Numbers carry units and inclusivity.
-- **Status tags** on the line, so `coverage` can read them: `BR-09 ASSUMED 2026-12-13: …`, `OBSERVED: …`, `DEFERRED by <user> 2026-12-13: …`, `NEEDS-REVIEW: …`.
+- **Status tags** on the line, so `coverage` can read them: `BR-09 ASSUMED 2026-12-13: …`, `OBSERVED: …`, `DEFERRED by <user> 2026-12-13: …`, `NEEDS-REVIEW: …`. At the full-suite check: an active or `ASSUMED` rule needs GREEN tests (`ASSUMED` is listed for the user to confirm); `OBSERVED` and `NEEDS-REVIEW` block until confirmed, rewritten or deferred; `DEFERRED` needs no test.
 - One word, one meaning: `glossary.md` is binding. Sections: Rules, Glossary, State diagrams (Mermaid), Assumptions, Open questions.
 
 ## House rules to always settle
@@ -62,7 +62,7 @@ NF-01  Applying a coupon responds in ≤ 300 ms at p95 with 50 concurrent users.
 | "Make it work like app X" | Extract the specific behaviors as rules and confirm each |
 | The user cannot decide | Propose the safest default, mark `ASSUMED`, move on |
 | Existing code, no rules | Write rules from current behavior, mark `OBSERVED`, ask which are intended |
-| Law or regulation involved | `NEEDS-REVIEW`; never invent legal requirements; it blocks the final gate until confirmed or deferred |
-| A rule changes mid-build | Update the row, log it in `recipe-pls`, send it back to Arbiter (`CHALLENGE`) |
+| Law or regulation involved | `NEEDS-REVIEW`; never invent legal requirements |
+| A rule changes mid-build | Update the row, log it in `recipe-pls`; a fresh Arbiter rewrites its tests (`scico-mode`) |
 
-Done when every behavior in scope has a rule, every state machine lists its moves, open questions are answered or explicitly assumed, and Arbiter's `CHALLENGE` has no blocking objection. Next: `data-of-the-game`.
+Done when every behavior in scope has a rule, every state machine lists its moves, open questions are answered or explicitly assumed, and Arbiter's rule check has no blocking objection. Next: `data-of-the-game`.

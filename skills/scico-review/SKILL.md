@@ -10,7 +10,7 @@ A finding without a failure scenario is an opinion. Ship only findings you can m
 
 ## Gather
 
-1. The shared `.scico/review.diff` (fall back to `git diff <base>...HEAD` plus uncommitted work only when it is missing or the brief names files).
+1. The diff your agent file names.
 2. Each changed file in full, and the callers of every changed signature. Bugs live where the change meets unchanged code.
 3. The rules: `CLAUDE.md` or `AGENTS.md` (else `rules/index.md` and its `security`, `errors-and-logging`, `ci-checks` files), lint config, `scico/business/`, and active rows of `.scico/rules.md`.
 
@@ -46,4 +46,4 @@ A finding without a failure scenario is an opinion. Ship only findings you can m
   fix: reject when amount > captured - refunded (BR-04)
 ```
 
-Most severe first, then **Questions** (anything you could not build a scenario for), then **Not checked**. Same bug in many places is one finding listing all locations. A diff over 1,500 lines: review by risk (auth, money, data, concurrency) and say what you skimmed. Skip generated code but review its generator input. Lockfile-only: check major bumps, new packages and install scripts. Unknown intent: state both readings. Never edit. Write the full report to `.scico/reports/review.md` and return the summary the agent file asks for.
+Most severe first, then **Questions** (anything you could not build a scenario for), then **Not checked**. Same bug in many places is one finding listing all locations. A diff over 1,500 lines: review by risk (auth, money, data, concurrency) and say what you skimmed. Skip generated code but review its generator input. Lockfile-only: check major bumps, new packages and install scripts. Unknown intent: state both readings. Never edit. Where the report goes is in your agent file.

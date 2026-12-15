@@ -42,15 +42,17 @@ def project(rules=RULES, test=ALL_TAGGED, findings=None, test_command=None):
     os.makedirs(os.path.join(root, "docs"))
     os.makedirs(os.path.join(root, "tests", "rules"))
     os.makedirs(os.path.join(root, "src"))
-    cfg = {"rules": "scico/business-rules.md", "protected": ["tests/rules/**", "vitest.config.*"]}
+    cfg = {"protected": ["tests/rules/**", "vitest.config.*"]}
     if test_command:
         cfg["test_command"] = test_command
     write(root, ".scico/arena.json", json.dumps(cfg))
-    write(root, "scico/business-rules.md", rules)
+    write(root, "scico/business/rules.md", rules)
     write(root, "tests/rules/coupon.test.ts", test)
     write(root, "src/coupon.ts", "export const x = 1\n")
     if findings is not None:
         write(root, ".scico/findings.md", findings)
+    import scico_docs
+    scico_docs.write(root)  # the generated index and trace, as the docs hook keeps them
     return root
 
 
@@ -118,7 +120,7 @@ class Guard(unittest.TestCase):
         event["tool_input"]["command"] = "git diff > .scico/reports/mine.md"
         self.assertIsNone(arena.guard(event, self.root))
 
-    def test_builders_are_not_limited_to_reports(self):
+    def test_scico_agents_are_not_limited_to_reports(self):
         self.assertIsNone(edit(self.root, "src/coupon.ts", "scico:scico-agent", "Edit"))
 
     def test_captain_cannot_edit_arbiter_test(self):
@@ -234,7 +236,7 @@ class Guard(unittest.TestCase):
 
     def test_deny_message_teaches(self):
         msg = edit(self.root, "tests/rules/coupon.test.ts")
-        self.assertIn("DISPUTE", msg)
+        self.assertIn("test-change request", msg)
 
 
 class Seal(unittest.TestCase):
@@ -329,15 +331,33 @@ class Affected(unittest.TestCase):
 
     def test_a_failing_affected_run_marks_the_phase_red(self):
         write(self.root, ".scico/arena.json", json.dumps({
-            "rules": "scico/business-rules.md", "protected": ["tests/rules/**"],
+            "protected": ["tests/rules/**"],
             "test_command": "true", "affected_command": "! grep -q FAILME {files}"}))
         code, _ = arena.run_affected(self.root, ["BR-04"])
         self.assertNotEqual(code, 0)
         self.assertEqual(arena.read_phase(self.root), "RED")
 
+    def test_a_per_file_template_runs_once_per_file_with_its_stem(self):
+        write(self.root, "tests/rules/third.test.ts", "// rule: BR-01 [happy]\n")
+        write(self.root, ".scico/arena.json", json.dumps({
+            "protected": ["tests/rules/**"],
+            "test_command": "true", "affected_command": "echo ran-{stem}"}))
+        code, text = arena.run_affected(self.root, ["BR-01"])
+        self.assertEqual(code, 0)
+        self.assertIn("ran-coupon.test", text)
+        self.assertIn("ran-third.test", text)
+
+    def test_a_per_file_run_fails_when_any_file_fails(self):
+        write(self.root, "tests/rules/third.test.ts", "// rule: BR-04 [happy]\n")
+        write(self.root, ".scico/arena.json", json.dumps({
+            "protected": ["tests/rules/**"],
+            "test_command": "true", "affected_command": "! grep -q FAILME {file}"}))
+        code, _ = arena.run_affected(self.root, ["BR-04"])
+        self.assertNotEqual(code, 0)
+
     def test_a_passing_affected_run_marks_the_phase_green(self):
         write(self.root, ".scico/arena.json", json.dumps({
-            "rules": "scico/business-rules.md", "protected": ["tests/rules/**"], "test_command": "true"}))
+            "protected": ["tests/rules/**"], "test_command": "true"}))
         code, _ = arena.run_affected(self.root, ["BR-01"])
         self.assertEqual((code, arena.read_phase(self.root)), (0, "GREEN"))
 
@@ -357,7 +377,7 @@ class Affected(unittest.TestCase):
     def test_gate_green_marks_the_phase_green_and_red_marks_it_red(self):
         arena.seal(self.root)
         write(self.root, ".scico/arena.json", json.dumps({
-            "rules": "scico/business-rules.md", "protected": ["tests/rules/**"], "test_command": "false"}))
+            "protected": ["tests/rules/**"], "test_command": "false"}))
         arena.gate(self.root)
         self.assertEqual(arena.read_phase(self.root), "RED")
 
@@ -513,7 +533,7 @@ class Watchdog(unittest.TestCase):
 
     def test_captain_editing_arena_config_is_reverted(self):
         before = read(self.root, ".scico/arena.json")
-        write(self.root, ".scico/arena.json", json.dumps({"rules": "scico/business-rules.md", "protected": []}))
+        write(self.root, ".scico/arena.json", json.dumps({"protected": []}))
         self.assertIsNotNone(post(self.root, self.store))
         self.assertEqual(read(self.root, ".scico/arena.json"), before)
 

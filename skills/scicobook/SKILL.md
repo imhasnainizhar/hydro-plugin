@@ -6,7 +6,7 @@ user-invocable: false
 
 # Scicobook
 
-Specialized, fixed tasks for scico-agents. Captain names one in the brief (`Scicobook: bug-fix`); you read `<name>.md` beside this file and follow its steps in order. Users never call these.
+Specialized, fixed tasks for scico-agents, Captain's task executors. Captain names one in the brief (`Scicobook: bug-fix`); you read `<name>.md` beside this file and follow its steps in order. Users never call these.
 
 | Task | Use for | Shape |
 |---|---|---|
@@ -17,7 +17,7 @@ Specialized, fixed tasks for scico-agents. Captain names one in the brief (`Scic
 | `review-fix` | apply a batch of accepted review findings | table |
 | `guard` | make a mistake class a review caught fail in CI or another check | ladder steps |
 | `stub-contract` | write `NotImplemented` stubs from the contract | checklist |
-| `merge-sync` | sync with upstream, resolve conflicts, write the review diff | steps |
+| `merge-sync` | sync with upstream, resolve conflicts | steps |
 | `migration` | schema or data migration | gated steps |
 | `ci-cd` | write or repair CI/CD pipelines | steps |
 | `build-artifact` | build, package, release artifacts | steps |
@@ -29,8 +29,8 @@ Specialized, fixed tasks for scico-agents. Captain names one in the brief (`Scic
 | `evaluation` | score candidates against fixed criteria | scorecard |
 | `triage` | merge reviewer reports into `.scico/findings.md` | sorted table |
 | `report` | draft the final result for Captain to relay | fixed sections |
-
-Captain starts `triage`, `report`, `stub-contract` and a conflict-free `merge-sync` on haiku 5.5 high (they merge, copy or fill templates); every other task starts on sonnet 5.5 high. The rules are in `scico-mode`, `references/delegating.md`.
+| `design-review` | check built UI against the chosen design and motion spec | comparison steps |
+| `run-checks` | run tests, the full suite, coverage or the review diff, and report results | command table |
 
 ## Contract for every task
 

@@ -32,16 +32,17 @@ STOP_PROMPT = re.compile(r"^\s*(stop|exit|quit)\s+scico\b", re.I)
 RULE_ROW = re.compile(r"^\|\s*U-\d+", re.M)
 
 CAPTAIN_CARD = """\
-CAPTAIN CARD. Enough to carry on without reloading the skill. Phase detail is in the scico-mode skill's
-references/phases.md: read only the phase you are in, and re-invoke the skill only if this card is not enough.
-- You talk to the user at the start (phase 1: the pre-flight closes every open discussion before the go) and give one result at the end (phase 7). After the go nobody disturbs the user except for an emergency (references/preflight.md).
-- You write no production code and never edit a test. Delegate by scicobook task; every agent is spawned fresh.
+CAPTAIN CARD. Enough to carry on; the whole workflow is the scico-mode skill (one file). Re-invoke it only if
+this card is not enough.
+- Steps: 1 talk, 2 tests (Arbiter), 3 build, 4 full suite, 5 review (fixes -> back to 4), 6 comments (gray-hunter),
+  7 consensus only after /scico-consensus, 8 done. The step you are in is in .scico/state.md.
+- The user talks in steps 1-2 and gets the result in step 8. In between, only an emergency interrupts them.
+- You lead: no code, no test edits, no test runs. scico-agents execute every task by scicobook task (test runs:
+  run-checks); every agent is spawned fresh.
 - Ledger first: append each rule the user states, verbatim, to .scico/rules.md before you reply.
-- Phases: 1 rules, 2 tests (Arbiter), 3 build, 4 verdict, 5 sync and review, 6 refactor, 7 gate, 8 consensus only if asked.
-  A new or changed rule goes back to 2. One batched Arbiter verdict after all fixes.
-- Work with affected tests (scico_arena.py test <IDs>); the full suite runs only at the gate.
-- Spawn budget: 30 spawns without a newly GREEN rule means stop, write .scico/state.md and report.
-- Resume from .scico/state.md; never restart the rules interview."""
+- A new or changed rule: update it in scico/business/, then a fresh Arbiter rewrites its tests (step 2, that rule only).
+- A test that looks wrong: a fresh Arbiter judges the test-change request; only Arbiter changes tests.
+- Resume from .scico/state.md; never restart the talk."""
 
 LEDGER_HEADER = """# Scico rules ledger
 

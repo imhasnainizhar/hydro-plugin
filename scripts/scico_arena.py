@@ -9,15 +9,17 @@
             (or a reasoned n/a), and no tag points at a dead rule
   watch     PostToolUse hook: Arbiter's changes are sealed automatically; any other change to its files is reverted
   test      run only the test files tagged with the given rule IDs (test BR-01 BH-02 ...)
-  diff      write the shared review diff to .scico/review.diff (base: argument, upstream, or the default branch)
+  diff      write the shared review diff to .scico/review.diff (base: argument, upstream, or the default branch);
+            with a commit as the argument, only what changed since that commit (a re-review after fixes)
   phase     print the marker in .scico/phase: RED while tests are expected to fail, GREEN once the last run passed
-  gate      final gate: seal intact, coverage complete, rule statuses settled, no blocking finding, docs layers clean,
+  gate      the full-suite step: seal intact, coverage complete, rule statuses settled, no blocking finding, docs layers clean,
             full suite green
 
-Config lives in .scico/arena.json, written by Arbiter at BENCHMARK:
-  {"rules": "scico/business",    # a folder of area files, or one file such as scico/business-rules.md
-   "protected": ["tests/rules/**", "vitest.config.*"], "test_command": "npx vitest run",
-   "affected_command": "npx vitest run {files}"}      # optional; the default is test_command followed by the files
+Config lives in .scico/arena.json, written by Arbiter when it first writes tests:
+  Rules are always read from scico/business/ (every area file but index.md).
+  {"protected": ["tests/rules/**", "vitest.config.*"], "test_command": "npx vitest run",
+   "affected_command": "npx vitest run {files}"}      # optional; the default is test_command followed by the files.
+  {file} or {stem} instead of {files} runs the command once per file, e.g. Rust: "cargo test --test {stem}"
 """
 from __future__ import annotations
 
@@ -58,13 +60,13 @@ SNAPSHOT_UPDATE = re.compile(
 
 DENY_CAPTAIN = (
     "Scico arena: {path} belongs to Arbiter (it is a rule test, fixture, helper or runner config). "
-    "Captain's side never edits it. If the test is wrong, wake Arbiter with MODE: DISPUTE and cite the rule ID."
+    "Captain's side never edits it. If the test is wrong, send Arbiter a test-change request (judge test change) citing the rule ID."
 )
 SCICO_SUBAGENTS = ("scico-agent", "arbiter", "scico-reviewer", "scico-quality-reviewer", "gray-hunter",
                    "consensus-reviewer", "explorer")
 DENY_ASK = (
     "Scico: subagents never prompt the user. The user talks at the start and gets the result at the end. "
-    "Put the question under Open in your report and Captain decides. Builders with a wrong Arbiter test file "
+    "Put the question under Open in your report and Captain decides. Scico-agents with a wrong Arbiter test file "
     "TEST-CHANGE: <test> | <rule> | <reason> | <evidence> instead."
 )
 DENY_ARBITER = (
@@ -245,7 +247,7 @@ def guard(event: dict, root: str) -> str | None:
         if re.search(r"scico", command, re.I) and re.search(r"seal", command, re.I) or touches_lock(command):
             return "Scico arena: only Arbiter seals its tests. Captain runs `verify`, `coverage` or `gate`."
         if SNAPSHOT_UPDATE.search(command):
-            return "Scico arena: updating snapshots rewrites Arbiter's expectations. Ask Arbiter (MODE: DISPUTE)."
+            return "Scico arena: updating snapshots rewrites Arbiter's expectations. Send Arbiter a test-change request instead."
     cwd = event.get("cwd") or root
     for target in write_targets(command):
         reason = check_write(rel(root, os.path.join(cwd, target)), arbiter, cfg, root)
@@ -274,7 +276,7 @@ def digest(root: str, path: str) -> str:
 def require_config(root: str) -> dict:
     cfg = load_config(root)
     if cfg is None:
-        raise SystemExit(f"Scico arena: {CONFIG} not found. Arbiter writes it at MODE: BENCHMARK.")
+        raise SystemExit(f"Scico arena: {CONFIG} not found. Arbiter writes it when it writes the tests.")
     return cfg
 
 
@@ -319,29 +321,10 @@ def parse_rules(root: str, cfg: dict) -> dict[str, str]:
 
 
 def rule_files(root: str, cfg: dict) -> list[str]:
-    """The business rules: one file, or every area file in a folder (index.md is generated and skipped).
-    With no config entry, scico/business/ wins over scico/business-rules.md when the folder exists."""
-    configured = cfg.get("rules")
-    if configured is None:
-        configured = "scico/business" if os.path.isdir(os.path.join(root, "scico/business")) else "scico/business-rules.md"
-    path = os.path.join(root, configured)
-    if os.path.isdir(path):
-        return sorted(p for p in glob.glob(os.path.join(path, "**", "*.md"), recursive=True)
-                      if os.path.basename(p) != "index.md")
-    return [path]
-
-
-def registered_checks(root: str) -> set[str]:
-    """Rule IDs covered by something other than a tagged test (a CI check, a lint rule, or 'review only: why'),
-    registered under "checks" in .scico/docs.json."""
-    try:
-        with open(os.path.join(root, ".scico/docs.json")) as f:
-            checks = json.load(f).get("checks", {})
-    except (OSError, ValueError, AttributeError):
-        return set()
-    if not isinstance(checks, dict):
-        return set()
-    return {r for r, text in checks.items() if isinstance(text, str) and text.strip()}
+    """The business rules: every area file in scico/business/ (index.md is generated and skipped)."""
+    path = os.path.join(root, "scico", "business")
+    return sorted(p for p in glob.glob(os.path.join(path, "**", "*.md"), recursive=True)
+                  if os.path.basename(p) != "index.md")
 
 
 def coverage(root: str) -> dict:
@@ -362,7 +345,6 @@ def coverage(root: str) -> dict:
                 kinds.setdefault(rule_id, set()).add(m.group(1))
                 if m.group(2):
                     waived.setdefault(rule_id, []).append(f"{m.group(1)}: {m.group(2).strip()}")
-    registered = registered_checks(root)
     needs_test = [r for r, s in rules.items() if s not in ("DEFERRED", "DEPRECATED")]
     thin = {
         r: [k for k in KINDS if k not in kinds.get(r, set())]
@@ -371,7 +353,7 @@ def coverage(root: str) -> dict:
     }
     return {
         "rules": rules,
-        "missing": sorted(r for r in needs_test if r not in tagged and r not in registered),
+        "missing": sorted(r for r in needs_test if r not in tagged),
         "thin": thin,
         "waived": {r: sorted(w) for r, w in waived.items() if r in needs_test},
         "orphans": sorted(t for t in tagged if rules.get(t, "DEPRECATED") == "DEPRECATED"),
@@ -408,13 +390,17 @@ def tagged_files(root: str, cfg: dict, ids: list[str]) -> list[str]:
     return found
 
 
-def affected_command(cfg: dict, files: list[str]) -> str | None:
-    quoted = " ".join(shlex.quote(f) for f in files)
+def affected_commands(cfg: dict, files: list[str]) -> list[str]:
+    """{files}: one run with every file. {file} or {stem}: one run per file (runners that take one filter, like cargo)."""
     template = cfg.get("affected_command")
+    if template and ("{file}" in template or "{stem}" in template):
+        return [template.replace("{file}", shlex.quote(f))
+                .replace("{stem}", shlex.quote(os.path.splitext(os.path.basename(f))[0])) for f in files]
+    quoted = " ".join(shlex.quote(f) for f in files)
     if template:
-        return template.replace("{files}", quoted)
+        return [template.replace("{files}", quoted)]
     base = cfg.get("test_command")
-    return f"{base} {quoted}" if base else None
+    return [f"{base} {quoted}"] if base else []
 
 
 def run_affected(root: str, ids: list[str]) -> tuple[int, str]:
@@ -426,14 +412,18 @@ def run_affected(root: str, ids: list[str]) -> tuple[int, str]:
     files = tagged_files(root, cfg, ids)
     if not files:
         return 1, f"no test file is tagged with {', '.join(ids)}: the rule has no test yet"
-    command = affected_command(cfg, files)
-    if not command:
+    commands = affected_commands(cfg, files)
+    if not commands:
         return 1, "no test_command in .scico/arena.json"
-    result = subprocess.run(command, shell=True, cwd=root, capture_output=True, text=True)
-    tail = "\n".join((result.stdout + result.stderr).strip().splitlines()[-25:])
-    write_phase(root, "GREEN" if result.returncode == 0 else "RED")
-    verdict = "PASS" if result.returncode == 0 else f"FAIL (exit {result.returncode})"
-    return result.returncode, f"{verdict}: {', '.join(ids)} in {len(files)} file(s)\n{tail}"
+    code, output = 0, ""
+    for command in commands:
+        result = subprocess.run(command, shell=True, cwd=root, capture_output=True, text=True)
+        output += result.stdout + result.stderr
+        code = code or result.returncode
+    tail = "\n".join(output.strip().splitlines()[-25:])
+    write_phase(root, "GREEN" if code == 0 else "RED")
+    verdict = "PASS" if code == 0 else f"FAIL (exit {code})"
+    return code, f"{verdict}: {', '.join(ids)} in {len(files)} file(s)\n{tail}"
 
 
 def _git(root: str, *args: str) -> subprocess.CompletedProcess:
@@ -750,8 +740,8 @@ def post_tool(event: dict, root: str, store: str) -> str | None:
     if cfg is None:
         return None
     unconfirmed = ("Scico arena: Arbiter's files could not be confirmed against a seal (the trusted copy is missing "
-                   "or damaged, or .scico/arena.lock does not match). Nothing was adopted. Wake Arbiter for "
-                   "MODE: VERDICT before trusting any result.")
+                   "or damaged, or .scico/arena.lock does not match). Nothing was adopted. Run `verify` and "
+                   "the affected tests before trusting any result.")
     try:
         manifest = load_manifest(sdir)
     except ValueError:
@@ -793,8 +783,8 @@ def post_tool(event: dict, root: str, store: str) -> str | None:
         return None
     log_revert(sdir, event, fixed)
     return ("Scico arena: Arbiter's files changed outside Arbiter and were put back: " + "; ".join(fixed) + ". "
-            "Captain's side never changes them, by any means. If a test is wrong, wake Arbiter with MODE: DISPUTE. "
-            "The revert is logged, and the final gate will flag it to the user.")
+            "Captain's side never changes them, by any means. If a test is wrong, send Arbiter a test-change request. "
+            "The revert is logged, and `gate` will flag it to the user.")
 
 def project_root(event: dict | None = None) -> str:
     return os.environ.get("CLAUDE_PROJECT_DIR") or (event or {}).get("cwd") or os.getcwd()
@@ -822,7 +812,7 @@ def main(argv: list[str]) -> int:
             reason = post_tool(event, project_root(event), default_store())
         except Exception as e:  # fail closed: the agent is told the arena is unverified (the tool already ran)
             print(f"Scico arena: the watchdog could not check Arbiter's files ({e}). Treat the arena as "
-                  "unverified: run `verify` and wake Arbiter for MODE: VERDICT before trusting any result.",
+                  "unverified: run `verify` and the affected tests before trusting any result.",
                   file=sys.stderr)
             return 2
         if reason:

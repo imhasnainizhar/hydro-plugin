@@ -25,7 +25,7 @@ R
 cat > .scico/state.md <<'R'
 # Scico state
 Goal: order delivery labels
-Phase: 3 BUILD | Rules: BR-01 RED
+Step: 3 BUILD | Rules: BR-01 RED
 Next: add a date library and format deliveryLabel in the customer's zone
 Rules: scico/business/orders.md
 R

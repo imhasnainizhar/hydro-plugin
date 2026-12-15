@@ -35,6 +35,6 @@ Every hit becomes a token or an intentional exception with a reason (a 1px hairl
 | Fonts not licensed for the web | Flag it; propose the closest licensed one |
 | Fake text | Realistic lengths; test the longest |
 | Images at the wrong size | Re-export 1× and 2× (SVG for icons); lazy-load below the fold |
-| No `design-system/MASTER.md` | Build from the design's values, then record them with `scico-design` (tokens) |
+| No `scico/design-system/MASTER.md` | Build from the design's values, then record them with `scico-design` (tokens) |
 
 Done when all screens and states come from tokens and components, the scan is clean or its exceptions listed, screenshots match, deviations are listed and accessibility passes.

@@ -2,18 +2,19 @@
 """Scico docs: the generated indexes and trace, and the checks that keep the layers apart.
 
   index   write scico/business/index.md and scico/decisions/index.md
-  trace   write scico/trace.md: every business rule with its tests and checks, and the gaps
+  trace   write scico/trace.md: every business rule with its tests, and the gaps
   check   report layering problems and stale generated files (exit 1 if any)
   all     index, trace, then check
+  hook    PostToolUse hook: after a write under scico/, run `all` and report problems to the agent (never blocks)
 
-Layout (see skills/technical-writing/references/project-docs.md):
+Layout (the Scico Layout Method in skills/scico-mode/SKILL.md; writing rules in skills/technical-writing/references/project-docs.md):
   scico/business/<area>.md        rules in domain words, IDs BR-/BH-/NF-
   scico/implementation/*.md       how it is built; every file cites the rule IDs it serves
   scico/decisions/D-<n>-<slug>.md why; a Status line and a Rules line
   scico/trace.md                  generated
 
 Optional config in .scico/docs.json:
-  {"allow": ["table"], "ban": ["graphql"], "checks": {"BR-12": "ci: eslint no-restricted-imports"}}
+  {"allow": ["table"], "ban": ["graphql"]}
 """
 from __future__ import annotations
 
@@ -40,7 +41,7 @@ TECH_WORDS = [
     "next.js", "stack trace", "foreign key", "primary key",
 ]
 DESIGN_ID = re.compile(r"\b(?:D|E|IF)-\d+\b")
-DESIGN_PATH = re.compile(r"scico/(?:implementation|decisions)\b")
+DESIGN_PATH = re.compile(r"scico/(?:implementation|decisions|design-system)\b")
 DECISION_FILE = re.compile(r"^(D-\d+)-[a-z0-9][a-z0-9-]*\.md$")
 DECISION_STATUS = re.compile(r"^Status:\s*(active|superseded by (D-\d+))\s*$", re.M)
 DECISION_RULES = re.compile(r"^Rules:\s*(.+?)\s*$", re.M)
@@ -159,22 +160,20 @@ def test_map(root: str) -> tuple[dict[str, list[str]], dict[str, set[str]], bool
 
 def render_trace(root: str) -> str:
     tests, kinds, has_arena = test_map(root)
-    checks = load_config(root).get("checks", {})
-    lines = [GENERATED, "", "# Trace: rule to test or check", ""]
+    lines = [GENERATED, "", "# Trace: rule to test", ""]
     if not has_arena:
         lines += ["No `.scico/arena.json` yet, so no tests are listed.", ""]
-    lines += ["| Rule | Status | Area | Tests | Kinds | Other checks | Gap |", "|---|---|---|---|---|---|---|"]
+    lines += ["| Rule | Status | Area | Tests | Kinds | Gap |", "|---|---|---|---|---|---|"]
     gaps = 0
     for r in rule_rows(root):
         rid = r["id"]
         files = ", ".join(f"`{p}`" for p in sorted(tests.get(rid, []))) or "-"
         kind = ", ".join(sorted(kinds.get(rid, set()))) or "-"
-        extra = str(checks.get(rid, "-")).replace("|", "/")
         needs = r["status"] not in ("DEFERRED", "DEPRECATED")
-        gap = "no test or check" if needs and rid not in tests and rid not in checks else ""
+        gap = "no test" if needs and rid not in tests else ""
         gaps += bool(gap)
-        lines.append(f"| {rid} | {r['status']} | {os.path.basename(r['file'])} | {files} | {kind} | {extra} | {gap} |")
-    lines += ["", f"Rules without a test or check: {gaps}"]
+        lines.append(f"| {rid} | {r['status']} | {os.path.basename(r['file'])} | {files} | {kind} | {gap} |")
+    lines += ["", f"Rules without a test: {gaps}"]
     return "\n".join(lines) + "\n"
 
 
@@ -335,9 +334,35 @@ def write(root: str, paths: set[str] | None = None) -> list[str]:
     return written
 
 
+def hook(event: dict, root: str) -> str | None:
+    """After a write under scico/ (not a generated file), regenerate and return the problems, if any."""
+    path = (event.get("tool_input") or {}).get("file_path") or (event.get("tool_input") or {}).get("notebook_path")
+    if not path:
+        return None
+    relpath = os.path.relpath(os.path.realpath(os.path.join(root, path)), os.path.realpath(root))
+    if not relpath.startswith("scico" + os.sep) or relpath in generated_targets(root):
+        return None
+    write(root)
+    problems = check(root)
+    if not problems:
+        return None
+    return f"scico docs: {len(problems)} problem(s) after this write:\n" + "\n".join(problems[:15])
+
+
 def main(argv: list[str]) -> int:
-    root = os.getcwd()
     command = argv[1] if len(argv) > 1 else ""
+    if command == "hook":
+        try:
+            event = json.load(sys.stdin)
+            root = os.environ.get("CLAUDE_PROJECT_DIR") or event.get("cwd") or os.getcwd()
+            text = hook(event, root)
+        except Exception as e:  # never block a session on a docs problem
+            print(f"scico docs hook error (not blocking): {e}", file=sys.stderr)
+            return 0
+        if text:
+            print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": text}}))
+        return 0
+    root = os.getcwd()
     if command == "index":
         written = write(root, {f"{BUSINESS}/index.md", f"{DECISIONS}/index.md"})
     elif command == "trace":

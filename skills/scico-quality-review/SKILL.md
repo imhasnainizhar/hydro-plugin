@@ -6,9 +6,9 @@ user-invocable: false
 
 # Scico quality review
 
-Not "does it work" (that is `scico-review`) but "will the next person change this safely and fast?" Every complaint carries a cure: the simpler shape, never just the smell. Split along real seams, not at a line number. The best fix often deletes code. Judge by the project's own conventions first (`CLAUDE.md`, `AGENTS.md`, or `rules/style.md` and `rules/architecture.md`); a project rule beats the thresholds below. The user may skip this review; it runs after the correctness findings are fixed.
+Not "does it work" (that is `scico-review`) but "will the next person change this safely and fast?" Every complaint carries a cure: the simpler shape, never just the smell. Split along real seams, not at a line number. The best fix often deletes code. Judge by the project's own conventions first (`CLAUDE.md`, `AGENTS.md`, or `rules/style.md` and `rules/architecture.md`); a project rule beats the thresholds below. The user may skip this review.
 
-**Input:** the shared `.scico/review.diff` (never build your own unless it is missing); judge the files it touches in full.
+**Input:** the diff your agent file names; judge the files it touches in full.
 
 ## Smell, then cure
 
@@ -37,7 +37,7 @@ Not "does it work" (that is `scico-review`) but "will the next person change thi
 
 ## Output
 
-Per finding: `[severity] file:line — problem → simpler shape (est. lines removed/added)`, grouped by check. Write the full report to `.scico/reports/quality.md`; return the summary the agent file asks for.
+Per finding: `[severity] file:line — problem → simpler shape (est. lines removed/added)`, grouped by check. Where the report goes is in your agent file.
 
 | Severity | Means |
 |---|---|
@@ -46,4 +46,4 @@ Per finding: `[severity] file:line — problem → simpler shape (est. lines rem
 | `minor` | local friction: naming, a needless wrapper |
 | `nit` | taste; at most 3 |
 
-Only `blocker` holds the Scico final gate: use it sparingly and say why the next change would break. End with the **Top 3** to fix first and what was not reviewed. Never edit.
+Only `blocker` blocks `scico_arena.py gate`: use it sparingly and say why the next change would break. End with the **Top 3** to fix first and what was not reviewed. Never edit.

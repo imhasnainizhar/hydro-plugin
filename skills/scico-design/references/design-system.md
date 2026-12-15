@@ -12,13 +12,7 @@ One source of truth for how the product looks and moves. `scico-design` and `sci
 
 ## Files
 
-```
-design-system/
-  MASTER.md              the system: profile, dials, tokens, motion language, rules
-  pages/<page>.md        overrides for one page or area (only the differences)
-  tokens.css | tokens.json   generated export (CSS variables or DTCG JSON)
-  components/<name>.md   component specs (optional, for shared components)
-```
+The design system lives in `scico/design-system/`: `MASTER.md`, `pages/<page>.md`, `components/<name>.md` and the token export. The folder is part of the Scico Layout Method (`scico-mode`).
 
 ## MASTER.md shape
 
