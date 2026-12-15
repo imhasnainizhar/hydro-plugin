@@ -5,14 +5,15 @@
             no Scico subagent ever prompts the user
   seal      Arbiter records hashes of its files in .scico/arena.lock
   verify    any Arbiter file changed since the last seal is reported
-  coverage  every active BR/BH/NF rule has a tagged test, every BR has happy, boundary and forbidden tests
-            (or a reasoned n/a), no rule has more than 3 tagged tests, and no tag points at a dead rule
+  coverage  every active BR/BH/NF rule has a test that names the bug it catches (`catches: <the bug>`) or a
+            `verify:` check with its reason; a tag that names no bug fails; no tag points at a dead rule.
+            There is no minimum or maximum number of tests: a test exists because a bug could happen
   watch     PostToolUse hook: Arbiter's changes are sealed automatically; any other change to its files is reverted
   test      run only the test files tagged with the given rule IDs (test BR-01 BH-02 ...)
   diff      write the shared review diff to .scico/review.diff (base: argument, upstream, or the default branch);
             with a commit as the argument, only what changed since that commit (a re-review after fixes)
   phase     print the marker in .scico/phase: RED while tests are expected to fail, GREEN once the last run passed
-  gate      the full-suite step: seal intact, coverage complete (and within budget), a test_command that keeps the runner's cache, rule statuses settled, no blocking finding, docs layers clean,
+  gate      the full-suite step: seal intact, coverage complete, a test_command that keeps the runner's cache, rule statuses settled, no blocking finding, docs layers clean,
             full suite green
 
 Config lives in .scico/arena.json, written by Arbiter when it first writes tests:
@@ -48,11 +49,11 @@ ALWAYS_ARBITER = (CONFIG, LOCK, NOTES)
 WRITE_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
 
 RULE_LINE = re.compile(r"^\s*(~~)?((?:BR|BH|NF)-\d+)(?!\d)(~~)?(.*)$")
-TEST_TAG = re.compile(r"\b(?:rule|behavior|nfr)\s*:\s*((?:BR|BH|NF)-\d+)")
-KIND_TAG = re.compile(r"\brule\s*:\s*(BR-\d+)(?!\d)\s*\[([^\]]*)\]")
-KIND_ITEM = re.compile(r"(happy|boundary|forbidden)(?:\s+n/a\s*:\s*(\S.*))?")
-KINDS = ("happy", "boundary", "forbidden")
-MAX_TESTS_PER_RULE = 3
+TAG = re.compile(r"\b(?:rule|behavior|nfr)\s*:\s*((?:BR|BH|NF)-\d+)(?!\d)")
+CATCHES = re.compile(r"\bcatches\s*:\s*(\S.*)")
+VERIFY = re.compile(r"\bverify\s*:\s*(\S.*)")
+BUG = re.compile(r"\bbug\s*:\s*([\w.-]+)")
+MIN_CATCH_WORDS = 3
 CACHE_BUSTERS = re.compile(r"(?<![\w-])--(?:force|no-cache|no-cached|runInBand|forceExit)\b|\bNX_SKIP_NX_CACHE\b|\bTURBO_FORCE\b")
 BLOCKING = {"critical", "bug", "blocker"}
 SNAPSHOT_UPDATE = re.compile(
@@ -329,40 +330,51 @@ def rule_files(root: str, cfg: dict) -> list[str]:
                   if os.path.basename(p) != "index.md")
 
 
+def tags(text: str) -> list[dict]:
+    """Every rule tag in a test file: {rule, line, catches, verify, bug}. A tag line reads
+    `// rule: BR-04 catches: a refund above the captured amount is accepted` (add `bug: F-12` for a regression test),
+    or `// rule: BR-05 verify: <how it is checked, and why no test>`. A catch needs at least 3 words."""
+    found = []
+    for number, line in enumerate(text.splitlines(), 1):
+        matches = list(TAG.finditer(line))
+        for i, m in enumerate(matches):
+            end = matches[i + 1].start() if i + 1 < len(matches) else len(line)
+            rest = line[m.end():end]
+            catches, verify, bug = CATCHES.search(rest), VERIFY.search(rest), BUG.search(rest)
+            clean = lambda x: x.group(1).strip().rstrip("*/").strip() if x else ""
+            catch_text = clean(catches)
+            found.append({
+                "rule": m.group(1), "line": number,
+                "catches": catch_text if len(catch_text.split()) >= MIN_CATCH_WORDS else "",
+                "verify": clean(verify), "bug": bug.group(1) if bug else "",
+            })
+    return found
+
+
 def coverage(root: str) -> dict:
     cfg = require_config(root)
     rules = parse_rules(root, cfg)
+    catching: set[str] = set()
     tagged: set[str] = set()
-    counts: dict[str, int] = {}
-    kinds: dict[str, set[str]] = {}
-    waived: dict[str, list[str]] = {}
+    verified: dict[str, list[str]] = {}
+    unnamed: list[str] = []
     for path in protected_files(root, cfg):
         with open(os.path.join(root, path), errors="replace") as f:
             text = f.read()
-        found = TEST_TAG.findall(text)
-        tagged.update(found)
-        for rule_id in found:
-            counts[rule_id] = counts.get(rule_id, 0) + 1
-        for rule_id, items in KIND_TAG.findall(text):
-            for item in items.split(","):
-                m = KIND_ITEM.fullmatch(item.strip())
-                if not m:
-                    continue
-                kinds.setdefault(rule_id, set()).add(m.group(1))
-                if m.group(2):
-                    waived.setdefault(rule_id, []).append(f"{m.group(1)}: {m.group(2).strip()}")
+        for t in tags(text):
+            tagged.add(t["rule"])
+            if t["catches"]:
+                catching.add(t["rule"])
+            elif t["verify"]:
+                verified.setdefault(t["rule"], []).append(t["verify"])
+            else:
+                unnamed.append(f"{path}:{t['line']} {t['rule']}")
     needs_test = [r for r, s in rules.items() if s not in ("DEFERRED", "DEPRECATED")]
-    thin = {
-        r: [k for k in KINDS if k not in kinds.get(r, set())]
-        for r in needs_test
-        if r.startswith("BR-") and r in tagged and not set(KINDS) <= kinds.get(r, set())
-    }
     return {
         "rules": rules,
-        "missing": sorted(r for r in needs_test if r not in tagged),
-        "thin": thin,
-        "fat": {r: n for r, n in sorted(counts.items()) if n > MAX_TESTS_PER_RULE and r in rules},
-        "waived": {r: sorted(w) for r, w in waived.items() if r in needs_test},
+        "missing": sorted(r for r in needs_test if r not in catching and r not in verified),
+        "unnamed": unnamed,
+        "verified": {r: sorted(v) for r, v in verified.items() if r in needs_test},
         "orphans": sorted(t for t in tagged if rules.get(t, "DEPRECATED") == "DEPRECATED"),
         "assumed": sorted(r for r, s in rules.items() if s == "ASSUMED"),
         "unsettled": sorted(r for r, s in rules.items() if s in ("OBSERVED", "NEEDS-REVIEW")),
@@ -392,7 +404,7 @@ def tagged_files(root: str, cfg: dict, ids: list[str]) -> list[str]:
     found = []
     for path in protected_files(root, cfg):
         with open(os.path.join(root, path), errors="replace") as f:
-            if wanted & set(TEST_TAG.findall(f.read())):
+            if wanted & {t["rule"] for t in tags(f.read()) if t["catches"]}:
                 found.append(path)
     return found
 
@@ -515,12 +527,10 @@ def gate(root: str, run_tests: bool = True) -> list[str]:
     failures = verify(root)
     report = coverage(root)
     failures += [f"MISSING test for {r}" for r in report["missing"]]
-    failures += [f"{r} has no {', '.join(k)} test (tag it, or mark the kind n/a with a reason)"
-                 for r, k in sorted(report["thin"].items())]
+    failures += [f"{where}: a test tagged {rule} must say which bug it catches (`catches: <the bug>`, 3 words or more) "
+                 "or give a `verify:` check; if it catches no bug, delete it"
+                 for where, rule in (u.rsplit(" ", 1) for u in report["unnamed"])]
     failures += [f"test tagged with dead rule {r}" for r in report["orphans"]]
-    failures += [f"{r} is tagged on {n} tests (the most a rule gets is {MAX_TESTS_PER_RULE}): fold variants into one "
-                 "table-driven test and drop what no other test makes redundant, or report the rule as two"
-                 for r, n in report["fat"].items()]
     command = cfg.get("test_command") or ""
     if CACHE_BUSTERS.search(command):
         failures.append(f"test_command defeats the runner's cache ({CACHE_BUSTERS.search(command).group(0)}): ask "
@@ -857,11 +867,11 @@ def main(argv: list[str]) -> int:
         print(f"rules: {len(r['rules'])} | missing: {', '.join(r['missing']) or '-'} | "
               f"orphan tags: {', '.join(r['orphans']) or '-'} | ASSUMED (confirm): {', '.join(r['assumed']) or '-'} | "
               f"unsettled: {', '.join(r['unsettled']) or '-'}")
-        for rule_id, missing_kinds in sorted(r["thin"].items()):
-            print(f"THIN {rule_id}: no {', '.join(missing_kinds)} test")
-        for rule_id, reasons in sorted(r["waived"].items()):
-            print(f"n/a  {rule_id}: {'; '.join(reasons)}")
-        return 1 if r["missing"] or r["orphans"] or r["thin"] else 0
+        for tag in r["unnamed"]:
+            print(f"UNNAMED {tag}: no `catches:` bug")
+        for rule_id, reasons in sorted(r["verified"].items()):
+            print(f"verify {rule_id}: {'; '.join(reasons)}")
+        return 1 if r["missing"] or r["orphans"] or r["unnamed"] else 0
     if command == "test":
         code, text = run_affected(root, argv[2:])
         print(text)
@@ -884,10 +894,10 @@ def main(argv: list[str]) -> int:
                   "for /scico-consensus; commit everything and rerun it")
         if assumed:
             print(f"⚑ ASSUMED rules for the user to confirm: {', '.join(assumed)}")
-        waived = coverage(root)["waived"]
-        if waived:
-            print("⚑ edge kinds marked n/a, for the user to agree with: "
-                  + "; ".join(f"{r} {', '.join(w)}" for r, w in sorted(waived.items())))
+        verified = coverage(root)["verified"]
+        if verified:
+            print("⚑ rules checked by a verify step instead of a test, for the user to agree with: "
+                  + "; ".join(f"{r} ({', '.join(w)})" for r, w in sorted(verified.items())))
         seals = human_seal_count(root)
         if seals:
             print(f"⚑ {seals} human seal(s) accepted Arbiter's files as they were; confirm each was you")

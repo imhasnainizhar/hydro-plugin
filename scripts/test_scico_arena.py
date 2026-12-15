@@ -19,16 +19,12 @@ BR-05  ASSUMED 2026-12-13: coupon codes are case-insensitive.
 BR-06  DEFERRED by user 2026-12-13: stacking coupons.
 """
 
-ALL_TAGGED = """// rule: BR-01 [happy]
-// rule: BR-01 [boundary, forbidden]
-// rule: BR-02 [happy]
-// rule: BR-02 [boundary]
-// rule: BR-02 [forbidden]
-// rule: BR-04 [happy, boundary, forbidden]
-// behavior: BH-01
-// nfr: NF-01
-// rule: BR-05 [happy, forbidden]
-// rule: BR-05 [boundary n/a: case folding has no limit]
+ALL_TAGGED = """// rule: BR-01 catches: a coupon applied twice in one order
+// rule: BR-02 catches: an expired coupon accepted on its last day
+// rule: BR-04 catches: a discount larger than the subtotal
+// behavior: BH-01 catches: the expired message never shown
+// nfr: NF-01 catches: coupon lookup slower than 300 ms
+// rule: BR-05 catches: a lowercase code rejected as unknown
 """
 
 
@@ -284,31 +280,36 @@ class Coverage(unittest.TestCase):
     def test_assumed_rules_listed_for_confirmation(self):
         self.assertEqual(arena.coverage(project())["assumed"], ["BR-05"])
 
-    def test_fully_typed_rules_are_not_thin(self):
-        self.assertEqual(arena.coverage(project())["thin"], {})
-
-    def test_rule_without_boundary_or_forbidden_test_is_thin(self):
-        report = arena.coverage(project(test=without(ALL_TAGGED, "BR-02 [boundary]", "BR-02 [forbidden]")))
-        self.assertEqual(report["thin"], {"BR-02": ["boundary", "forbidden"]})
-        self.assertNotIn("BR-02", report["missing"])
-
-    def test_untyped_tag_proves_the_rule_is_tested_but_not_its_edges(self):
-        report = arena.coverage(project(test=without(ALL_TAGGED, "BR-04") + "// rule: BR-04\n"))
-        self.assertEqual(report["thin"], {"BR-04": ["happy", "boundary", "forbidden"]})
-        self.assertNotIn("BR-04", report["missing"])
-
-    def test_waiver_with_a_reason_counts_and_is_listed(self):
+    def test_named_tests_cover_their_rules(self):
         report = arena.coverage(project())
-        self.assertEqual(report["waived"], {"BR-05": ["boundary: case folding has no limit"]})
+        self.assertEqual((report["missing"], report["unnamed"]), ([], []))
 
-    def test_waiver_without_a_reason_does_not_count(self):
-        test = without(ALL_TAGGED, "BR-05 [boundary") + "// rule: BR-05 [boundary n/a]\n"
-        self.assertEqual(arena.coverage(project(test=test))["thin"], {"BR-05": ["boundary"]})
+    def test_a_tag_that_names_no_bug_is_unnamed_and_does_not_cover(self):
+        test = without(ALL_TAGGED, "BR-04") + "// rule: BR-04 [happy]\n// rule: BR-04 catches: it works\n"
+        report = arena.coverage(project(test=test))
+        self.assertEqual(len(report["unnamed"]), 2)
+        self.assertIn("BR-04", report["missing"])
 
-    def test_behaviors_and_quality_bars_need_no_kinds(self):
-        thin = arena.coverage(project(test=ALL_TAGGED.replace("// behavior: BH-01", "// behavior: BH-01 [happy]")))["thin"]
-        self.assertNotIn("BH-01", thin)
-        self.assertNotIn("NF-01", thin)
+    def test_a_verify_check_with_a_reason_covers_a_rule_and_is_listed(self):
+        test = without(ALL_TAGGED, "BR-05") + "// rule: BR-05 verify: lint rule no-lowercase-codes, no runtime path\n"
+        report = arena.coverage(project(test=test))
+        self.assertNotIn("BR-05", report["missing"])
+        self.assertEqual(report["verified"], {"BR-05": ["lint rule no-lowercase-codes, no runtime path"]})
+
+    def test_there_is_no_cap_and_no_minimum_on_tests_per_rule(self):
+        many = ALL_TAGGED + "".join(f"// rule: BR-02 catches: a different expiry bug number {n}\n" for n in range(6))
+        self.assertEqual(arena.coverage(project(test=many))["unnamed"], [])
+        self.assertEqual(arena.coverage(project())["missing"], [])
+
+    def test_a_regression_test_names_its_finding_and_its_bug(self):
+        text = "// rule: BR-04 bug: F-12 catches: refund above the captured amount accepted\n"
+        self.assertEqual(arena.tags(text), [{"rule": "BR-04", "line": 1, "catches": "refund above the captured amount accepted",
+                                             "verify": "", "bug": "F-12"}])
+
+    def test_two_tags_on_one_line_read_separately(self):
+        t = arena.tags("// rule: BR-01 catches: double apply bug here // nfr: NF-01 catches: slow lookup at p95")
+        self.assertEqual([(x["rule"], x["catches"]) for x in t],
+                         [("BR-01", "double apply bug here"), ("NF-01", "slow lookup at p95")])
 
 
 FINDINGS_HEADER = "| id | source | severity | location | claim | status | decided |\n|---|---|---|---|---|---|---|\n"
@@ -319,8 +320,8 @@ class Affected(unittest.TestCase):
 
     def setUp(self):
         self.root = project(test_command="echo ran")
-        write(self.root, "tests/rules/other.test.ts", "// rule: BR-04 [happy, boundary, forbidden]\nFAILME\n")
-        write(self.root, "tests/rules/coupon.test.ts", "// rule: BR-01 [happy]\n")
+        write(self.root, "tests/rules/other.test.ts", "// rule: BR-04 catches: a discount above the subtotal\nFAILME\n")
+        write(self.root, "tests/rules/coupon.test.ts", "// rule: BR-01 catches: a coupon applied twice\n")
 
     def test_only_tagged_files_run(self):
         code, text = arena.run_affected(self.root, ["BR-01"])
@@ -338,7 +339,7 @@ class Affected(unittest.TestCase):
         self.assertEqual(arena.read_phase(self.root), "RED")
 
     def test_a_per_file_template_runs_once_per_file_with_its_stem(self):
-        write(self.root, "tests/rules/third.test.ts", "// rule: BR-01 [happy]\n")
+        write(self.root, "tests/rules/third.test.ts", "// rule: BR-01 catches: a coupon applied twice\n")
         write(self.root, ".scico/arena.json", json.dumps({
             "protected": ["tests/rules/**"],
             "test_command": "true", "affected_command": "echo ran-{stem}"}))
@@ -348,7 +349,7 @@ class Affected(unittest.TestCase):
         self.assertIn("ran-third.test", text)
 
     def test_a_per_file_run_fails_when_any_file_fails(self):
-        write(self.root, "tests/rules/third.test.ts", "// rule: BR-04 [happy]\n")
+        write(self.root, "tests/rules/third.test.ts", "// rule: BR-04 catches: a discount above the subtotal\n")
         write(self.root, ".scico/arena.json", json.dumps({
             "protected": ["tests/rules/**"],
             "test_command": "true", "affected_command": "! grep -q FAILME {file}"}))
@@ -440,9 +441,9 @@ class Gate(unittest.TestCase):
     def test_green_project_passes(self):
         self.assertEqual(arena.gate(self.sealed(test_command="true")), [])
 
-    def test_a_rule_with_more_than_three_tests_fails_gate(self):
+    def test_a_test_that_names_no_bug_fails_gate(self):
         root = self.sealed(test=ALL_TAGGED + "// rule: BR-02 [happy]\n", test_command="true")
-        self.assertTrue(any("BR-02" in f and "4 tests" in f for f in arena.gate(root)))
+        self.assertTrue(any("BR-02" in f and "which bug" in f for f in arena.gate(root, run_tests=False)))
 
     def test_a_suite_command_that_defeats_the_cache_fails_gate(self):
         for command in ("pnpm exec turbo run test --force", "jest --no-cache", "FOO=1 vitest --runInBand"):
@@ -456,11 +457,6 @@ class Gate(unittest.TestCase):
     def test_missing_rule_fails_gate(self):
         root = self.sealed(test=without(ALL_TAGGED, "BR-02"))
         self.assertTrue(any("BR-02" in f for f in arena.gate(root, run_tests=False)))
-
-    def test_rule_missing_an_edge_kind_fails_gate(self):
-        root = self.sealed(test=without(ALL_TAGGED, "BR-01 [boundary, forbidden]"))
-        failures = arena.gate(root, run_tests=False)
-        self.assertTrue(any("BR-01" in f and "boundary" in f and "forbidden" in f for f in failures))
 
     def test_open_bug_finding_fails_gate(self):
         f = FINDINGS_HEADER + "| F-1 | scico-reviewer | bug | src/coupon.ts:1 | x | open | — |\n"

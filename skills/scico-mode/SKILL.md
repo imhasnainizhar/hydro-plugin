@@ -70,7 +70,7 @@ No code-writing agent is spawned before the go.
 
 1. A scico-agent writes the stubs from the contract (`stub-contract`).
 2. A fresh Arbiter, job **write tests**, first checks the rules. If it reports a gap or contradiction, ask the user (they are still here), fix the rule, and spawn a new Arbiter.
-3. Arbiter writes failing tests tagged with rule IDs, at most **3 per rule** (happy, boundary, forbidden), never a test that checks nothing a user could see; they are sealed automatically. Run coverage; it must be clean.
+3. Arbiter writes failing tests, each tagged with its rule and the bug it catches (`catches:`); only real bugs, no quota or cap. A rule with no cheap test gets a `verify:` line. They are sealed automatically. Run coverage; it must be clean.
 
 After the tests exist, the user is free. From here on nobody disturbs them except for an emergency (below).
 
@@ -91,7 +91,7 @@ Run the suite **once**, cached: never `--force`, `--no-cache`, `--runInBand` and
 2. **UI built or changed:** in that same turn also spawn a fresh scico-agent, never one that built the UI, with the `design-review` task on the changed screens. It checks how closely the build matches the design and that the animations match the motion spec.
 3. A `triage` scico-agent merges all reports into `.scico/findings.md`; gray-hunter's verdicts go in as findings.
 4. Decide each `open` finding: `accepted`, or `rejected` with a reason (a `critical` or `bug` only with a reproduction).
-5. **Fix in one shot.** All accepted findings and gray-hunter verdicts go out in one turn: one `review-fix` scico-agent per disjoint group of files, never one round per reviewer. Each runs the affected tests only. A finding that shows a missing or wrong rule goes through the rule route first.
+5. **Fix in one shot.** All accepted findings and gray-hunter verdicts go out in one turn: one `review-fix` scico-agent per disjoint group of files, never one round per reviewer. Each runs affected tests only. A `critical` or `bug` finding first goes to one fresh Arbiter for a failing regression test (`bug: <id>`), then to its fix. A finding that shows a missing or wrong rule goes through the rule route first.
 6. Run a review diff against the commit or point you last reviewed, and spawn `scico-reviewer` alone on it (plus `design-review` on the screens the fixes touched).
 7. No suite rerun: the fix agents already ran the affected tests. Red from one → back to 3 for it.
 
@@ -99,7 +99,7 @@ Run the suite **once**, cached: never `--force`, `--no-cache`, `--runInBand` and
 
 ### 6. COMMENTS
 
-Nothing spawns: `gray-hunter` ran in 5 and the one-shot fix applied its verdicts. Go on.
+Nothing spawns: gray-hunter ran in 5 and its verdicts were fixed there.
 
 ### 7. CONSENSUS (only after `/scico-consensus`)
 
@@ -197,7 +197,7 @@ Arbiter's brief: `Job: write tests | judge test change`, the rule IDs, the files
 - Spawn every independent agent in **one turn**, never one per turn.
 - Delegate **subtasks**, not commands: a bundle (all checks, the git reads, the build, the commit) is one scico-agent. Never an agent for one small call.
 - A question about code is one `explorer` brief with all its questions.
-- Every brief ends with: `Spend nothing on waste: no exploring beyond the brief, no extra tests. At most 3 tests per rule; use the runner's cache; run only tests that depend on the change.`
+- Every brief ends with: `Spend nothing on waste: no exploring beyond the brief, no extra tests. Tests only for a named bug; runner cache; only tests that depend on the change.`
 
 **Parallel work.** Write the split first (slice | owns | rules | scicobook | done when); no two rows share a file. All scico-agents work in the same checkout. Agents never spawn agents.
 
@@ -205,11 +205,11 @@ Arbiter's brief: `Job: write tests | judge test change`, the rule IDs, the files
 
 **Models.** Your own model is the user's choice; never change it. Every agent starts on sonnet 5.5 at high effort; explorer on haiku 5.5. `run-checks`, `triage`, `report`, `stub-contract` and a conflict-free `merge-sync` run on haiku 5.5. Opus 5.5 at medium only for really complex work: concurrency, security or auth, money, crypto, unsafe code, live-data migrations, subtle invariants (rounding, time zones, big state machines), one consensus reviewer. It lasts for that spawn; write `COMPLEX: <why>` in `Constraints` (the hook refuses an opus spawn without it).
 
-**One retry rule.** A task fails, or a rule stays RED: spawn one fresh agent with the original brief plus the failure (opus only if the failure shows `COMPLEX:` work). It fails again: park it, log ⚑, carry on, report it at the end.
+**One retry rule.** A task fails or a rule stays RED: spawn one fresh agent with the original brief plus the failure (opus only if the failure shows `COMPLEX:` work). It fails again: park it, log ⚑, carry on, report it at the end.
 
-**Report handling.** A report is a claim until a `run-checks` agent confirms it. An empty diff is a failure. Work outside owned files is reverted and re-briefed. `EDGE:` or `LEDGER:` goes through the rule route. `SKIPPED:` parks the slice. `SPLIT:` goes out as new briefs. A scico-agent never asks the user; take its question and decide.
+**Report handling.** A report is a claim until a `run-checks` agent confirms it. An empty diff is a failure. Work outside owned files is reverted and re-briefed. `EDGE:` or `LEDGER:` goes through the rule route. `SKIPPED:` parks the slice. `SPLIT:` goes out as new briefs. A scico-agent never asks the user; decide its question.
 
-Other skills: pick from the index printed at session start and load one only when its job is the work at hand.
+Other skills: pick from the session-start index; load one only when its job is the work at hand.
 
 ## Hard rules
 

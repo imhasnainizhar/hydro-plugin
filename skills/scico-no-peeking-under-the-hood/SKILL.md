@@ -38,7 +38,7 @@ A call to an **outside system** (the email goes out) is behavior. A call to an i
 - **Fakes over mocks** for owned dependencies; mock expectations only when the call itself is the behavior.
 - **No reaching in:** no private fields, no `@ts-expect-error` into internals. If something cannot be tested from outside, the design needs a seam (`architect`).
 - **UI:** query by role, label and visible text, never CSS class or component state. Snapshots only for stable user-visible output, never accepted blindly.
-- **Rule-tagged:** each Arbiter test names its rule (`// rule: BR-04`). How many tests a rule gets: the budget in `tdd`.
+- **Rule-tagged:** each Arbiter test names its rule with the bug it catches (`// rule: BR-04 catches: …`). Which tests are worth writing: `tdd`.
 
 ## Cases
 

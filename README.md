@@ -63,7 +63,7 @@ you ──► /scico-mode ──► Captain
 A new or changed rule, at any time, goes back to 2 for that rule only.
 ```
 
-**Tests that matter.** The test budget (in [tdd](skills/tdd/SKILL.md)) gives each rule a happy, a boundary and a forbidden test, 1–2 for a behavior, one check for a performance bar, and one regression test or none for a small task. A test earns its place by naming the bug only it would catch.
+**Tests that matter.** Scico follows Lauren Tan's bug-targeted testing (see [tdd](skills/tdd/SKILL.md)): a test exists only if it names a real bug that no other test catches, with no quota and no cap. A bug found in review or CI gets one failing regression test first, then the fix. A rule with no cheap test gets a `verify:` check.
 
 **Decisions that survive.** `.scico/rules.md` holds every rule you state, verbatim, written before Captain replies. `scico/` holds the precise version, one small file per category. Hooks put the mode, the ledger and the index back after compaction.
 
@@ -87,7 +87,7 @@ Sorted by importance, most important first (also printed at session start from [
 | 4 | `rules-of-the-game` | The rulebook with you: testable business rules (BR), behaviors (BH) and quality bars (NF) |
 | 5 | `data-of-the-game` | Entities, constraints, indexes and safe migrations from the rulebook |
 | 6 | `architect` | Two shapes, one pick, signatures before code |
-| 7 | `tdd` | Red, green, refactor, with a test budget and an edge-case sweep |
+| 7 | `tdd` | Bug-targeted tests: name the bug, red first, smallest fix (after Lauren Tan) |
 | 8 | `scico-no-peeking-under-the-hood` | Test behavior, not implementation |
 | 9 | `fix-merge-conflicts` | Resolve by intent, hunt semantic conflicts, prove with tests |
 | 10 | `sharpen` | Make a task deeper, then rewrite the prompt |
